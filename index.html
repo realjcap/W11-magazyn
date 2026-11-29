@@ -376,6 +376,12 @@ dialog[open]{opacity:1;transform:none}
 .brflt button{padding:5px 10px;font-size:12px}
 .brrow{display:grid;grid-template-columns:1fr auto auto auto;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--bd);font-size:14px;cursor:pointer}
 .brrow:last-child{border-bottom:0}
+.brrow.brmod{grid-template-columns:minmax(160px,1fr) auto 2fr}
+.brzs{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start}
+.brz{display:inline-flex;flex-direction:column;align-items:center;gap:1px;padding:4px 10px;min-width:64px;line-height:1.15;font-size:12px;border-width:2px}
+.brz b{font-size:16px}.brz span{color:var(--mu)}.brz i{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
+.brz.ok i{color:var(--in)}.brz.no i{color:#e5484d}.brz.no{border-color:color-mix(in srgb,#e5484d 45%,var(--bd))}
+@media(max-width:640px){.brrow.brmod{grid-template-columns:1fr auto}.brrow.brmod .brzs{grid-column:1/-1}}
 .brrow:hover{background:color-mix(in srgb,var(--tx) 4%,transparent)}
 .brrow small{color:var(--mu)}
 .brrow .need{font-variant-numeric:tabular-nums;color:var(--mu)}
@@ -4150,9 +4156,15 @@ function renderBraki() {
   const brTyp = $('#brSort').value === 'typ', oTyp = r => r.hs.length ? Math.min(...r.hs.map(h => ptypeI(h.p))) : PTYPES.length + 1; // zamówienie bez rozpoznanego modelu – na końcu
   const rows = [...need.values()].sort((a, b) => (brTyp ? ptypeI(a.p) - ptypeI(b.p) : 0) || b.n - a.n || b.u - a.u || a.p.name.localeCompare(b.p.name, 'pl'));
   if (brTyp) per.sort((a, b) => oTyp(a) - oTyp(b));
-  $('#brSum').innerHTML = rows.length ? `<div class="brsum"><h3>Potrzebne modele (${rows.length})</h3>${rows.map(x => {
-    const have = x.z ? (x.p.sizes[x.z] || 0) : sum(x.p), ok = have >= x.n;
-    return `<div class="brrow" data-pid="${esc(x.p.id)}" title="Pokaż model w magazynie"><span>${esc(x.p.name)} ${x.z ? '<b>' + esc(x.z) + '</b>' : ''}<br><small>SKU ${esc(x.p.sku)}</small></span><span class="need"${x.u ? ' title="? = zamówienia bez uwag z kilkoma modelami – nie wiadomo, którego brakuje"' : ''}>${x.n ? x.n + ' zam.' : ''}${x.u ? (x.n ? ' + ' : '') + x.u + ' ?' : ''}</span><span class="st ${ok ? 'ok' : 'no'}">${x.z ? '' : 'razem '}${have} szt.</span><button type="button" class="brgo${brFlt === x.p.id + '|' + x.z ? ' on' : ''}" data-k="${esc(x.p.id + '|' + x.z)}" title="Pokaż zamówienia z tym modelem">Zamówienia ↓</button></div>`;
+  // jeden wiersz na model, rozmiary obok siebie (kolejność modeli wg pierwszego/najpilniejszego rozmiaru)
+  const mods = new Map(); rows.forEach(x => { if (!mods.has(x.p.id)) mods.set(x.p.id, []); mods.get(x.p.id).push(x); });
+  $('#brSum').innerHTML = rows.length ? `<div class="brsum"><h3>Potrzebne modele (${mods.size}) · rozmiary: ${rows.length}</h3>${[...mods.values()].map(xs => {
+    const p = xs[0].p, nz = xs.reduce((a, x) => a + x.n, 0), nu = xs.reduce((a, x) => a + x.u, 0);
+    xs.sort((a, b) => bySize(a.z, b.z));
+    return `<div class="brrow brmod" data-pid="${esc(p.id)}" title="Pokaż model w magazynie"><span>${esc(p.name)}<br><small>SKU ${esc(p.sku)}</small></span><span class="need">${nz ? nz + ' zam.' : ''}${nu ? (nz ? ' + ' : '') + nu + ' ?' : ''}</span><span class="brzs">${xs.map(x => {
+      const have = x.z ? (x.p.sizes[x.z] || 0) : sum(x.p), ok = have >= x.n;
+      return `<button type="button" class="brgo brz ${ok ? 'ok' : 'no'}${brFlt === p.id + '|' + x.z ? ' on' : ''}" data-k="${esc(p.id + '|' + x.z)}" title="Pokaż zamówienia z tym rozmiarem${x.u ? ' (? = zamówienia bez uwag z kilkoma modelami)' : ''}"><b>${x.z ? esc(x.z) : 'razem'}</b><span>${x.n ? x.n + ' zam.' : ''}${x.u ? (x.n ? '+' : '') + x.u + '?' : ''}</span><i>${have} szt.</i></button>`;
+    }).join('')}</span></div>`;
   }).join('')}</div>` : '';
   [...brSel].forEach(id => { if (!os.some(o => o.id === id)) brSel.delete(id); });
   [...brMoving].forEach(id => { if (!brOrders(true).some(o => o.id === id)) brMoving.delete(id); });
