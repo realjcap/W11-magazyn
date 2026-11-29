@@ -1041,7 +1041,7 @@ const FN = (() => {
   const ENC = {};
   async function enLoad(names) {
     const { GLTFLoader } = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js'); const L = new GLTFLoader();
-    await Promise.all(names.filter(n => !ENC[n]).map(n => L.loadAsync(`gry/modele/ludzie/${n === 'lukas' ? 'zombie' : n}.glb?v=${EN_V}`).then(gl => {
+    await Promise.all(names.filter(n => !ENC[n]).map(n => L.loadAsync(`gry/modele/ludzie/${n === 'lukas' ? 'oryginal' : n}.glb?v=${EN_V}`).then(gl => {
       const root = gl.scene, g = new T.Group(); g.add(root); const fm = []; root.traverse(o => { if (o.isMesh && o.morphTargetDictionary) fm.push(o); });
       ENC[n] = { n, g, r: mkRig(root), fm };
     }, e => console.warn(n, e))));
@@ -1205,41 +1205,53 @@ const FN = (() => {
     else scare(e);
   }
   // ---------- noc 5: Lukas Frozen (po Tropicu) ----------
-  // Od ok. 1:00 co 35–55 s dzwoni telefon. Trzeba odebrać w 6 s (klik w telefon / spacja): 2,5 s rozmowy bez kamer i lampy, −1% prądu.
-  // Nieodebrany – Lukas idzie do kanciapy: po 3 s stoi w drzwiach (widać go tylko w świetle lampy) i masz 4,5 s na zamknięcie drzwi
-  // (wali w nie, −5% prądu, odchodzi). Otwarte drzwi = Lukas cię dorwał.
-  const LK_LINES = ['…czemu… nie… odbierasz…', '…zimno mi… Tropic… był… zimny…', '…słyszę… jak… oddychasz…', '…już… idę… sprawdzić… zmianę…', '…kto… wywalił… korki…', '…baton… kokosowy… chcesz…?'];
+  // Od ok. 1:00 co 35–55 s dzwoni telefon. Dwa rodzaje dzwonka:
+  //  • zwykły – trzeba odebrać w 5 s (klik w telefon / spacja): 3,5 s rozmowy bez kamer i lampy, −1,5% prądu; nieodebrany = Lukas idzie,
+  //  • „krzywy” (niższy, rozstrojony) – NIE odbierać, przeczekać; odebrany = Lukas od razu rusza do drzwi (krótszy czas na reakcję).
+  // Gdy idzie: po chwili stoi w drzwiach (widać go tylko w świetle lampy) – zamknij drzwi (wali w nie, −5% prądu, odchodzi); otwarte = jumpscare.
+  const LK_LINES = ['…czemu… tak… długo…?', '…zimno mi… Tropic… był… zimny…', '…słyszę… jak… oddychasz…', '…już… idę… sprawdzić… zmianę…', '…kto… wywalił… korki…', '…baton… kokosowy… chcesz…?', '…nie… odkładaj… słuchawki…'];
   function lkHide() { const C = ENC.lukas; if (C) { C.g.visible = false; scene.remove(C.g); } }
+  // wygląd: łysy, lodowata skóra, świecące na niebiesko oczy (raz, przy pierwszym pokazaniu)
+  function lkPrep(E) {
+    if (E.prep) return; E.prep = true; const ice = new T.Color(.55, .82, 1.2);
+    E.g.traverse(o => { if (!o.isMesh) return; o.material = [].concat(o.material).map(m => { const c = m.clone(); c.color.multiply(ice); if (c.emissive) { c.emissive.setRGB(.02, .06, .1); } return c; }); if (o.material.length === 1) o.material = o.material[0]; });
+    const eyes = new T.Group(); for (const x of [-.033, .033]) { const s2 = new T.Mesh(new T.SphereGeometry(.017, 8, 6), new T.MeshBasicMaterial({ color: 0x9fe8ff })); s2.position.set(x, 1.715, .095); eyes.add(s2); }
+    const l = new T.PointLight(0x7fd8ff, 1.8, 1.6, 1.5); l.position.set(0, 1.72, .2); eyes.add(l); E.eyes = eyes; E.g.add(eyes);
+  }
+  function lkSub(txt) { const b = $('#fnSub'); b.innerHTML = `<b>Lukas Frozen:</b> <span>${esc(txt)}</span>`; b.classList.toggle('on', S.subs); }
+  function lkCome(fast) { const L = G.lk; L.ring = null; phone.hs.position.y = .065; phone.led.material.color.set(0x330000); L.come = { t: fast ? 1.8 : 0 }; steps(fast ? 1 : .5); }
   function lkAnswer() {
     const L = G.lk; if (!L || L.ring == null || G.turn || G.out || !PLAY.includes(G.st)) return;
     camClose(); if (G.light) lightSet(false); click();
-    L.ring = null; L.talk = 2.5; L.next = G.t + 35 + Math.random() * 20; G.pow = Math.max(0, G.pow - 1);
     phone.hs.position.y = .3; phone.hs.position.x = -.2; phone.hs.rotation.z = .6; phone.led.material.color.set(0x330000);
-    const h = $('#fnHint'); h.textContent = '📞 Lukas: ' + rnd(LK_LINES); h.classList.add('on'); clearTimeout(G.hintT); G.hintT = setTimeout(() => h.classList.remove('on'), 2600);
-    for (let i = 0; i < 5; i++) setTimeout(() => blip(90 + Math.random() * 40), i * 260);
+    if (L.bad) { // krzywy dzwonek – nie trzeba było odbierać
+      L.ring = null; L.talk = 1.2; L.after = 'come'; lkSub('…hehehe… JUŻ… IDĘ…'); for (let i = 0; i < 3; i++) setTimeout(() => blip(60 + i * 10), i * 200); return;
+    }
+    L.ring = null; L.talk = 3.5; L.after = null; L.next = G.t + 35 + Math.random() * 20; G.pow = Math.max(0, G.pow - 1.5);
+    lkSub(rnd(LK_LINES)); for (let i = 0; i < 7; i++) setTimeout(() => blip(90 + Math.random() * 40), i * 280);
   }
   function lkTick(dt) {
     const L = G.lk; if (G.out || G.st !== 'night') return;
-    if (L.talk > 0) { if ((L.talk -= dt) <= 0) { phone.hs.position.set(-.04, .065, 0); phone.hs.rotation.z = 0; click(); } return; }
+    if (L.talk > 0) { if ((L.talk -= dt) <= 0) { phone.hs.position.set(-.04, .065, 0); phone.hs.rotation.z = 0; click(); $('#fnSub').classList.remove('on'); if (L.after === 'come') { L.after = null; lkCome(true); } } return; }
     if (L.come) {
       const C = L.come; C.t += dt;
       if (C.t > 3 && !C.shown) {
-        C.shown = true; const E = ENC.lukas;
-        if (E) { scene.add(E.g); E.g.visible = true; E.g.position.set(20.5, 0, 5.0); E.g.rotation.y = 0; pose(E.r, AN.stand(0)); }
+        C.shown = true; C.t = 3; const E = ENC.lukas;
+        if (E) { lkPrep(E); scene.add(E.g); E.g.visible = true; E.g.position.set(20.5, 0, 5.0); E.g.rotation.y = 0; pose(E.r, AN.stand(0)); }
         steps(1); if (G.door) C.t = 99; // drzwi już zamknięte – od razu odbija się od nich
       }
       if (C.shown) {
-        const E = ENC.lukas; if (E) { pose(E.r, AN.stand(C.t)); const dk = G.light ? 1 : .03; if (E.dk !== dk) { E.dk = dk; E.g.traverse(o => { if (!o.isMesh) return; [].concat(o.material).forEach(m => { if (!m.userData.c0) m.userData.c0 = m.color.clone(); m.color.copy(m.userData.c0).multiplyScalar(dk); }); }); } }
+        const E = ENC.lukas; if (E) { pose(E.r, AN.stand(C.t)); const dk = G.light ? 1 : .03; if (E.dk !== dk) { E.dk = dk; E.g.traverse(o => { if (!o.isMesh || (E.eyes && E.eyes.children.includes(o))) return; [].concat(o.material).forEach(m => { if (!m.userData.c0) m.userData.c0 = m.color.clone(); m.color.copy(m.userData.c0).multiplyScalar(dk); }); }); } if (E.eyes) { const on = Math.sin(C.t * 9) > -.3; E.eyes.children.forEach(c => { c.visible = on; }); } }
         if (G.door) { bang(); G.pow = Math.max(0, G.pow - 5); lkHide(); L.come = null; L.next = G.t + 35 + Math.random() * 20; return; }
         if (C.t > 7.5) { lkHide(); L.come = null; const e = { k: 'lukas', name: EN_NAME.lukas, g: E && E.g, r: E && E.r, fm: E ? E.fm : [] }; if (E) scene.add(E.g); scare(e); }
       }
       return;
     }
-    if (L.ring == null) { if (G.t >= L.next) { L.ring = 0; L.rt = 0; const h = $('#fnHint'); h.textContent = '📞 Telefon… odbierz (spacja albo klik w telefon)'; h.classList.add('on'); clearTimeout(G.hintT); G.hintT = setTimeout(() => h.classList.remove('on'), 3000); } return; }
-    L.ring += dt; if ((L.rt -= dt) <= 0) { ringBurst(); L.rt = 2.6; }
+    if (L.ring == null) { if (G.t >= L.next) { L.ring = 0; L.rt = 0; L.bad = Math.random() < .35; } return; }
+    L.ring += dt; if ((L.rt -= dt) <= 0) { ringBurst(L.bad); L.rt = L.bad ? 2.9 : 2.6; }
     phone.led.material.color.set(Math.floor(clock.elapsedTime * 4) % 2 ? 0xff2020 : 0x330000);
     phone.hs.position.y = .065 + (L.rt > 1.6 ? Math.abs(Math.sin(clock.elapsedTime * 60)) * .004 : 0);
-    if (L.ring > 6) { L.ring = null; phone.hs.position.y = .065; phone.led.material.color.set(0x330000); L.come = { t: 0 }; steps(.5); }
+    if (L.ring > 5) { if (L.bad) { L.ring = null; phone.hs.position.y = .065; phone.led.material.color.set(0x330000); L.next = G.t + 25 + Math.random() * 15; } else lkCome(false); } // krzywy przeczekany = spokój
   }
   function powTick(dt) {
     const use = 1 + (G.door ? 1 : 0) + (G.light ? 1 : 0) + (G.cam >= 0 ? 1 : 0) + (G.fl ? 1 : 0);
@@ -1443,9 +1455,9 @@ const FN = (() => {
     fetch('gry/fn_krzyk.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(b => { audio.scr = b; }).catch(() => {});
   }
   function screamStop() { if (audio && audio.scrSrc) { try { audio.scrSrc.stop(); } catch (e) {} audio.scrSrc = null; } }
-  function ringBurst() { // elektroniczny dzwonek telefonu biurowego
+  function ringBurst(bad) { // elektroniczny dzwonek telefonu biurowego; bad = „krzywy” dzwonek Lukasa (niżej, wolniej, rozstrojony)
     if (!audio) return; const { ac, master } = audio, t0 = ac.currentTime;
-    for (let i = 0; i < 16; i++) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.value = i % 2 ? 1320 : 1050; const t = t0 + i * .06; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.05, t + .005); g.gain.setValueAtTime(.05, t + .05); g.gain.linearRampToValueAtTime(0, t + .06); o.connect(g).connect(master); o.start(t); o.stop(t + .07); }
+    for (let i = 0; i < 16; i++) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.value = bad ? (i % 2 ? 1150 : 930) * (1 - i * .006) : i % 2 ? 1320 : 1050; const t = t0 + i * (bad ? .068 : .06); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.05, t + .005); g.gain.setValueAtTime(.05, t + .05); g.gain.linearRampToValueAtTime(0, t + .06); o.connect(g).connect(master); o.start(t); o.stop(t + .07); }
   }
   function blip(f = 180) { if (!audio) return; const { ac, master } = audio, o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.value = f + Math.random() * 40; g.gain.setValueAtTime(.025, ac.currentTime); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + .05); o.connect(g).connect(master); o.start(); o.stop(ac.currentTime + .06); }
   function click() { if (!audio) return; const { ac, master } = audio, o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 90; g.gain.setValueAtTime(.3, ac.currentTime); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + .12); o.connect(g).connect(master); o.start(); o.stop(ac.currentTime + .13); }
@@ -1494,7 +1506,7 @@ const FN = (() => {
     [['Lukas Frozen', 'Halo? To znowu ja. Przeżyłeś wczoraj, więc dzisiaj też dasz radę.'], ['Lukas Frozen', 'Mixy są dzisiaj nerwowe. Jak któryś zniknie ze stołu, od razu zamykaj drzwi, bo oni biegną.'], ['Lukas Frozen', 'Jak walną w drzwi, zjedzą ci trochę prądu. Ale lepsze to niż… no.'], ['Lukas Frozen', 'Tylko nie wychodź z kanciapy. Serio.'], ['', '*klik*']],
     [['Lukas Frozen', 'Hej… dzisiaj krótko. Słyszałem, że po trzeciej robią się szybsi.'], ['Lukas Frozen', 'Patrz przez okno. Jak ktoś stoi przy szybie, to zaraz będzie przy drzwiach.'], ['', '*klik*']],
     [['Lukas Frozen', 'Halo… *kaszel* … chyba też się napiłem tego Tropica…'], ['Lukas Frozen', 'Jak wywalisz korki i usłyszysz muzykę… to Grzechu. Nie lubi, jak ktoś wywala korki.'], ['Lukas Frozen', '…*szuranie*… kto tam…'], ['', '*klik*']],
-    [['???', 'Zzzzz… *trzaski*… ZGRZEWKI… MIXY… KARTONY…'], ['???', 'KTO ZAMKNĄŁ DRZWI'], ['Lukas Frozen', '…jak… dzwonię… to… ODBIERAJ… bo… przyjdę…'], ['', '*klik*']]];
+    [['???', 'Zzzzz… *trzaski*… ZGRZEWKI… MIXY… KARTONY…'], ['???', 'KTO ZAMKNĄŁ DRZWI'], ['Lukas Frozen', '…jak… dzwonię… normalnie… to… ODBIERAJ… bo… przyjdę…'], ['Lukas Frozen', '…ale… jak… dzwoni… krzywo… NIE… ODBIERAJ…'], ['', '*klik*']]];
   function answer() {
     if (G.st !== 'ring') return; G.st = 'call'; click();
     phone.hs.position.y = .3; phone.hs.position.x = -.2; phone.hs.rotation.z = .6; phone.led.material.color.set(0x330000);
@@ -1763,6 +1775,7 @@ const FN = (() => {
     ['AI wszystkich 20', () => G.en.forEach(e => { e.ai = 20; })], ['AI wszystkich 0', () => G.en.forEach(e => { e.ai = 0; })],
     ['Zamroź AI (wł/wył)', () => { G.freeze = !G.freeze; }],
     ['Lukas dzwoni', () => { if (!G.lk) G.lk = { next: 0, ring: null, talk: 0, come: null, rt: 0 }; G.lk.next = G.t; G.lk.ring = null; G.lk.come = null; if (!ENC.lukas) enLoad(['lukas']).catch(() => {}); }],
+    ['Lukas w drzwiach', () => { if (!G.lk) G.lk = { next: 1e9, ring: null, talk: 0, come: null, rt: 0 }; if (!ENC.lukas) enLoad(['lukas']).catch(() => {}); G.lk.ring = 0; lkCome(true); }],
     ['Test jumpscare', () => { const e = G.en[0]; if (e) { const g = G.god; G.god = false; scare(e); G.god = g; } }]
   ], rows: () => (G.en || []).map(e => [`${e.name} · ${e.kind === 'zg' ? 'zgrzewki' : 'mixy'} · AI ${e.ai} · ${e.run ? 'BIEGNIE' : e.node === 'in' ? 'W KANCIAPIE' : e.node}${e.kind === 'mx' ? ' · etap ' + e.stage : ''}`,
     [...(e.kind === 'zg' ? ['home', 'okno', 'szyba', 'drzwi'].map(n => [n === 'home' ? 'stół' : n, () => { if (e.node === 'in') G.inside = null; e.node = n; enPlace(e); if (FRONT.includes(n)) G.stung = false; }])
