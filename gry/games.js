@@ -1037,11 +1037,11 @@ const FN = (() => {
   // ---------- przeciwnicy: agencja (agenciaki) po przeterminowanym Tropicu ----------
   // 3 losowych przy zgrzewkach (stoły po lewej), 2 przy mixach (stół przy górnej ścianie); modele ładowane dopiero przy starcie zmiany
   const EN_V = '7c67bdc51c', EN_POOL = ['oryginal', 'magazynier', 'skorzana', 'flanela', 'robocza', 'granat', 'zombie'];
-  const EN_NAME = { oryginal: 'Agenciak w szarej kurtce', magazynier: 'Agenciak w odblasku', skorzana: 'Agenciak w skórze', flanela: 'Agenciak we flaneli', robocza: 'Agenciak w kracie', granat: 'Agenciak w granacie', zombie: 'Zgniły agenciak', dzik: 'Grzechu' };
+  const EN_NAME = { oryginal: 'Agenciak w szarej kurtce', magazynier: 'Agenciak w odblasku', skorzana: 'Agenciak w skórze', flanela: 'Agenciak we flaneli', robocza: 'Agenciak w kracie', granat: 'Agenciak w granacie', zombie: 'Zgniły agenciak', dzik: 'Grzechu', lukas: 'Lukas Frozen' };
   const ENC = {};
   async function enLoad(names) {
     const { GLTFLoader } = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js'); const L = new GLTFLoader();
-    await Promise.all(names.filter(n => !ENC[n]).map(n => L.loadAsync(`gry/modele/ludzie/${n}.glb?v=${EN_V}`).then(gl => {
+    await Promise.all(names.filter(n => !ENC[n]).map(n => L.loadAsync(`gry/modele/ludzie/${n === 'lukas' ? 'zombie' : n}.glb?v=${EN_V}`).then(gl => {
       const root = gl.scene, g = new T.Group(); g.add(root); const fm = []; root.traverse(o => { if (o.isMesh && o.morphTargetDictionary) fm.push(o); });
       ENC[n] = { n, g, r: mkRig(root), fm };
     }, e => console.warn(n, e))));
@@ -1167,7 +1167,7 @@ const FN = (() => {
       if (e.kind === 'mx') { mixTick(e, dt, bonus); continue; }
       if ((e.op -= dt) > 0) continue; e.op = 4.6 + Math.random() * .8;
       if (G.inside || G.out) continue;
-      if (Math.random() * 20 < e.ai + bonus) enMove(e);
+      if (Math.random() * 20 < e.ai + bonus || (e.node === 'drzwi' && G.door)) enMove(e); // pod zamkniętymi drzwiami długo nie stoi
     }
   }
   function enMove(e) {
@@ -1204,9 +1204,46 @@ const FN = (() => {
     if (G.door) { bang(); G.pow = Math.max(0, G.pow - (1 + e.hits * 5)); e.hits++; e.stage = Math.random() < .5 ? 0 : 1; e.node = 'home'; e.op = 5; enPlace(e); }
     else scare(e);
   }
+  // ---------- noc 5: Lukas Frozen (po Tropicu) ----------
+  // Od ok. 1:00 co 35–55 s dzwoni telefon. Trzeba odebrać w 6 s (klik w telefon / spacja): 2,5 s rozmowy bez kamer i lampy, −1% prądu.
+  // Nieodebrany – Lukas idzie do kanciapy: po 3 s stoi w drzwiach (widać go tylko w świetle lampy) i masz 4,5 s na zamknięcie drzwi
+  // (wali w nie, −5% prądu, odchodzi). Otwarte drzwi = Lukas cię dorwał.
+  const LK_LINES = ['…czemu… nie… odbierasz…', '…zimno mi… Tropic… był… zimny…', '…słyszę… jak… oddychasz…', '…już… idę… sprawdzić… zmianę…', '…kto… wywalił… korki…', '…baton… kokosowy… chcesz…?'];
+  function lkHide() { const C = ENC.lukas; if (C) { C.g.visible = false; scene.remove(C.g); } }
+  function lkAnswer() {
+    const L = G.lk; if (!L || L.ring == null || G.turn || G.out || !PLAY.includes(G.st)) return;
+    camClose(); if (G.light) lightSet(false); click();
+    L.ring = null; L.talk = 2.5; L.next = G.t + 35 + Math.random() * 20; G.pow = Math.max(0, G.pow - 1);
+    phone.hs.position.y = .3; phone.hs.position.x = -.2; phone.hs.rotation.z = .6; phone.led.material.color.set(0x330000);
+    const h = $('#fnHint'); h.textContent = '📞 Lukas: ' + rnd(LK_LINES); h.classList.add('on'); clearTimeout(G.hintT); G.hintT = setTimeout(() => h.classList.remove('on'), 2600);
+    for (let i = 0; i < 5; i++) setTimeout(() => blip(90 + Math.random() * 40), i * 260);
+  }
+  function lkTick(dt) {
+    const L = G.lk; if (G.out || G.st !== 'night') return;
+    if (L.talk > 0) { if ((L.talk -= dt) <= 0) { phone.hs.position.set(-.04, .065, 0); phone.hs.rotation.z = 0; click(); } return; }
+    if (L.come) {
+      const C = L.come; C.t += dt;
+      if (C.t > 3 && !C.shown) {
+        C.shown = true; const E = ENC.lukas;
+        if (E) { scene.add(E.g); E.g.visible = true; E.g.position.set(20.5, 0, 5.0); E.g.rotation.y = 0; pose(E.r, AN.stand(0)); }
+        steps(1); if (G.door) C.t = 99; // drzwi już zamknięte – od razu odbija się od nich
+      }
+      if (C.shown) {
+        const E = ENC.lukas; if (E) { pose(E.r, AN.stand(C.t)); const dk = G.light ? 1 : .03; if (E.dk !== dk) { E.dk = dk; E.g.traverse(o => { if (!o.isMesh) return; [].concat(o.material).forEach(m => { if (!m.userData.c0) m.userData.c0 = m.color.clone(); m.color.copy(m.userData.c0).multiplyScalar(dk); }); }); } }
+        if (G.door) { bang(); G.pow = Math.max(0, G.pow - 5); lkHide(); L.come = null; L.next = G.t + 35 + Math.random() * 20; return; }
+        if (C.t > 7.5) { lkHide(); L.come = null; const e = { k: 'lukas', name: EN_NAME.lukas, g: E && E.g, r: E && E.r, fm: E ? E.fm : [] }; if (E) scene.add(E.g); scare(e); }
+      }
+      return;
+    }
+    if (L.ring == null) { if (G.t >= L.next) { L.ring = 0; L.rt = 0; const h = $('#fnHint'); h.textContent = '📞 Telefon… odbierz (spacja albo klik w telefon)'; h.classList.add('on'); clearTimeout(G.hintT); G.hintT = setTimeout(() => h.classList.remove('on'), 3000); } return; }
+    L.ring += dt; if ((L.rt -= dt) <= 0) { ringBurst(); L.rt = 2.6; }
+    phone.led.material.color.set(Math.floor(clock.elapsedTime * 4) % 2 ? 0xff2020 : 0x330000);
+    phone.hs.position.y = .065 + (L.rt > 1.6 ? Math.abs(Math.sin(clock.elapsedTime * 60)) * .004 : 0);
+    if (L.ring > 6) { L.ring = null; phone.hs.position.y = .065; phone.led.material.color.set(0x330000); L.come = { t: 0 }; steps(.5); }
+  }
   function powTick(dt) {
     const use = 1 + (G.door ? 1 : 0) + (G.light ? 1 : 0) + (G.cam >= 0 ? 1 : 0) + (G.fl ? 1 : 0);
-    G.pow -= dt * (use * .16 + (G.night - 1) * .015);
+    G.pow -= dt * (use * .13 + (G.night - 1) * .008); // strojone symulacją: dobry gracz przechodzi noce 1–4, noc 5 (z Lukasem) to wyzwanie
     $('#fnPw').textContent = Math.max(0, Math.ceil(G.pow));
     $('#fnUse').innerHTML = [0, 1, 2, 3, 4].map(i => i < use ? `<i class="${use > 3 ? 'r' : use > 2 ? 'y' : ''}"></i>` : '').join('');
     if (G.pow <= 0) blackout();
@@ -1217,7 +1254,7 @@ const FN = (() => {
     G.door = !G.door; doorSfx(); btnUpd();
   }
   function lightSet(on) {
-    if (on && (!PLAY.includes(G.st) || G.cam >= 0 || G.out || G.turn)) return;
+    if (on && (!PLAY.includes(G.st) || G.cam >= 0 || G.out || G.turn || (G.lk && G.lk.talk > 0))) return;
     if (on && G.inside) return errBeep();
     G.light = on; if (phone.spot) phone.spot.intensity = on ? 26 : 0; btnUpd();
     if (on) { lightHum(); if (!G.stung && G.en.some(e => FRONT.includes(e.node))) { G.stung = true; sting(); } }
@@ -1231,7 +1268,7 @@ const FN = (() => {
   }
   // brak prądu: gaśnie wszystko, drzwi się otwierają, w drzwiach pojawia się szef zmiany
   function blackout() {
-    if (G.out) return; G.pow = 0; camClose(); G.door = false; G.light = false; if (phone.spot) phone.spot.intensity = 0; btnUpd();
+    if (G.out) return; G.pow = 0; camClose(); if (G.lk) { lkHide(); G.lk.come = null; G.lk.ring = null; G.lk.next = 1e9; } // po zgaśnięciu prądu Lukas już nie dzwoni G.door = false; G.light = false; if (phone.spot) phone.spot.intensity = 0; btnUpd();
     G.out = { t: 0, show: 4 + Math.random() * 5, end: 0 }; powerDown();
     (G.L || []).forEach(l => { l.userData.i0 = l.userData.i0 ?? l.intensity; l.intensity = 0; }); if (G.hemi) G.hemi.intensity = .07;
     (G.scrM || []).forEach(m => m.color.set(0x000000)); $('#fnHud').classList.add('off'); $('#fnCamBtn').hidden = true; $('#fnPrnBtn').hidden = true;
@@ -1274,7 +1311,7 @@ const FN = (() => {
     } else if (!S2.blk) { S2.blk = true; if (e.g) { e.g.visible = false; ['usta_krzyk', 'oczy_szeroko', 'wykrzywienie'].forEach(k => face(e, k, 0)); } if (G.redL) G.redL.intensity = 0; ov('<div class="fnBig fnDead"></div>'); }
     if (t > 2.1 && !S2.done) {
       S2.done = true; if (document.pointerLockElement) document.exitPointerLock(); const h = Math.floor(G.t / HOUR);
-      ov(`<div class="fnBig fnDead">ZWOLNIONY</div><span>${e.k === 'dzik' || e.none ? 'Grzechu zabił cię za wyjebane korki' : esc(e.name || 'Agenciak') + ' dorwał cię'} o ${h === 0 ? 12 : h}:00 AM (noc ${G.night}).</span><button type="button" data-a="retry">Spróbuj jeszcze raz</button><button type="button" data-a="menu">Menu główne</button>`);
+      ov(`<div class="fnBig fnDead">ZWOLNIONY</div><span>${e.k === 'dzik' || e.none ? 'Grzechu zabił cię za wyjebane korki' : e.k === 'lukas' ? 'Lukas Frozen dorwał cię – trzeba było odebrać' : esc(e.name || 'Agenciak') + ' dorwał cię'} o ${h === 0 ? 12 : h}:00 AM (noc ${G.night}).</span><button type="button" data-a="retry">Spróbuj jeszcze raz</button><button type="button" data-a="menu">Menu główne</button>`);
     }
   }
   async function load() { if (T) return; for (const u of URLS) { try { T = await import(u); return; } catch (e) {} } throw new Error('Nie udało się pobrać silnika 3D.'); }
@@ -1457,7 +1494,7 @@ const FN = (() => {
     [['Lukas Frozen', 'Halo? To znowu ja. Przeżyłeś wczoraj, więc dzisiaj też dasz radę.'], ['Lukas Frozen', 'Mixy są dzisiaj nerwowe. Jak któryś zniknie ze stołu, od razu zamykaj drzwi, bo oni biegną.'], ['Lukas Frozen', 'Jak walną w drzwi, zjedzą ci trochę prądu. Ale lepsze to niż… no.'], ['Lukas Frozen', 'Tylko nie wychodź z kanciapy. Serio.'], ['', '*klik*']],
     [['Lukas Frozen', 'Hej… dzisiaj krótko. Słyszałem, że po trzeciej robią się szybsi.'], ['Lukas Frozen', 'Patrz przez okno. Jak ktoś stoi przy szybie, to zaraz będzie przy drzwiach.'], ['', '*klik*']],
     [['Lukas Frozen', 'Halo… *kaszel* … chyba też się napiłem tego Tropica…'], ['Lukas Frozen', 'Jak wywalisz korki i usłyszysz muzykę… to Grzechu. Nie lubi, jak ktoś wywala korki.'], ['Lukas Frozen', '…*szuranie*… kto tam…'], ['', '*klik*']],
-    [['???', 'Zzzzz… *trzaski*… ZGRZEWKI… MIXY… KARTONY…'], ['???', 'KTO ZAMKNĄŁ DRZWI'], ['', '*klik*']]];
+    [['???', 'Zzzzz… *trzaski*… ZGRZEWKI… MIXY… KARTONY…'], ['???', 'KTO ZAMKNĄŁ DRZWI'], ['Lukas Frozen', '…jak… dzwonię… to… ODBIERAJ… bo… przyjdę…'], ['', '*klik*']]];
   function answer() {
     if (G.st !== 'ring') return; G.st = 'call'; click();
     phone.hs.position.y = .3; phone.hs.position.x = -.2; phone.hs.rotation.z = .6; phone.led.material.color.set(0x330000);
@@ -1544,7 +1581,7 @@ const FN = (() => {
       if (G.lt > G.lineTxt.length / 32 + 1.6) nextLine();
     }
     if (G.st === 'night' || G.st === 'call') {
-      if (G.en) aiTick(dt); insideTick(dt); if (G.out) outTick(dt); else powTick(dt);
+      if (G.en) aiTick(dt); insideTick(dt); if (G.out) outTick(dt); else powTick(dt); if (G.lk) lkTick(dt);
       if (G.st === 'dead') return;
       G.t += dt; const h = Math.floor(G.t / HOUR);
       $('#fnClk').innerHTML = `${h === 0 ? 12 : h}:00 ${'AM'}<small>Noc ${G.night}</small>`;
@@ -1552,6 +1589,7 @@ const FN = (() => {
     }
   }
   function endNight() {
+    lkHide(); G.lk = null;
     camClose(); $('#fnCamBtn').hidden = true; G.st = 'end'; G.inside = null; G.out = null; if (audio && audio.jg) { audio.jg.disconnect(); audio.jg = null; } lightSet(false); $('#fnHud').hidden = true; $('#fnPrnBtn').hidden = true; try { localStorage.setItem('w11-fn-night', Math.max(done(), G.night)); } catch (e) {}
     if (document.pointerLockElement) document.exitPointerLock();
     const last = G.night >= 5;
@@ -1568,7 +1606,7 @@ const FN = (() => {
   function resize() { const r = cv.getBoundingClientRect(), w = Math.round(r.width), h = Math.round(r.height); if (!w || (cv._w === w && cv._h === h)) return; cv._w = w; cv._h = h; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); if (G.cams) G.cams.forEach(c => { c.c.aspect = w / h; c.c.updateProjectionMatrix(); }); }
   // ---------- system kamer (laptop) ----------
   function camOpen(i) {
-    if (!['night', 'call', 'ring'].includes(G.st) || G.out || G.turn) return; if (G.light) lightSet(false);
+    if (!['night', 'call', 'ring'].includes(G.st) || G.out || G.turn || (G.lk && G.lk.talk > 0)) return; if (G.light) lightSet(false);
     G.cam = i == null ? (G.lastCam || 0) : i; G.lastCam = G.cam; click(); camStatic();
     $('#fnWrap').classList.add('cam'); $('#fnCam').hidden = false;
     $('#fnCamN').textContent = `CAM ${G.cam + 1} – ${G.cams[G.cam].n}`;
@@ -1626,13 +1664,14 @@ const FN = (() => {
     if (G.loading) return; audioInit(); if (audio && audio.ac.state === 'suspended') audio.ac.resume();
     const pick = shuf(EN_POOL.slice()).slice(0, 5);
     if (pick.some(k => !ENC[k])) { G.loading = true; G.st = 'menu'; ov('<div class="fnH">Ładowanie…</div><span>Agencja wraca na halę</span>'); try { await enLoad(pick); } catch (e) { console.warn(e); } G.loading = false; if (!G.open) return; }
-    enLoad(['dzik']).catch(() => {}); // szef zmiany – potrzebny dopiero, gdy zabraknie prądu
+    enLoad(n >= 5 ? ['dzik', 'lukas'] : ['dzik']).catch(() => {}); // szef zmiany (brak prądu) i Lukas (noc 5) – ładowani w tle
     G.night = n; G.t = 0; G.yaw = 0; G.st = 'ring'; G.ringFor = 0; ringT = .8; ov('');
     // reset stanu nocy
     G.pow = 100; G.fl = false; if (G.flL) G.flL.intensity = 0; G.prn = PRN_T; G.turn = null; if (ARM) ARM.visible = false; if (SEAT) cam.position.copy(SEAT); G.door = false; G.dA = 0; G.light = false; G.inside = null; G.out = null; G.sc = null; G.stung = false;
     cam.fov = 68; cam.updateProjectionMatrix(); if (G.redL) G.redL.intensity = 0; if (phone.spot) phone.spot.intensity = 0; btnUpd();
     (G.L || []).forEach(l => { if (l.userData.i0 != null) l.intensity = l.userData.i0; }); if (G.hemi) G.hemi.intensity = .22; (G.scrM || []).forEach(m => m.color.set(0xffffff));
     if (ENC.dzik) { ENC.dzik.g.visible = false; scene.remove(ENC.dzik.g); }
+    lkHide(); G.lk = n >= 5 ? { next: 60 + Math.random() * 15, ring: null, talk: 0, come: null, rt: 0 } : null;
     screamStop(); if (audio) { audio.hum.gain.cancelScheduledValues(0); audio.hum.gain.value = .02; if (audio.jg) { audio.jg.disconnect(); audio.jg = null; } }
     if (FNM) enSpawn(pick, n);
     $('#fnHud').hidden = false; $('#fnHud').classList.remove('off'); $('#fnPrnBtn').hidden = false;
@@ -1686,7 +1725,7 @@ const FN = (() => {
     cv.addEventListener('click', e => {
       if (!ray || G.cam >= 0) return; const r = cv.getBoundingClientRect();
       ray.setFromCamera(new T.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), cam);
-      if (G.st === 'ring' && ray.intersectObjects(phone.hit.concat(phone.hs.children), false).length) return answer();
+      if ((G.st === 'ring' || (G.lk && G.lk.ring != null)) && ray.intersectObjects(phone.hit.concat(phone.hs.children), false).length) return G.st === 'ring' ? answer() : lkAnswer();
       if (phone.bD && ray.intersectObject(phone.bD, false).length) return doorToggle();
       if (phone.bL && ray.intersectObject(phone.bL, false).length) return lightSet(!G.light);
       if (ray.intersectObjects(phone.lap, false).length) camOpen();
@@ -1696,6 +1735,7 @@ const FN = (() => {
     document.addEventListener('keydown', e => { if (!G.open) return; const k = e.key.toLowerCase();
       if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'pageup', 'pagedown', 'home', 'end'].includes(k) && !e.target.closest('input,select,textarea')) e.preventDefault(); // bez przewijania strony w tle
       if (k === ' ' && G.st === 'ring') { e.preventDefault(); answer(); }
+      else if (k === ' ' && G.lk && G.lk.ring != null) { e.preventDefault(); lkAnswer(); }
       if (k === 'arrowleft' || k === 'a') { G.look = 1; e.preventDefault(); } if (k === 'arrowright' || k === 'd') { G.look = -1; e.preventDefault(); }
       if (k === 'escape' && G.cam >= 0) { e.preventDefault(); return camClose(); }
       if ((k === 'tab' || k === 'q') && ['night', 'call', 'ring'].includes(G.st)) { e.preventDefault(); G.cam >= 0 ? camClose() : camOpen(); }
@@ -1722,6 +1762,7 @@ const FN = (() => {
     ['Ukrainka 3 s', () => { G.prn = 3; }], ['Zatnij ukrainkę', () => prnJam()], ['Reset ukrainki', () => { G.prn = PRN_T; }],
     ['AI wszystkich 20', () => G.en.forEach(e => { e.ai = 20; })], ['AI wszystkich 0', () => G.en.forEach(e => { e.ai = 0; })],
     ['Zamroź AI (wł/wył)', () => { G.freeze = !G.freeze; }],
+    ['Lukas dzwoni', () => { if (!G.lk) G.lk = { next: 0, ring: null, talk: 0, come: null, rt: 0 }; G.lk.next = G.t; G.lk.ring = null; G.lk.come = null; if (!ENC.lukas) enLoad(['lukas']).catch(() => {}); }],
     ['Test jumpscare', () => { const e = G.en[0]; if (e) { const g = G.god; G.god = false; scare(e); G.god = g; } }]
   ], rows: () => (G.en || []).map(e => [`${e.name} · ${e.kind === 'zg' ? 'zgrzewki' : 'mixy'} · AI ${e.ai} · ${e.run ? 'BIEGNIE' : e.node === 'in' ? 'W KANCIAPIE' : e.node}${e.kind === 'mx' ? ' · etap ' + e.stage : ''}`,
     [...(e.kind === 'zg' ? ['home', 'okno', 'szyba', 'drzwi'].map(n => [n === 'home' ? 'stół' : n, () => { if (e.node === 'in') G.inside = null; e.node = n; enPlace(e); if (FRONT.includes(n)) G.stung = false; }])
