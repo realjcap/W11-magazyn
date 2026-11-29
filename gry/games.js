@@ -1506,7 +1506,7 @@ const FN = (() => {
     [['Lukas Frozen', 'Halo? To znowu ja. Przeżyłeś wczoraj, więc dzisiaj też dasz radę.'], ['Lukas Frozen', 'Mixy są dzisiaj nerwowe. Jak któryś zniknie ze stołu, od razu zamykaj drzwi, bo oni biegną.'], ['Lukas Frozen', 'Jak walną w drzwi, zjedzą ci trochę prądu. Ale lepsze to niż… no.'], ['Lukas Frozen', 'Tylko nie wychodź z kanciapy. Serio.'], ['', '*klik*']],
     [['Lukas Frozen', 'Hej… dzisiaj krótko. Słyszałem, że po trzeciej robią się szybsi.'], ['Lukas Frozen', 'Patrz przez okno. Jak ktoś stoi przy szybie, to zaraz będzie przy drzwiach.'], ['', '*klik*']],
     [['Lukas Frozen', 'Halo… *kaszel* … chyba też się napiłem tego Tropica…'], ['Lukas Frozen', 'Jak wywalisz korki i usłyszysz muzykę… to Grzechu. Nie lubi, jak ktoś wywala korki.'], ['Lukas Frozen', '…*szuranie*… kto tam…'], ['', '*klik*']],
-    [['???', 'Zzzzz… *trzaski*… ZGRZEWKI… MIXY… KARTONY…'], ['???', 'KTO ZAMKNĄŁ DRZWI'], ['Lukas Frozen', '…jak… dzwonię… normalnie… to… ODBIERAJ… bo… przyjdę…'], ['Lukas Frozen', '…ale… jak… dzwoni… krzywo… NIE… ODBIERAJ…'], ['', '*klik*']]];
+    [['???', 'Zzzzz… *trzaski*… ZGRZEWKI… MIXY… KARTONY…'], ['???', 'KTO ZAMKNĄŁ DRZWI'], ['Lukas Frozen', '…będę… dzwonił… nie… daj… mi… czekać…'], ['Lukas Frozen', '…tylko… słuchaj… uważnie… nie… każdy… dzwonek… to… ja…'], ['', '*klik*']]];
   function answer() {
     if (G.st !== 'ring') return; G.st = 'call'; click();
     phone.hs.position.y = .3; phone.hs.position.x = -.2; phone.hs.rotation.z = .6; phone.led.material.color.set(0x330000);
