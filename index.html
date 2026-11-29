@@ -3845,7 +3845,7 @@ function slIndex() {
   const rx = v => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   slIdx = []; slIdxKey = key;
   S.products.forEach(p => {
-    [[p.sku, false], [p.oldSku, true]].forEach(([k, old]) => { if (k && k.length >= 3) slIdx.push({ p, old, re: new RegExp('(?:^|[^a-z0-9])' + rx(slNorm(k)) + '(?:[-_ /]([a-z0-9]{1,5}))?(?![a-z0-9])', 'g') }); });
+    [[p.sku, false], [p.oldSku, true]].forEach(([k, old]) => { if (k && k.length >= 3) slIdx.push({ p, old, re: new RegExp('(?:^|[^a-z0-9])' + rx(slNorm(k)) + '(?:([-_ /]?)([a-z0-9]{1,5}))?(?![a-z0-9])', 'g') }); }); // rozmiar po SKU: z separatorem („-L”) albo doklejony („CORE33L”)
   });
   return slIdx;
 }
@@ -3855,11 +3855,13 @@ function slFind(text) {
   for (const x of slIndex()) {
     x.re.lastIndex = 0; let m;
     while ((m = x.re.exec(t))) {
+      if (!m[0].length) x.re.lastIndex++;
+      const z = m[2] ? Object.keys(x.p.sizes).find(k => slNorm(k).replace(/ /g, '') === m[2]) : null;
+      if (m[2] && !m[1] && !z) continue; // doklejone znaki to nie rozmiar tego modelu (np. „CORE3” w „CORE33L”) – to nie to SKU
       const h = hits.get(x.p.id) || { p: x.p, sizes: new Set(), old: false };
       if (x.old) h.old = true;
-      if (m[1]) { const z = Object.keys(x.p.sizes).find(k => slNorm(k) === m[1]); if (z) h.sizes.add(z); }
+      if (z) h.sizes.add(z);
       hits.set(x.p.id, h);
-      if (!m[0].length) x.re.lastIndex++;
     }
   }
   // nazwy z literówkami i skrótami (np. „reg” = regular): co najmniej 2 słowa i połowa słów nazwy muszą wystąpić w wiadomości;
