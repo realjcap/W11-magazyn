@@ -376,6 +376,7 @@ dialog[open]{opacity:1;transform:none}
 .brflt button{padding:5px 10px;font-size:12px}
 .brrow{display:grid;grid-template-columns:1fr auto auto auto;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--bd);font-size:14px;cursor:pointer}
 .brrow:last-child{border-bottom:0}
+.slck .chip.done{text-decoration:line-through;opacity:.55;border-color:color-mix(in srgb,var(--in) 50%,var(--bd))}
 .brrow.brmod{grid-template-columns:minmax(160px,1fr) auto 2fr}
 .brzs{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start}
 .brz{display:inline-flex;flex-direction:column;align-items:center;gap:1px;padding:4px 10px;min-width:64px;line-height:1.15;font-size:12px;border-width:2px}
@@ -3907,13 +3908,17 @@ function slGoto(pid) {
   }, 80);
 }
 function slStockHtml(text) { return brStockHtml(slFind(text)); }
-function brStockHtml(hs) {
+// zamówienie zbiorcze: modele już pokryte wysyłką (z Historii) – BR.part[zamówienie][model|rozmiar] = true
+const brZk = z => encodeURIComponent(z).replace(/\./g, '%2E'); // rozmiar w kluczu bazy (bez . / itp.)
+const brPartOf = id => { const p = BR && BR.part && BR.part[id]; return p && typeof p === 'object' ? p : {}; };
+function brStockHtml(hs, part) {
   if (!hs.length) return '';
   const pops = hs.map(({ p, sizes }) => {
     const ks = chipKeys(p);
     return `<div class="spp"><div class="spn">${esc(p.name)}</div><div class="sps">SKU ${esc(p.sku)}${p.oldSku ? ' · stare ' + esc(p.oldSku) : ''} · razem ${sum(p)} szt.${evSum(p) ? ' · event ' + evSum(p) : ''}${sewSum(p) ? ' · szwalnia ' + sewSum(p) : ''}</div><div class="spz">${ks.map(k => { const n = p.sizes[k] || 0, nw = n - ((p.old && p.old[k]) || 0); return `<span class="${sizes.has(k) ? 'hit ' : ''}${n === 0 ? 'z' : n <= 5 ? 'l' : ''}">${esc(k)} <b>${nw}</b>${p.old && p.old[k] ? '<em class="o">' + p.old[k] + ' st.</em>' : ''}${p.ev && p.ev[k] ? '<em class="e">ev ' + p.ev[k] + '</em>' : ''}${p.sew && p.sew[k] ? '<em class="sw">' + p.sew[k] + ' bez nakl.</em>' : ''}</span>`; }).join('') || '<span>brak rozmiarów</span>'}</div></div>`;
   });
-  return `<div class="slstk">${hs.map((h, i) => `<span class="slck"><span class="chip" tabindex="0" role="button" data-pid="${esc(h.p.id)}" title="Kliknij, aby pokazać model w magazynie">📦 ${esc(h.p.sku)} · ${h.sizes.size === 1 ? (() => { const z = [...h.sizes][0]; return esc(z) + ': ' + ((h.p.sizes[z] || 0) - ((h.p.old && h.p.old[z]) || 0)) + ' szt.'; })() : sum(h.p) + ' szt.'}</span><div class="slpop">${pops[i]}</div></span>`).join('')}</div>`;
+  const dn = h => part && h.sizes.size && [...h.sizes].every(z => part[h.p.id + '|' + brZk(z)]);
+  return `<div class="slstk">${hs.map((h, i) => `<span class="slck"><span class="chip${dn(h) ? ' done' : ''}" tabindex="0" role="button" data-pid="${esc(h.p.id)}" title="${dn(h) ? 'Zebrane – poszło na wysyłkę. ' : ''}Kliknij, aby pokazać model w magazynie">${dn(h) ? '✓' : '📦'} ${esc(h.p.sku)} · ${h.sizes.size === 1 ? (() => { const z = [...h.sizes][0]; return esc(z) + ': ' + ((h.p.sizes[z] || 0) - ((h.p.old && h.p.old[z]) || 0)) + ' szt.'; })() : sum(h.p) + ' szt.'}</span><div class="slpop">${pops[i]}</div></span>`).join('')}</div>`;
 }
 function slMsgHtml(m, inThread) {
   const d = slTime(m.ts);
@@ -4152,7 +4157,8 @@ function renderBraki() {
   const need = new Map();
   const per = os.map(o => {
     const { hs, src, unsure } = brHits(o);
-    if (o.star !== 'green' && o.star !== 'red') hs.forEach(h => { const zs = h.sizes.size ? [...h.sizes] : ['']; zs.forEach(z => { const k = h.p.id + '|' + z; const x = need.get(k) || { p: h.p, z, n: 0, u: 0 }; unsure ? x.u++ : x.n++; need.set(k, x); }); });
+    const pt = brPartOf(o.id);
+    if (o.star !== 'green' && o.star !== 'red') hs.forEach(h => { const zs = h.sizes.size ? [...h.sizes] : ['']; zs.forEach(z => { const k = h.p.id + '|' + z; if (z && pt[h.p.id + '|' + brZk(z)]) return; /* ten model z zamówienia zbiorczego już zebrany */ const x = need.get(k) || { p: h.p, z, n: 0, u: 0 }; unsure ? x.u++ : x.n++; need.set(k, x); }); });
     const keys = new Set(); hs.forEach(h => (h.sizes.size ? [...h.sizes] : ['']).forEach(z => keys.add(h.p.id + '|' + z)));
     return { o, hs, src, unsure, keys };
   });
@@ -4178,7 +4184,7 @@ function renderBraki() {
   $('#brFlt').hidden = !brFlt;
   if (brFlt) $('#brFlt').innerHTML = `<span>Zamówienia z modelem: <b>${esc(fx.p ? fx.p.name : '?')}${fx.z ? ' ' + esc(fx.z) : ''}</b> (${shown.length})</span><button type="button" id="brFltX" class="e">✕ Pokaż wszystkie</button>`;
   $('#brList').innerHTML = shown.map(({ o, hs, src, unsure }) => `<div class="brord${o.star === 'green' ? ' gr' : ''}${brSel.has(o.id) ? ' brsl' : ''}${brMoving.has(o.id) ? ' brmv' : ''}"><input type="checkbox" class="brsel" data-id="${esc(o.id)}"${brSel.has(o.id) ? ' checked' : ''}${brMoving.has(o.id) ? ' disabled' : ''} title="Zaznacz do przeniesienia"><button type="button" class="brstar ${brPend[o.id] !== undefined ? 'pend ' : ''}${esc(brPend[o.id] !== undefined ? brPend[o.id] : o.star)}" data-id="${esc(o.id)}" title="Gwiazdka w BaseLinkerze">${(brPend[o.id] !== undefined ? brPend[o.id] : o.star) ? '★' : '☆'}</button><a class="no" href="https://panel.baselinker.com/orders.php#order:${encodeURIComponent(o.id)}" target="_blank" rel="noopener">#${esc(o.id)}</a>${o.shop ? ' <small class="mu">(' + esc(o.shop) + ')</small>' : ''}${brMoving.has(o.id) ? ' <small class="mu">⏳ przenoszenie do BOK…</small>' : ''}
-    <div class="cm${o.c ? '' : ' none'}">${o.c ? esc(o.c) : 'brak uwag sprzedawcy'}</div>${o.p && src === o.p && hs.length ? `<div class="pr">${unsure ? '⚠ Brak uwag – nie wiadomo, którego modelu brakuje. ' : 'Brak uwag – model wzięty z zamówienia. '}W zamówieniu: ${hs.map(h => esc(h.p.name) + (h.sizes.size ? ' <b>' + esc([...h.sizes].join(', ')) + '</b>' : '')).join(' · ')}</div>` : ''}${hs.length ? brStockHtml(hs) : ''}</div>`).join('')
+    <div class="cm${o.c ? '' : ' none'}">${o.c ? esc(o.c) : 'brak uwag sprzedawcy'}</div>${o.p && src === o.p && hs.length ? `<div class="pr">${unsure ? '⚠ Brak uwag – nie wiadomo, którego modelu brakuje. ' : 'Brak uwag – model wzięty z zamówienia. '}W zamówieniu: ${hs.map(h => esc(h.p.name) + (h.sizes.size ? ' <b>' + esc([...h.sizes].join(', ')) + '</b>' : '')).join(' · ')}</div>` : ''}${hs.length ? brStockHtml(hs, hs.length > 1 ? brPartOf(o.id) : null) : ''}</div>`).join('')
     || (at ? '<p class="mu">Nie ma teraz zamówień w tym statusie.</p>' : '');
 }
 [['liSort', () => renderLista()], ['brSort', () => renderBraki()]].forEach(([id, f]) => { const el = document.getElementById(id);
@@ -4429,7 +4435,7 @@ function liSweep() {
 // od najstarszych (niższy numer); jedna sztuka = jedno zamówienie. Liczy tylko laptop z rozszerzeniem (jedno miejsce = bez dubli).
 // Przydzielone sztuki zapisujemy w bazie (-braki/used), więc przeładowanie strony nie przydziela ich drugi raz.
 // Pomijane: cofnięte wysyłki, zamówienia bez uwag z kilkoma modelami, brak rozmiaru przy modelu z kilkoma rozmiarami.
-const BR_SHIP_WIN = 60 * 60 * 1000, brUsedLocal = {}, brGreened = new Map(); // zamówienie → kiedy przydzielone (żeby nie liczyć go drugi raz, zanim BaseLinker pokaże gwiazdkę)
+const BR_SHIP_WIN = 60 * 60 * 1000, brPartLocal = {}, brUsedLocal = {}, brGreened = new Map(); // zamówienie → kiedy przydzielone (żeby nie liczyć go drugi raz, zanim BaseLinker pokaże gwiazdkę)
 let brLoaded = false, brSwT = 0;
 const brSweepSoon = () => { clearTimeout(brSwT); brSwT = setTimeout(brSweep, 3000); };
 function brSweep() {
@@ -4444,7 +4450,7 @@ function brSweep() {
   }); }));
   if (!avail.size) return;
   for (const [id, t] of brGreened) if (now - t > 10 * 60 * 1000) brGreened.delete(id);
-  const left = k => (avail.get(k) || []).reduce((a, x) => a + x.n, 0), done = [], up = {};
+  const left = k => (avail.get(k) || []).reduce((a, x) => a + x.n, 0), done = [], up = {}; let partN = 0;
   brOrders(true).filter(o => o.star !== 'green' && o.star !== 'red' && brPend[o.id] === undefined && !brGreened.has(o.id) && (o.c || o.p)).sort((a, b) => Number(a.id) - Number(b.id)).forEach(o => {
     const { hs, unsure } = brHits(o); if (!hs.length || unsure) return;
     const need = new Map();
@@ -4453,12 +4459,24 @@ function brSweep() {
       if (!zs) return; // brak rozmiaru w uwagach – nie zgadujemy
       zs.forEach(z => need.set(h.p.id + '|' + z, (need.get(h.p.id + '|' + z) || 0) + 1));
     }
-    for (const [k, n] of need) if (left(k) < n) return;
-    for (const [k, n0] of need) { let n = n0; for (const x of avail.get(k)) { const t = Math.min(n, x.n); if (!t) continue; x.n -= t; n -= t; brUsedLocal[x.u] = (Number(used[x.u]) || 0) + t; used[x.u] = brUsedLocal[x.u]; up['used/' + x.u] = used[x.u]; if (!n) break; } }
+    // zamówienie zbiorcze: każdy model osobno – pokryty wysyłką zostaje odznaczony (part), gwiazdka dopiero, gdy wszystkie
+    const multi = need.size > 1, pt = Object.assign({}, brPartOf(o.id), brPartLocal[o.id] || {}), pk = k => { const [pid, z] = k.split('|'); return pid + '|' + brZk(z); };
+    const todo = [...need].filter(([k]) => !pt[pk(k)]);
+    if (!multi) { if (todo.some(([k, n]) => left(k) < n)) return; }
+    let got = 0;
+    for (const [k, n0] of todo) {
+      if (left(k) < n0) continue;
+      let n = n0; for (const x of avail.get(k)) { const t = Math.min(n, x.n); if (!t) continue; x.n -= t; n -= t; brUsedLocal[x.u] = (Number(used[x.u]) || 0) + t; used[x.u] = brUsedLocal[x.u]; up['used/' + x.u] = used[x.u]; if (!n) break; }
+      pt[pk(k)] = true; got++;
+      if (multi) { (brPartLocal[o.id] = brPartLocal[o.id] || {})[pk(k)] = true; up['part/' + o.id + '/' + pk(k)] = true; }
+    }
+    if (got && multi) partN++;
+    if ([...need].some(([k]) => !pt[pk(k)])) return; // jeszcze brakuje innych modeli z tego zamówienia
     brGreened.set(o.id, now); done.push(o.id);
   });
-  if (!done.length) return;
+  if (!done.length && !partN) return;
   db.ref(ROOT + '-braki').update(up).catch(() => {});
+  if (!done.length) return;
   done.forEach((id, i) => brSetStar(id, 'green', i + 1));
   toast('Braki: zielona gwiazdka dla ' + done.length + ' zam. – ten model i rozmiar poszedł na wysyłkę w ostatniej godzinie (' + done.join(', ') + ')');
 }
@@ -4508,7 +4526,9 @@ window.addEventListener('message', e => {
   // przydzielone sztuki z wysyłek przenosimy dalej (tylko z wysyłek z ostatnich 3 h, które są jeszcze w historii)
   const keep = new Set(S.log.filter(l => l.k && Date.now() - l.t < 3 * 3600 * 1000).map(l => l.k)), used = {};
   Object.entries(Object.assign({}, BR && BR.used || {}, brUsedLocal)).forEach(([u, n]) => { if (keep.has(u.split('|')[0]) && Number(n) > 0) used[u] = Number(n); });
-  db.ref(ROOT + '-braki').set({ at, by: user, orders, used }).catch(() => {});
+  const ids = new Set(orders.map(o => o.id)), part = {}; // odznaczone modele zamówień zbiorczych – tylko dla zamówień, które są dalej na liście
+  [BR && BR.part || {}, brPartLocal].forEach(src => Object.entries(src).forEach(([id, v]) => { if (ids.has(id) && v && typeof v === 'object') part[id] = Object.assign(part[id] || {}, v); }));
+  db.ref(ROOT + '-braki').set({ at, by: user, orders, used, part }).catch(() => {});
 });
 </script>
 </body>
