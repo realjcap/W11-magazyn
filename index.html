@@ -940,7 +940,7 @@ details[open]>summary .chev{transform:rotate(90deg)}
   <div id="liList"></div>
 </section>
 <section id="vBr" hidden>
-  <div class="brhead"><b>BRAK – do weryfikacji</b><span id="brAt" class="mu"></span><select id="brSort" class="hsort" aria-label="Kolejność braków"><option value="">Kolejność domyślna</option><option value="typ">Typ ubrania</option></select><label class="brgr" title="Zamówienia, które w BaseLinkerze mają już zieloną gwiazdkę"><input type="checkbox" id="brGreen"> pokaż też z zieloną ★</label></div>
+  <div class="brhead"><b>BRAK – do weryfikacji</b><span id="brAt" class="mu"></span><select id="brSort" class="hsort" aria-label="Kolejność braków"><option value="">Kolejność domyślna</option><option value="typ">Typ ubrania</option></select><label class="brgr" title="Zamówienia, które w BaseLinkerze mają już zieloną gwiazdkę"><input type="checkbox" id="brGreen"> pokaż też z zieloną ★ <b id="brGrN"></b></label></div>
   <div id="brSum"></div>
   <div id="brBar" class="brbar" hidden><span id="brBarN"></span><button type="button" id="brAll" class="e">Zaznacz wszystkie</button><button type="button" id="brNone" class="e">Odznacz</button><span id="brMS" class="brms" title="Daj gwiazdkę wszystkim zaznaczonym"></span><button type="button" id="brMove" class="p">Przenieś do „BOK - brak towaru”</button></div>
   <div id="brFlt" class="brflt" hidden></div>
@@ -4144,6 +4144,7 @@ function renderBraki() {
   $('#brBadge').hidden = !nb; $('#brBadge').textContent = nb;
   if (view !== 'br') return;
   $('#brGreen').checked = brShowGreen;
+  const ng = brOrders(true).filter(o => o.star === 'green').length; $('#brGrN').textContent = '(' + ng + ')';
   const at = BR && Number(BR.at) || 0, old = at && Date.now() - at > BR_STALE;
   $('#brAt').className = old ? 'old' : 'mu';
   $('#brAt').textContent = at ? (old ? '⚠ ' : '') + 'odczyt z BaseLinkera: ' + new Date(at).toLocaleString('pl-PL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' · ' + n + ' zam.' + (old ? ' – dane mogą być nieaktualne (laptop / karta BaseLinkera?)' : '') : 'Brak danych – na laptopie musi być otwarty BaseLinker z rozszerzeniem W11.';
