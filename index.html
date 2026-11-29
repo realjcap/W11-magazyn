@@ -4179,7 +4179,7 @@ function renderBraki() {
   $('#brSum').innerHTML = rows.length ? `<div class="brsum"><h3>Potrzebne modele (${mods.size}) · rozmiary: ${rows.length}</h3>${[...mods.values()].map(xs => {
     const p = xs[0].p, nz = xs.reduce((a, x) => a + x.n, 0), nu = xs.reduce((a, x) => a + x.u, 0);
     xs.sort((a, b) => bySize(a.z, b.z));
-    return `<div class="brrow brmod" data-pid="${esc(p.id)}" title="Pokaż model w magazynie"><span>${esc(p.name)}<br><small>SKU ${esc(p.sku)}</small></span><span class="need">${nz ? nz + ' zam.' : ''}${nu ? (nz ? ' + ' : '') + nu + ' ?' : ''}</span><span class="brzs">${xs.map(x => {
+    return `<div class="brrow brmod" data-pid="${esc(p.id)}" title="Pokaż model w magazynie"><span>${esc(p.name)}<br><small>${p.oldSku ? `SKU ${esc(p.oldSku)} · nowe ${esc(p.sku)}` : `SKU ${esc(p.sku)}`}</small></span><span class="need">${nz ? nz + ' zam.' : ''}${nu ? (nz ? ' + ' : '') + nu + ' ?' : ''}</span><span class="brzs">${xs.map(x => {
       const have = x.z ? (x.p.sizes[x.z] || 0) : sum(x.p), ok = have >= x.n;
       return `<button type="button" class="brgo brz ${ok ? 'ok' : 'no'}${brFlt === p.id + '|' + x.z ? ' on' : ''}" data-k="${esc(p.id + '|' + x.z)}" title="Pokaż zamówienia z tym rozmiarem${x.u ? ' (? = zamówienia bez uwag z kilkoma modelami)' : ''}"><b>${x.z ? esc(x.z) : 'razem'}</b><span>${x.n ? x.n + ' zam.' : ''}${x.u ? (x.n ? '+' : '') + x.u + '?' : ''}</span><i>${have} szt.</i></button>`;
     }).join('')}</span></div>`;
