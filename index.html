@@ -4458,7 +4458,7 @@ function brNext() {
   brBusy = true; const c = brQ.shift();
   window.postMessage({ w11cmd: c }, location.origin);
   brBusy = c.key;
-  setTimeout(() => { if (brBusy === c.key) { brBusy = false; db.ref(ROOT + '-brcmd/' + c.key + '/res').set({ ok: false, msg: 'brak odpowiedzi z karty BaseLinkera' }).catch(() => {}); brNext(); } }, c.act ? 100000 : 30000);
+  setTimeout(() => { if (brBusy === c.key) { brBusy = false; db.ref(ROOT + '-brcmd/' + c.key + '/res').set({ ok: false, msg: 'brak odpowiedzi z karty BaseLinkera' }).catch(() => {}); brNext(); } }, c.act ? 100000 : 60000); // gwiazdka: rozszerzenie czeka na listę i ponawia klik – do ok. 30 s
 }
 window.addEventListener('message', e => {
   if (e.source !== window || !e.data || !e.data.w11cmdres) return;
