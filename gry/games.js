@@ -1448,7 +1448,7 @@ const FN = (() => {
     ['Lukas Frozen', 'Jak któryś stanie pod drzwiami kanciapy, zamknij drzwi. Czerwony przycisk przy drzwiach albo E.'],
     ['Lukas Frozen', 'Biały przycisk to lampa przed kanciapą, F. Za oknem jest ciemno, więc świeć i sprawdzaj, czy ktoś tam nie stoi.'],
     ['Lukas Frozen', 'Tylko oszczędzaj prąd. Drzwi, lampa i kamery ciągną z agregatu. Jak prąd siądzie… to siądzie.'],
-    ['Lukas Frozen', 'I ci dwaj agenciaki na mixach, przy górnej ścianie. Zaglądaj do nich na kamerach. Jak nikt na nich nie patrzy, robią się nerwowi.'],
+    ['Lukas Frozen', 'I ci dwaj agenciaki na mixach, przy górnej ścianie. Zaglądaj do nich na kamerach. Jak nikt na nich nie patrzy, robią się nerwowi. Jak się zaczną gapić, pomrugaj im latarką po oczach – trochę ich to uspokaja, ale zjada prąd.'],
     ['Lukas Frozen', 'Aha, i ta drukarka za tobą. Ukrainka. Co pół minuty trzeba się odwrócić i jej przywalić, bo się zacina i piszczy na cały magazyn. R albo przycisk w rogu.'],
     ['Lukas Frozen', 'Dobra, muszę kończyć. Do szóstej rano. Powodzenia.'],
     ['', '*klik*']
@@ -1577,8 +1577,20 @@ const FN = (() => {
   // latarka kamery: świeci tam, gdzie patrzy aktualna kamera; dodatkowo zjada prąd
   function flSet(on) {
     if (on && (G.cam < 0 || G.out)) return; G.fl = !!on; $('#fnFl').classList.toggle('on', G.fl); if (on) click();
+    if (on && G.cam === 1) flSpam();
     if (!G.flL && on) { G.flL = new T.SpotLight(0xf2f6ff, 0, 30, .42, .45, 1.1); scene.add(G.flL, G.flL.target); }
     if (G.flL) G.flL.intensity = G.fl ? 55 : 0; flAim();
+  }
+  // spamowanie latarką po oczach agenciaków na mixach (kamera 2): 3 błyski w 2,5 s cofają ich o jeden etap wkurwienia.
+  // Każdy błysk zjada trochę prądu, potem 8 s przerwy. Nie działa na tych, co już zeszli ze stołu (etap 4) albo biegną.
+  function flSpam() {
+    const now = performance.now(); G.pow = Math.max(0, G.pow - .3);
+    G.flHits = (G.flHits || []).filter(t => now - t < 2500); G.flHits.push(now);
+    if (G.flHits.length < 3 || now < (G.flCd || 0)) return;
+    G.flHits = []; G.flCd = now + 8000;
+    let n = 0; for (const e of G.en || []) if (e.kind === 'mx' && !e.run && e.stage >= 1 && e.stage <= 3) { e.stage--; e.op = 5 + Math.random() * 2; enPlace(e); n++; }
+    if (!n) return;
+    camStatic(); const l = $('#fnCamN'), t0 = l.textContent, msg = t0 + ' – oślepieni, wracają do roboty'; l.textContent = msg; setTimeout(() => { if (l.textContent === msg) l.textContent = t0; }, 1800);
   }
   function flAim() { if (!G.fl || !G.flL || G.cam < 0) return; const c = G.cams[G.cam].c, d = new T.Vector3(); c.getWorldDirection(d); G.flL.position.copy(c.position); G.flL.target.position.copy(c.position).addScaledVector(d, 12); G.flL.target.updateMatrixWorld(); }
   function camClose() { if (G.cam < 0) return; G.cam = -1; click(); if (G.fl) flSet(false); if (G.inside) G.insideT = Math.min(G.insideT, .3); $('#fnWrap').classList.remove('cam'); $('#fnCam').hidden = true; }
