@@ -3920,6 +3920,8 @@ function slStockHtml(text) { return brStockHtml(slFind(text)); }
 // zamówienie zbiorcze: modele już pokryte wysyłką (z Historii) – BR.part[zamówienie][model|rozmiar] = true
 const brZk = z => encodeURIComponent(z).replace(/\./g, '%2E'); // rozmiar w kluczu bazy (bez . / itp.)
 const brPartOf = id => { const p = BR && BR.part && BR.part[id]; return p && typeof p === 'object' ? p : {}; };
+// braki: model ze starym SKU – liczymy sztuki starego SKU (to one są na półce pod tym kodem); bez starego – cały stan rozmiaru
+const brHave = (p, z) => z ? (p.oldSku ? (p.old && p.old[z]) || 0 : p.sizes[z] || 0) : (p.oldSku ? Object.values(p.old || {}).reduce((a, n) => a + (n || 0), 0) : sum(p));
 function brStockHtml(hs, part) {
   if (!hs.length) return '';
   const pops = hs.map(({ p, sizes }) => {
@@ -3927,7 +3929,7 @@ function brStockHtml(hs, part) {
     return `<div class="spp"><div class="spn">${esc(p.name)}</div><div class="sps">SKU ${esc(p.sku)}${p.oldSku ? ' · stare ' + esc(p.oldSku) : ''} · razem ${sum(p)} szt.${evSum(p) ? ' · event ' + evSum(p) : ''}${sewSum(p) ? ' · szwalnia ' + sewSum(p) : ''}</div><div class="spz">${ks.map(k => { const n = p.sizes[k] || 0, nw = n - ((p.old && p.old[k]) || 0); return `<span class="${sizes.has(k) ? 'hit ' : ''}${n === 0 ? 'z' : n <= 5 ? 'l' : ''}">${esc(k)} <b>${nw}</b>${p.old && p.old[k] ? '<em class="o">' + p.old[k] + ' st.</em>' : ''}${p.ev && p.ev[k] ? '<em class="e">ev ' + p.ev[k] + '</em>' : ''}${p.sew && p.sew[k] ? '<em class="sw">' + p.sew[k] + ' bez nakl.</em>' : ''}</span>`; }).join('') || '<span>brak rozmiarów</span>'}</div></div>`;
   });
   const dn = h => part && h.sizes.size && [...h.sizes].every(z => part[h.p.id + '|' + brZk(z)]);
-  return `<div class="slstk">${hs.map((h, i) => `<span class="slck"><span class="chip${dn(h) ? ' done' : ''}" tabindex="0" role="button" data-pid="${esc(h.p.id)}" title="${dn(h) ? 'Zebrane – poszło na wysyłkę. ' : ''}Kliknij, aby pokazać model w magazynie">${dn(h) ? '✓' : '📦'} ${esc(h.p.sku)} · ${h.sizes.size === 1 ? (() => { const z = [...h.sizes][0]; return esc(z) + ': ' + ((h.p.sizes[z] || 0) - ((h.p.old && h.p.old[z]) || 0)) + ' szt.'; })() : sum(h.p) + ' szt.'}</span><div class="slpop">${pops[i]}</div></span>`).join('')}</div>`;
+  return `<div class="slstk">${hs.map((h, i) => `<span class="slck"><span class="chip${dn(h) ? ' done' : ''}" tabindex="0" role="button" data-pid="${esc(h.p.id)}" title="${dn(h) ? 'Zebrane – poszło na wysyłkę. ' : ''}Kliknij, aby pokazać model w magazynie">${dn(h) ? '✓' : '📦'} ${esc(h.p.oldSku || h.p.sku)} · ${h.sizes.size === 1 ? (() => { const z = [...h.sizes][0]; return esc(z) + ': ' + brHave(h.p, z) + ' szt.'; })() : brHave(h.p, '') + ' szt.'}</span><div class="slpop">${pops[i]}</div></span>`).join('')}</div>`;
 }
 function slMsgHtml(m, inThread) {
   const d = slTime(m.ts);
@@ -4180,7 +4182,7 @@ function renderBraki() {
     const p = xs[0].p, nz = xs.reduce((a, x) => a + x.n, 0), nu = xs.reduce((a, x) => a + x.u, 0);
     xs.sort((a, b) => bySize(a.z, b.z));
     return `<div class="brrow brmod" data-pid="${esc(p.id)}" title="Pokaż model w magazynie"><span>${esc(p.name)}<br><small>${p.oldSku ? `SKU ${esc(p.oldSku)} · nowe ${esc(p.sku)}` : `SKU ${esc(p.sku)}`}</small></span><span class="need">${nz ? nz + ' zam.' : ''}${nu ? (nz ? ' + ' : '') + nu + ' ?' : ''}</span><span class="brzs">${xs.map(x => {
-      const have = x.z ? (x.p.sizes[x.z] || 0) : sum(x.p), ok = have >= x.n;
+      const have = brHave(x.p, x.z), ok = have >= x.n;
       return `<button type="button" class="brgo brz ${ok ? 'ok' : 'no'}${brFlt === p.id + '|' + x.z ? ' on' : ''}" data-k="${esc(p.id + '|' + x.z)}" title="Pokaż zamówienia z tym rozmiarem${x.u ? ' (? = zamówienia bez uwag z kilkoma modelami)' : ''}"><b>${x.z ? esc(x.z) : 'razem'}</b><span>${x.n ? x.n + ' zam.' : ''}${x.u ? (x.n ? '+' : '') + x.u + '?' : ''}</span><i>${have} szt.</i></button>`;
     }).join('')}</span></div>`;
   }).join('')}</div>` : '';
