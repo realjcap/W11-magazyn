@@ -1442,7 +1442,7 @@ function rebuild() {
     .map(([id, p]) => ({ id, name: txt(p.name, 120), sku: txt(p.sku, 60), sizes: numMap(p.sizes), ev: numMap(p.ev), photo: safePhoto(PH[id]), ...zsan(p.zones), ...zsanOld(p), ...oldSan(p), sew: posMap(p.sew), codes: codeSan(p.codes) }))
     .sort((a, b) => a.name.localeCompare(b.name, 'pl'));
   S.log = Object.keys(LG).sort().reverse().map(k => ({ ...cleanLogEntry(LG[k] && typeof LG[k] === 'object' ? LG[k] : {}), k: okId(k) ? k : null })).sort((a, b) => (b.t || 0) - (a.t || 0)); // wg czasu – wpis z cofniętą datą trafia na swoje miejsce
-  if (unlocked) { rr(); if (view === 'br') renderBraki(); liSweep(); if (view === 'li') renderLista(); }
+  if (unlocked) { rr(); if (view === 'br') renderBraki(); liSweep(); if (view === 'li') renderLista(); if (typeof brSweepSoon === 'function') brSweepSoon(); }
 }
 function rr() { render(); maybeMigrate(); if (view === 'map') renderMap(); }
 // małe powiadomienia o zmianach zrobionych przez inne osoby
@@ -1532,7 +1532,7 @@ function startDb() {
   R.child('photos').on('value', s => { PH = s.val() || {}; rebuild(); }, () => {});
   R.child('map/zones').on('value', s => { MZ = s.val() || {}; rebuild(); }, () => {});
   // braki: osobna gałąź poza magazynem – czytają ją tylko delma i rudy (reguły bazy)
-  if (canEdit()) db.ref(ROOT + '-braki').on('value', s => { BR = s.val() || null; renderBraki(); brMapUpdate(); }, () => {});
+  if (canEdit()) db.ref(ROOT + '-braki').on('value', s => { BR = s.val() || null; brLoaded = true; renderBraki(); brMapUpdate(); brSweepSoon(); }, () => {});
   // lista do dołożenia: osobna gałąź, tylko delma i rudy (reguły bazy)
   if (slUser()) db.ref(ROOT + '-lista').on('value', s => { LI = s.val() || {}; liSweep(); renderLista(); }, () => {});
   if (slUser()) R.child('dleft').on('value', s => { DL = s.val() || null; dlShow(); }, () => {});
@@ -1556,7 +1556,7 @@ $('#logN').onchange = () => {
 function stopDb() {
   if (!R) return;
   listening = false;
-  R.child('products').off(); R.child('photos').off(); R.child('map/zones').off(); db.ref(ROOT + '-braki').off(); db.ref(ROOT + '-lista').off(); R.child('dleft').off(); DL = null; $('#dLeft').hidden = true; LI = {}; if (logQ) logQ.off();
+  R.child('products').off(); R.child('photos').off(); R.child('map/zones').off(); db.ref(ROOT + '-braki').off(); brLoaded = false; db.ref(ROOT + '-lista').off(); R.child('dleft').off(); DL = null; $('#dLeft').hidden = true; LI = {}; if (logQ) logQ.off();
   P = {}; PH = {}; LG = {}; MZ = {}; loaded = false; migChecked = false; logSeen = null; $('#toasts').innerHTML = ''; rebuild();
 }
 if (R) {
@@ -4275,9 +4275,8 @@ async function brSetStar(id, star, auto = 0) {
     });
   } catch (x) { delete brPend[id]; renderBraki(); say('Nie udało się wysłać: ' + (x.message || x)); }
 }
-// po wysyłce na Mszczonowską: zamówienia z braków, które ta wysyłka pokrywa, dostają zieloną gwiazdkę.
-// Zamówienie musi mieć rozpoznany każdy produkt i rozmiar w uwagach, a wysyłka musi pokryć je w całości.
-// Sztuki są rozdzielane od najstarszych zamówień (niższy numer); jedna sztuka = jedno zamówienie.
+// po wysyłce na Mszczonowską: pytanie o zamówienia bez uwag z kilkoma modelami (w tym wysłanym).
+// Pewne zamówienia (rozpoznany model i rozmiar) dostają zieloną gwiazdkę z Historii – brSweep na laptopie z rozszerzeniem.
 function brAutoGreen(lines) {
   if (!slUser() || !BR || !db) return;
   const avail = new Map();
@@ -4300,8 +4299,8 @@ function brAutoGreen(lines) {
     for (const [k, n] of need) avail.set(k, avail.get(k) - n);
     done.push(o.id);
   });
-  done.forEach((id, i) => brSetStar(id, 'green', i + 1));
-  if (done.length) toast('Braki: zielona gwiazdka dla ' + done.length + ' zam. (' + done.join(', ') + ')');
+  // pewne zamówienia (model + rozmiar) dostają gwiazdkę z Historii – robi to laptop z rozszerzeniem (brSweep); tu tylko pytamy o niepewne
+  done.length = 0;
   if (maybe.length) setTimeout(async () => {
     const ok = await ask('Zamówienia bez uwag sprzedawcy, z kilkoma modelami (w tym wysłanym teraz): ' + maybe.join(', ') + '. Nie wiadomo, którego modelu brakowało. Dać im zieloną gwiazdkę?');
     if (ok) maybe.forEach((id, i) => brSetStar(id, 'green', done.length + i + 1));
@@ -4423,21 +4422,27 @@ function liSweep() {
       db.ref(ROOT + '-lista/' + it.k).remove().catch(() => {});
   });
 }
-// nowe zamówienia na brakach: jeśli do 60 min przed ich pojawieniem się poszła wysyłka dokładnie tego modelu i rozmiaru – zielona gwiazdka
-// (wysłana sztuka „pokrywa” jedno zamówienie; cofnięte wysyłki się nie liczą; zamówienia bez uwag z kilkoma modelami – pomijane)
-const BR_SHIP_WIN = 60 * 60 * 1000, brShipUsed = new Map(); // wpis historii|rozmiar → ile sztuk już przypisano zamówieniom
-function brAutoGreenNew(news) {
-  if (!slUser() || !news.length || !S.log.length) return;
+// zielona gwiazdka z Historii: wysyłki z ostatniej godziny (model + rozmiar + ilość) pokrywają zamówienia z braków bez gwiazdki,
+// od najstarszych (niższy numer); jedna sztuka = jedno zamówienie. Liczy tylko laptop z rozszerzeniem (jedno miejsce = bez dubli).
+// Przydzielone sztuki zapisujemy w bazie (-braki/used), więc przeładowanie strony nie przydziela ich drugi raz.
+// Pomijane: cofnięte wysyłki, zamówienia bez uwag z kilkoma modelami, brak rozmiaru przy modelu z kilkoma rozmiarami.
+const BR_SHIP_WIN = 60 * 60 * 1000, brUsedLocal = {}, brGreened = new Map(); // zamówienie → kiedy przydzielone (żeby nie liczyć go drugi raz, zanim BaseLinker pokaże gwiazdkę)
+let brLoaded = false, brSwT = 0;
+const brSweepSoon = () => { clearTimeout(brSwT); brSwT = setTimeout(brSweep, 3000); };
+function brSweep() {
+  if (!slUser() || !brLoaded || !BR || !db || document.documentElement.dataset.w11ext !== '1' || !S.log.length) return;
   const now = Date.now(), undone = new Set(S.log.filter(l => l.m === 'undo' && l.ref).map(l => l.ref));
-  const avail = new Map(); // model|rozmiar → [{ u: wpis|rozmiar, n: ile zostało }]
+  const used = Object.assign({}, BR.used && typeof BR.used === 'object' ? BR.used : {}, brUsedLocal);
+  const avail = new Map(); // model|rozmiar → [{ u: wpis|pozycja|rozmiar, n: ile zostało }] (najstarsze wysyłki najpierw)
   const pidOf = it => it.pid || ((S.products.find(p => it.sku && p.sku === it.sku) || {}).id); // starsze wpisy zbiorcze mogą nie mieć pid
-  S.log.filter(l => l.m === 'out' && l.k && !undone.has(l.k) && l.t > 0 && now - l.t <= BR_SHIP_WIN).forEach(l => (l.items || [l]).forEach((it, j) => { const pid = pidOf(it); if (pid) Object.entries(it.d || {}).forEach(([z, q]) => {
-    const u = l.k + '|' + j + '|' + z, n = Math.abs(q) - (brShipUsed.get(u) || 0); if (n <= 0) return;
+  S.log.filter(l => l.m === 'out' && l.k && !undone.has(l.k) && l.t > 0 && now - l.t <= BR_SHIP_WIN).sort((a, b) => a.t - b.t).forEach(l => (l.items || [l]).forEach((it, j) => { const pid = pidOf(it); if (pid) Object.entries(it.d || {}).forEach(([z, q]) => {
+    const u = l.k + '|' + j + '|' + encodeURIComponent(z).replace(/\./g, '%2E'), n = Math.abs(q) - (Number(used[u]) || 0); if (n <= 0) return; // klucz bazy: bez . / itp.
     const k = pid + '|' + z; if (!avail.has(k)) avail.set(k, []); avail.get(k).push({ u, n });
   }); }));
   if (!avail.size) return;
-  const left = k => (avail.get(k) || []).reduce((a, x) => a + x.n, 0), done = [];
-  news.filter(o => !o.star && brPend[o.id] === undefined && (o.c || o.p)).sort((a, b) => Number(a.id) - Number(b.id)).forEach(o => {
+  for (const [id, t] of brGreened) if (now - t > 10 * 60 * 1000) brGreened.delete(id);
+  const left = k => (avail.get(k) || []).reduce((a, x) => a + x.n, 0), done = [], up = {};
+  brOrders(true).filter(o => o.star !== 'green' && o.star !== 'red' && brPend[o.id] === undefined && !brGreened.has(o.id) && (o.c || o.p)).sort((a, b) => Number(a.id) - Number(b.id)).forEach(o => {
     const { hs, unsure } = brHits(o); if (!hs.length || unsure) return;
     const need = new Map();
     for (const h of hs) {
@@ -4446,11 +4451,13 @@ function brAutoGreenNew(news) {
       zs.forEach(z => need.set(h.p.id + '|' + z, (need.get(h.p.id + '|' + z) || 0) + 1));
     }
     for (const [k, n] of need) if (left(k) < n) return;
-    for (const [k, n0] of need) { let n = n0; for (const x of avail.get(k)) { const t = Math.min(n, x.n); x.n -= t; n -= t; brShipUsed.set(x.u, (brShipUsed.get(x.u) || 0) + t); if (!n) break; } }
-    done.push(o.id);
+    for (const [k, n0] of need) { let n = n0; for (const x of avail.get(k)) { const t = Math.min(n, x.n); if (!t) continue; x.n -= t; n -= t; brUsedLocal[x.u] = (Number(used[x.u]) || 0) + t; used[x.u] = brUsedLocal[x.u]; up['used/' + x.u] = used[x.u]; if (!n) break; } }
+    brGreened.set(o.id, now); done.push(o.id);
   });
+  if (!done.length) return;
+  db.ref(ROOT + '-braki').update(up).catch(() => {});
   done.forEach((id, i) => brSetStar(id, 'green', i + 1));
-  if (done.length) toast('Braki: zielona gwiazdka dla ' + done.length + ' nowych zam. – ten model i rozmiar poszedł na wysyłkę w ostatniej godzinie (' + done.join(', ') + ')');
+  toast('Braki: zielona gwiazdka dla ' + done.length + ' zam. – ten model i rozmiar poszedł na wysyłkę w ostatniej godzinie (' + done.join(', ') + ')');
 }
 document.addEventListener('pointerdown', e => { if (!$('#brPick').hidden && !e.target.closest('#brPick, .brstar')) $('#brPick').hidden = true; });
 // wykonawca: tylko strona na komputerze z rozszerzeniem (konto z prawem edycji); kolejka po jednym poleceniu
@@ -4487,7 +4494,7 @@ setInterval(() => { if (view === 'br') renderBraki(); }, 60000);
 let brLastSig = '';
 window.addEventListener('message', e => {
   if (e.source !== window || !e.data || typeof e.data !== 'object' || !e.data.w11braki) return;
-  const d = e.data.w11braki; if (!R || !user || !canEdit() || !d || !Array.isArray(d.orders)) return;
+  const d = e.data.w11braki; if (!R || !user || !canEdit() || !brLoaded || !d || !Array.isArray(d.orders)) return; // brLoaded: najpierw stan z bazy, dopiero potem nadpisujemy
   const orders = d.orders.slice(0, 500).map(o => ({ id: String(o.id || '').replace(/\D/g, '').slice(0, 15), shop: String(o.shop || '').replace(/\D/g, '').slice(0, 15), c: String(o.c || '').slice(0, 600), p: String(o.p || '').slice(0, 600), star: BR_STARS.includes(o.star) ? o.star : '' })).filter(o => o.id);
   const at = Math.min(Number(d.at) || 0, Date.now());
   const sig = JSON.stringify(orders);
@@ -4495,15 +4502,10 @@ window.addEventListener('message', e => {
   if (sig === brLastSig && at - prevAt < 2 * 60 * 1000) return; // bez zmian: znacznik czasu odświeżamy co 2 min
   if ((at <= prevAt || at - prevAt < 2 * 60 * 1000) && sig === JSON.stringify(brOrders(true).map(o => ({ id: o.id, shop: o.shop, c: o.c, p: o.p, star: o.star })))) return;
   brLastSig = sig;
-  // historia widzianych zamówień (w bazie, wspólna): o<numer> → kiedy pierwszy raz pojawiło się na brakach; trzymamy, póki jest na liście, i 48 h po zniknięciu
-  // nowe = nigdy niewidziane, więc zamówienie, które na chwilę zniknęło z listy i wróciło, nie jest liczone jako nowe
-  const old = BR && BR.seen && typeof BR.seen === 'object' ? BR.seen : null, seen = {}, now = Date.now();
-  const cur = new Set(orders.map(o => 'o' + o.id));
-  if (old) Object.entries(old).forEach(([k, t]) => { if (/^o\d{1,15}$/.test(k) && Number(t) > 0 && (cur.has(k) || Number(t) > now - 48 * 3600 * 1000)) seen[k] = Number(t); }); // obecne na liście – zawsze
-  const news = old ? orders.filter(o => !seen['o' + o.id]) : []; // brak historii (pierwszy zapis) – nic nie traktujemy jako nowe
-  orders.forEach(o => { if (!seen['o' + o.id]) seen['o' + o.id] = now; });
-  db.ref(ROOT + '-braki').set({ at, by: user, orders, seen }).catch(() => {});
-  if (news.length) brAutoGreenNew(news);
+  // przydzielone sztuki z wysyłek przenosimy dalej (tylko z wysyłek z ostatnich 3 h, które są jeszcze w historii)
+  const keep = new Set(S.log.filter(l => l.k && Date.now() - l.t < 3 * 3600 * 1000).map(l => l.k)), used = {};
+  Object.entries(Object.assign({}, BR && BR.used || {}, brUsedLocal)).forEach(([u, n]) => { if (keep.has(u.split('|')[0]) && Number(n) > 0) used[u] = Number(n); });
+  db.ref(ROOT + '-braki').set({ at, by: user, orders, used }).catch(() => {});
 });
 </script>
 </body>
