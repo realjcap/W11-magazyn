@@ -376,6 +376,7 @@ dialog[open]{opacity:1;transform:none}
 .brflt button{padding:5px 10px;font-size:12px}
 .brrow{display:grid;grid-template-columns:1fr auto auto auto;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--bd);font-size:14px;cursor:pointer}
 .brrow:last-child{border-bottom:0}
+.opbr{color:#e5484d;font-weight:700}
 .slck .chip.done{text-decoration:line-through;opacity:.55;border-color:color-mix(in srgb,var(--in) 50%,var(--bd))}
 .brrow.brmod{grid-template-columns:minmax(160px,1fr) auto 2fr}
 .brzs{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start}
@@ -2023,6 +2024,13 @@ function fillList() {
     <span>${esc(p.name)}<small>SKU ${esc(p.sku)}${p.oldSku ? ' · stare ' + esc(p.oldSku) : ''}</small></span><b${mode === 'sewin' ? ' class="sw"' : ''}>${mode === 'evin' ? evSum(p) : mode === 'sewin' ? sewSum(p) : sum(p)}</b></button>`).join('')
     || '<p class="mu" style="padding:10px;margin:0">' + (mode === 'evin' && !S.products.some(p => evSum(p) > 0) ? 'Nic nie jest teraz na evencie.' : mode === 'sewin' && !S.products.some(p => sewSum(p) > 0) ? 'Nic nie czeka teraz w szwalni.' : S.products.length ? 'Nic nie pasuje do wpisanego tekstu.' : 'Najpierw dodaj model ubrania.') + '</p>';
 }
+// ile zamówień z braków czeka na ten model i rozmiar (bez zielonych/czerwonych gwiazdek i bez już zebranych części zamówień zbiorczych)
+function brNeedOf(pid) {
+  const out = {}; if (!canEdit() || !BR || !BR.orders) return out;
+  brOrders().forEach(o => { if (o.star === 'green' || o.star === 'red') return; const { hs, unsure } = brHits(o); if (unsure) return; const pt = brPartOf(o.id);
+    hs.forEach(h => { if (h.p.id === pid) h.sizes.forEach(z => { if (!pt[pid + '|' + brZk(z)]) out[z] = (out[z] || 0) + 1; }); }); });
+  return out;
+}
 function pickItem(p) {
   cur = p;
   setStep('sizes');
@@ -2037,10 +2045,11 @@ function pickItem(p) {
     }).join('') + (st || opKind ? '' : sewHtml(p));
     return;
   }
+  const bn = mode === 'out' ? brNeedOf(p.id) : {};
   $('#opF').innerHTML = (mode === 'sewin' ? Object.keys(p.sew || {}).sort(bySize) : sizesOf(p)).map(s => {
     const n = p.sizes[s] || 0, e = (p.ev && p.ev[s]) || 0, w = (p.sew && p.sew[s]) || 0, av = mode === 'evin' ? e : mode === 'sewin' ? w : n;
     const lim = mode === 'in' || mode === 'set' ? '' : ' max="' + av + '"';
-    return `<label class="row"><span>${esc(s)} <small class="${mode === 'sewin' ? 'sw' : 'mu'}">${mode === 'evin' ? 'na evencie' : mode === 'sewin' ? 'w szwalni' : mode === 'set' ? 'teraz' : 'stan'} ${av}</small></span>
+    return `<label class="row"><span>${esc(s)} <small class="${mode === 'sewin' ? 'sw' : 'mu'}">${mode === 'evin' ? 'na evencie' : mode === 'sewin' ? 'w szwalni' : mode === 'set' ? 'teraz' : 'stan'} ${av}</small>${bn[s] ? ` <small class="opbr" title="Tyle zamówień z braków czeka na ten rozmiar">braki ${bn[s]}</small>` : ''}</span>
       <input type="number" inputmode="numeric" min="0"${lim} placeholder="${mode === 'set' ? av : 0}" data-s="${esc(s)}"></label>`;
   }).join('') + (mode === 'in' && !opKind ? sewHtml(p) : '');
 }
