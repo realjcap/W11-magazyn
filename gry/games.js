@@ -1589,8 +1589,7 @@ const FN = (() => {
     if (G.flHits.length < 3 || now < (G.flCd || 0)) return;
     G.flHits = []; G.flCd = now + 8000;
     let n = 0; for (const e of G.en || []) if (e.kind === 'mx' && !e.run && e.stage >= 1 && e.stage <= 3) { e.stage--; e.op = 5 + Math.random() * 2; enPlace(e); n++; }
-    if (!n) return;
-    camStatic(); const l = $('#fnCamN'), t0 = l.textContent, msg = t0 + ' – oślepieni, wracają do roboty'; l.textContent = msg; setTimeout(() => { if (l.textContent === msg) l.textContent = t0; }, 1800);
+    if (n) camStatic(); // bez napisu – gracz ma to zauważyć sam
   }
   function flAim() { if (!G.fl || !G.flL || G.cam < 0) return; const c = G.cams[G.cam].c, d = new T.Vector3(); c.getWorldDirection(d); G.flL.position.copy(c.position); G.flL.target.position.copy(c.position).addScaledVector(d, 12); G.flL.target.updateMatrixWorld(); }
   function camClose() { if (G.cam < 0) return; G.cam = -1; click(); if (G.fl) flSet(false); if (G.inside) G.insideT = Math.min(G.insideT, .3); $('#fnWrap').classList.remove('cam'); $('#fnCam').hidden = true; }
