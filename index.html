@@ -1292,7 +1292,7 @@ const evSum = p => Object.values(p.ev || {}).reduce((a, b) => a + b, 0);
 // „bez naklejki”: sztuki wysłane prosto z dostawy do szwalni (products/<id>/sew), nie liczą się do stanu magazynu
 const sewSum = p => Object.values(p.sew || {}).reduce((a, b) => a + b, 0);
 const ORDER = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL', '3XL', '4XL', '5XL'];
-const sizeRank = k => { const i = ORDER.indexOf(k); if (i >= 0) return i; const n = parseFloat(k); return isNaN(n) ? 1000 : 100 + n; };
+const sizeRank = k => { const i = ORDER.indexOf(k); if (i >= 0) return i; const pr = String(k).split(/\s*[|/]\s*/); if (pr.length > 1 && ORDER.includes(pr[0])) return ORDER.indexOf(pr[0]) + .5; const n = parseFloat(k); return isNaN(n) ? 1000 : 100 + n; }; // podwójne rozmiary kurtek (XS|S, M/L) – wg pierwszego
 const bySize = (a, b) => sizeRank(a) - sizeRank(b) || a.localeCompare(b);
 const chipKeys = p => [...new Set([...Object.keys(p.sizes), ...Object.keys(p.ev || {}), ...Object.keys(p.sew || {})])].sort(bySize);
 function dlg(text, confirmMode, yes, no) {
