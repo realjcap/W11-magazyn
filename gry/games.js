@@ -198,7 +198,7 @@ function hubOpen() {
   if (!$('#hubImg').src) $('#hubImg').src = GM_BAR;
   $('#hubVc').classList.toggle('off', !VC_OK()); // Vice City – widoczne dla wszystkich, otwiera się tylko kontom z VC_OK
   $('#hubDz').hidden = !DZ_OK(); // dzik.io – dla wszystkich
-  $('#hubBrl').hidden = !BRL_OK(); // Dzik Royale – na test tylko delma
+  $('#hubBrl').hidden = !BRL_OK(); // Dzik Royale – na test delma + rudy
   if (!$('#hubFace').src) $('#hubFace').src = W3_FACE.c;
   if (!$('#hubCan').src) $('#hubCan').src = FL_CAN;
   $('#hubFlBest').textContent = FL.G.best ? 'Twój rekord: ' + FL.G.best : 'Jeszcze nie grałeś';
@@ -2469,7 +2469,7 @@ function lbSave(score) {
 // Firebase (ROOT-dz): p/<id> – głowy graczy i botów, eat/<i> – pokolenie jedzenia, drop/<id> – resztki po zgonie. Bez bazy – tryb solo.
 const DZ_OK = () => true; // dla wszystkich
 // Dzik Royale – osobny plik gry/royale.js, ładowany dopiero przy pierwszym otwarciu
-const BRL_OK = () => lbMe() === DELMA_UID;
+const BRL_OK = () => [DELMA_UID, '8atW48jZXFcEeW9lY5jPNJKpfk72'].includes(lbMe()); // delma + rudy
 const BRL_V = '66eccec728';
 let brlP = null;
 function brlOpen() {
