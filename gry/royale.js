@@ -144,12 +144,15 @@ window.BRL = (() => {
     const inLight = new T.PointLight(0xfff4d6, 60, 60, 1.2); inLight.position.set(0, y0 + H - 1, 0); scene.add(inLight);
     // regały z kartonami (rzędy, przejścia między nimi)
     const shelfM = new T.MeshLambertMaterial({ color: 0x2f5fa8 }), boxM = [0xc9a26b, 0xb8925c, 0xd8b37a].map(c => new T.MeshLambertMaterial({ color: c }));
+    const cart = [[], [], []];
     for (let x = -24; x <= 24; x += 6) for (const [za, zb] of [[-14, -4.5], [4.5, 14]]) {
       if (Math.abs(x) < 2) continue;
       addBox(x - .7, x + .7, za, zb, y0, y0 + 4.2, shelfM);
-      for (let z = za + .6; z < zb - .4; z += 1.4) for (const yy of [1.1, 2.6, 4.2]) { if (hsh(x * 3 + yy, z) < .35) continue; const b = new T.Mesh(new T.BoxGeometry(1.1, .8, 1.1), boxM[Math.floor(hsh(x, z + yy) * 3)]); b.position.set(x, y0 + yy + .4, z); scene.add(b); }
+      for (let z = za + .6; z < zb - .4; z += 1.4) for (const yy of [1.1, 2.6, 4.2]) { if (hsh(x * 3 + yy, z) < .35) continue; cart[Math.floor(hsh(x, z + yy) * 3)].push([x, y0 + yy + .4, z]); }
       for (let z = za + 1; z < zb; z += 3) { LOOTPTS.push([x + 1.6, z, 'wh']); LOOTPTS.push([x - 1.6, z, 'wh']); }
     }
+    const cg = new T.BoxGeometry(1.1, .8, 1.1), cm = new T.Matrix4();
+    cart.forEach((list, i) => { const im = new T.InstancedMesh(cg, boxM[i], list.length); list.forEach((p, j) => im.setMatrixAt(j, cm.makeTranslation(p[0], p[1], p[2]))); scene.add(im); });
     // palety na środku
     const palM = new T.MeshLambertMaterial({ color: 0x9b7a4a });
     for (const [x, z] of [[-6, 0], [6, 0], [16, -1], [-16, 1]]) { addBox(x - 1, x + 1, z - .7, z + .7, y0, y0 + 1.3, palM); LOOTPTS.push([x, z + 1.6, 'wh']); }
@@ -230,52 +233,54 @@ window.BRL = (() => {
   }
 
   // ---------------- postacie (low-poly) ----------------
+  const MC = {}, MAT = (col, em) => MC[col + (em || '')] || (MC[col + (em || '')] = new T.MeshLambertMaterial({ color: col, emissive: em ? col : 0x000000, emissiveIntensity: em ? .35 : 0 }));
+  const GC = {}, BG = (w, h, d) => GC[w + ',' + h + ',' + d] || (GC[w + ',' + h + ',' + d] = new T.BoxGeometry(w, h, d)), CY = (r, h, n) => GC['y' + r + ',' + h + ',' + n] || (GC['y' + r + ',' + h + ',' + n] = new T.CylinderGeometry(r, r, h, n)), CG = (r, l) => GC['c' + r + ',' + l] || (GC['c' + r + ',' + l] = new T.CapsuleGeometry(r, l, 2, 6));
   function makeChar(skin) {
-    const c = SK(skin).c, M = col => new T.MeshLambertMaterial({ color: col });
+    const c = SK(skin).c, M = col => MAT(col);
     const g = new T.Group(), top = M(c[0]), bot = M(c[1]), sk = M(c[2]), sh = M(c[3]), ac = M(c[4]), dark = M('#151515'), hair = M('#3a2a1e');
-    const box = (par, w, h, d, m, x, y, z) => { const p = new T.Mesh(new T.BoxGeometry(w, h, d), m); p.position.set(x, y, z); par.add(p); return p; };
-    const cap = (par, r, len, m, x, y, z) => { const p = new T.Mesh(new T.CapsuleGeometry(r, len, 3, 8), m); p.position.set(x, y, z); par.add(p); return p; };
+    const DET = [], box = (par, w, h, d, m, x, y, z) => { const p = new T.Mesh(BG(w, h, d), m); p.position.set(x, y, z); par.add(p); return p; };
+    const det = (...a) => { const p = box(...a); DET.push(p); return p; };
+    const cap = (par, r, len, m, x, y, z) => { const p = new T.Mesh(CG(r, len), m); p.position.set(x, y, z); par.add(p); return p; };
     // tułów: biodra, brzuch, klatka, pas, plecak
     box(g, .5, .24, .3, bot, 0, .92, 0); box(g, .54, .28, .3, top, 0, 1.12, 0); const torso = box(g, .64, .38, .36, top, 0, 1.42, 0);
-    box(g, .56, .07, .32, ac, 0, 1.0, 0); box(g, .1, .07, .02, M('#c9b26b'), 0, 1.0, .165);
-    box(g, .2, .42, .04, ac, 0, 1.3, .18).scale.set(1, 1, 1); // pasek z przodu
-    box(g, .4, .46, .18, M(c[4]), 0, 1.3, -.27); box(g, .32, .14, .06, dark, 0, 1.18, -.37);
+    box(g, .56, .07, .32, ac, 0, 1.0, 0); det(g, .1, .07, .02, M('#c9b26b'), 0, 1.0, .165);
+    det(g, .2, .42, .04, ac, 0, 1.3, .18); // pasek z przodu
+    box(g, .4, .46, .18, M(c[4]), 0, 1.3, -.27); det(g, .32, .14, .06, dark, 0, 1.18, -.37);
     // szyja + głowa
     cap(g, .08, .06, sk, 0, 1.64, 0);
     const head = new T.Group(); head.position.set(0, 1.7, 0); g.add(head);
     box(head, .36, .38, .36, sk, 0, .19, 0); box(head, .38, .12, .38, hair, 0, .38, -.01); box(head, .38, .2, .06, hair, 0, .28, -.17);
     box(head, .4, .06, .4, ac, 0, .42, 0); box(head, .36, .03, .16, ac, 0, .4, .25); // czapka z daszkiem
-    for (const x of [-.08, .08]) { box(head, .07, .07, .02, dark, x, .22, .185); box(head, .09, .025, .02, hair, x, .28, .185); box(head, .03, .08, .07, sk, x * 2.4, .19, 0); }
-    box(head, .06, .08, .06, sk, 0, .16, .2); box(head, .1, .02, .02, M('#8a4a3a'), 0, .08, .185);
+    for (const x of [-.08, .08]) { box(head, .07, .07, .02, dark, x, .22, .185); det(head, .09, .025, .02, hair, x, .28, .185); det(head, .03, .08, .07, sk, x * 2.4, .19, 0); }
+    det(head, .06, .08, .06, sk, 0, .16, .2); det(head, .1, .02, .02, M('#8a4a3a'), 0, .08, .185);
     // ręce: ramię + przedramię + dłoń (obrót w barku)
     const arm = x => { const pv = new T.Group(); pv.position.set(x, 1.55, 0); g.add(pv); cap(pv, .09, .2, top, 0, -.16, 0); cap(pv, .075, .2, sk, 0, -.44, 0); box(pv, .12, .13, .12, sk, 0, -.62, 0); return pv; };
     const lA = arm(-.41), rA = arm(.41);
-    for (const A of [lA, rA]) box(A, .2, .1, .2, top, 0, -.02, 0);
+    for (const A of [lA, rA]) det(A, .2, .1, .2, top, 0, -.02, 0);
     // nogi: udo + łydka + but
-    const leg = x => { const pv = new T.Group(); pv.position.set(x, .86, 0); g.add(pv); cap(pv, .11, .22, bot, 0, -.2, 0); cap(pv, .095, .22, bot, 0, -.56, 0); box(pv, .22, .12, .34, sh, 0, -.8, .05); box(pv, .23, .04, .35, dark, 0, -.86, .05); return pv; };
+    const leg = x => { const pv = new T.Group(); pv.position.set(x, .86, 0); g.add(pv); cap(pv, .11, .22, bot, 0, -.2, 0); cap(pv, .095, .22, bot, 0, -.56, 0); box(pv, .22, .12, .34, sh, 0, -.8, .05); det(pv, .23, .04, .35, dark, 0, -.86, .05); return pv; };
     const lL = leg(-.14), rL = leg(.14);
     const gun = new T.Group(); rA.add(gun); gun.position.set(0, -.64, 0); gun.rotation.x = Math.PI / 2;
     // spadochron (widoczny tylko w czasie opadania)
     const chute = new T.Group(); chute.position.y = 3.7; chute.visible = false; g.add(chute);
-    const cA = new T.MeshLambertMaterial({ color: c[4], side: T.DoubleSide }), cB = new T.MeshLambertMaterial({ color: '#f4f4f4', side: T.DoubleSide });
-    for (let i = 0; i < 8; i++) { const d = new T.Mesh(new T.SphereGeometry(2.2, 4, 6, i * Math.PI / 4, Math.PI / 4, 0, Math.PI / 2.6), i % 2 ? cA : cB); d.scale.y = .55; chute.add(d); }
+    const dsm = col => MC['ds' + col] || (MC['ds' + col] = new T.MeshLambertMaterial({ color: col, side: T.DoubleSide })), cA = dsm(c[4]), cB = dsm('#f4f4f4');
+    for (let i = 0; i < 8; i++) { const d = new T.Mesh(GC['ch' + i] || (GC['ch' + i] = new T.SphereGeometry(2.2, 4, 6, i * Math.PI / 4, Math.PI / 4, 0, Math.PI / 2.6)), i % 2 ? cA : cB); d.scale.y = .55; chute.add(d); }
     const rim = 2.2 * Math.sin(Math.PI / 2.6), ry = 2.2 * Math.cos(Math.PI / 2.6) * .55, pts = [];
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; pts.push(new T.Vector3(i < 4 ? .3 : -.3, 1.55 - 3.7, 0), new T.Vector3(Math.cos(a) * rim, ry, Math.sin(a) * rim)); }
     chute.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ color: 0x333333 })));
-    return { g, torso, head, lA, rA, lL, rL, gun, chute };
+    return { g, torso, head, lA, rA, lL, rL, gun, chute, DET, det: true };
   }
   function gunModel(k) {
-    const d = WPN[k], g = new T.Group(), m = new T.MeshLambertMaterial({ color: d.col }), mt = new T.MeshLambertMaterial({ color: '#1b1b1b' }), wd = new T.MeshLambertMaterial({ color: '#6b4426' });
-    const box = (w, h, l, mm, y, z) => { const p = new T.Mesh(new T.BoxGeometry(w, h, l), mm); p.position.set(0, y, z); g.add(p); return p; };
-    const tube = (r, l, mm, y, z) => { const p = new T.Mesh(new T.CylinderGeometry(r, r, l, 10), mm); p.rotation.x = Math.PI / 2; p.position.set(0, y, z); g.add(p); return p; };
+    const d = WPN[k], g = new T.Group(), m = MAT(d.col), mt = MAT('#1b1b1b'), wd = MAT('#6b4426');
+    const box = (w, h, l, mm, y, z) => { const p = new T.Mesh(BG(w, h, l), mm); p.position.set(0, y, z); g.add(p); return p; };
+    const tube = (r, l, mm, y, z) => { const p = new T.Mesh(CY(r, l, 10), mm); p.rotation.x = Math.PI / 2; p.position.set(0, y, z); g.add(p); return p; };
     if (k === 'pistol') { box(.07, .1, .26, m, .05, .06); box(.06, .15, .07, mt, -.05, -.02); tube(.02, .06, mt, .07, .21); }
     else if (k === 'rifle') { box(.08, .12, .42, m, .04, .12); tube(.022, .34, mt, .06, .5); box(.06, .12, .22, mt, .02, -.18); box(.06, .17, .08, mt, -.1, .16); box(.06, .14, .06, mt, -.06, .02); box(.03, .05, .12, mt, .13, .1); }
     else if (k === 'shotgun') { box(.09, .1, .34, mt, .04, .08); tube(.035, .46, mt, .07, .45); tube(.03, .4, mt, .01, .42); box(.1, .08, .16, wd, .0, .34); box(.07, .13, .26, wd, -.01, -.2); box(.06, .12, .06, mt, -.07, .0); }
     else if (k === 'sniper') { box(.08, .11, .5, m, .04, .14); tube(.02, .62, mt, .06, .7); tube(.045, .3, mt, .17, .14); box(.06, .14, .26, m, .01, -.22); box(.06, .12, .06, mt, -.07, .04); box(.02, .14, .02, mt, -.08, .55); }
-    else { tube(.085, .8, m, .06, .26); tube(.095, .06, M2('#ffd54a'), .06, .66); box(.06, .15, .07, mt, -.07, .02); box(.06, .1, .06, mt, -.05, .3); box(.03, .06, .1, mt, .17, .2); }
+    else { tube(.085, .8, m, .06, .26); tube(.095, .06, MAT('#ffd54a'), .06, .66); box(.06, .15, .07, mt, -.07, .02); box(.06, .1, .06, mt, -.05, .3); box(.03, .06, .1, mt, .17, .2); }
     return g;
   }
-  const M2 = col => new T.MeshLambertMaterial({ color: col });
   function setGun(ch, w) {
     while (ch.gun.children.length) ch.gun.remove(ch.gun.children[0]);
     if (w) ch.gun.add(gunModel(w.k));
@@ -292,6 +297,7 @@ window.BRL = (() => {
     if (chute) { ch.lA.rotation.x = ch.rA.rotation.x = -2.9; ch.lA.rotation.z = .15; ch.chute.rotation.z = Math.sin(G.t * 1.3 + e.x) * .06; }
     else if (e.air && e.y - groundAt(e.x, e.z) > 30) { ch.lA.rotation.x = ch.rA.rotation.x = -1.4; ch.lA.rotation.z = -.9; ch.rA.rotation.z = .9; } else ch.rA.rotation.z = 0;
     ch.g.position.set(e.x, e.y, e.z); ch.g.rotation.y = e.yaw;
+    if (!e.me && me) { const d = Math.hypot(e.x - me.x, e.z - me.z); ch.g.visible = d < 260; const near = d < 40; if (ch.det !== near) { ch.det = near; ch.DET.forEach(p => p.visible = near); } }
   }
 
   // ---------------- bronie i łupy ----------------
@@ -306,16 +312,15 @@ window.BRL = (() => {
   const W_ODDS = [['pistol', 30], ['rifle', 26], ['shotgun', 22], ['sniper', 9], ['baton', 6]];
   const wRoll = () => { let r = Math.random() * 93; for (const [k, p] of W_ODDS) { if ((r -= p) < 0) return k; } return 'pistol'; };
   let LOOT = [], lootGeo = null;
-  const MC = {}, MAT = (col, em) => MC[col + (em || '')] || (MC[col + (em || '')] = new T.MeshLambertMaterial({ color: col, emissive: em ? col : 0x000000, emissiveIntensity: em ? .35 : 0 }));
   function lootModel(it) { // modele leżących przedmiotów
-    const g = new T.Group(), box = (w, h, d, c, x, y, z, em) => { const p = new T.Mesh(new T.BoxGeometry(w, h, d), MAT(c, em)); p.position.set(x, y, z); g.add(p); return p; };
-    const cyl = (r, h, c, x, y, z, seg = 12, em) => { const p = new T.Mesh(new T.CylinderGeometry(r, r, h, seg), MAT(c, em)); p.position.set(x, y, z); g.add(p); return p; };
+    const g = new T.Group(), box = (w, h, d, c, x, y, z, em) => { const p = new T.Mesh(BG(w, h, d), MAT(c, em)); p.position.set(x, y, z); g.add(p); return p; };
+    const cyl = (r, h, c, x, y, z, seg = 12, em) => { const p = new T.Mesh(CY(r, h, seg), MAT(c, em)); p.position.set(x, y, z); g.add(p); return p; };
     let glow = '#ffffff';
     if (it.t === 'w') { const gm = gunModel(it.k); gm.scale.setScalar(1.5); gm.rotation.set(0, 0, Math.PI / 2 - .3); gm.position.y = .05; g.add(gm); glow = WPN[it.k].col === '#1c2733' ? '#5ec8ff' : it.k === 'baton' ? '#ffb347' : it.k === 'sniper' ? '#5ec8ff' : it.k === 'shotgun' ? '#b46cff' : it.k === 'rifle' ? '#4ea3ff' : '#9aa4b2'; }
     else if (it.t === 'a') { // skrzynka z nabojami
       const c = AMMO[it.k][2]; glow = c;
       box(.46, .22, .3, '#4a5a3a', 0, -.1, 0); box(.48, .05, .32, '#3a4a2c', 0, .03, 0); box(.1, .04, .04, '#c9b26b', 0, .04, .16);
-      for (let i = 0; i < 4; i++) { cyl(.025, .14, c, -.12 + i * .08, .12, 0, 6, true); const tip = new T.Mesh(new T.ConeGeometry(.025, .05, 6), MAT('#d9a441')); tip.position.set(-.12 + i * .08, .215, 0); g.add(tip); }
+      for (let i = 0; i < 4; i++) { cyl(.025, .14, c, -.12 + i * .08, .12, 0, 6, true); const tip = new T.Mesh(GC.tip || (GC.tip = new T.ConeGeometry(.025, .05, 6)), MAT('#d9a441')); tip.position.set(-.12 + i * .08, .215, 0); g.add(tip); }
     } else if (it.t === 'h') { // apteczka: biała torba z czerwonym krzyżem
       glow = '#ff4d6d'; box(.44, .3, .2, '#f2f2f2', 0, 0, 0); box(.2, .05, .04, '#888', 0, .17, 0);
       for (const z of [.101, -.101]) { box(.2, .06, .01, '#e02424', 0, 0, z, true); box(.06, .2, .01, '#e02424', 0, 0, z, true); }
@@ -325,10 +330,11 @@ window.BRL = (() => {
     } else { // puszka Tropic
       glow = '#ff9f1c'; cyl(.1, .3, '#ff9f1c', 0, 0, 0, 14, true); cyl(.09, .02, '#cfcfcf', 0, .16, 0, 14); cyl(.101, .08, '#2fbf4a', 0, .02, 0, 14); box(.04, .01, .06, '#999', 0, .175, .02);
     }
-    const ring = new T.Mesh(new T.RingGeometry(.35, .5, 20), new T.MeshBasicMaterial({ color: glow, transparent: true, opacity: .55, side: T.DoubleSide, depthWrite: false }));
+    const ring = new T.Mesh(GC.ring || (GC.ring = new T.RingGeometry(.35, .5, 20)), ringMat(glow));
     ring.rotation.x = -Math.PI / 2; ring.position.y = -.42; g.add(ring); g.userData.ring = ring;
     return g;
   }
+  const RM = {}, ringMat = c => RM[c] || (RM[c] = new T.MeshBasicMaterial({ color: c, transparent: true, opacity: .55, side: T.DoubleSide, depthWrite: false }));
   function spawnLoot(it, x, z) {
     const y = groundAt(x, z), m = lootModel(it); m.position.set(x, y + .5, z); scene.add(m);
     const L = Object.assign({ x, z, y, m }, it); LOOT.push(L); return L;
@@ -456,7 +462,7 @@ window.BRL = (() => {
     if (e.me) hud();
   }
   let projGeo = null, canGeo = null;
-  function projMesh(col, can) { const m = new T.Mesh(can ? canGeo : projGeo, new T.MeshBasicMaterial({ color: col })); scene.add(m); return m; }
+  function projMesh(col, can) { const m = new T.Mesh(can ? canGeo : projGeo, MAT(col)); scene.add(m); return m; }
   function projTick(dt) {
     for (let i = PROJ.length - 1; i >= 0; i--) {
       const p = PROJ[i]; p.t += dt;
@@ -472,17 +478,19 @@ window.BRL = (() => {
       if ((p.k === 'baton' && (hit || p.t > 6)) || (p.k === 'gren' && p.t >= p.fuse)) { explode(p); scene.remove(p.m); PROJ.splice(i, 1); }
     }
   }
+  let boomGeo = null, trMat = null;
   function explode(p) {
     snd('boom', 1, Math.hypot(p.x - me.x, p.z - me.z));
-    const m = new T.Mesh(new T.SphereGeometry(1, 16, 10), new T.MeshBasicMaterial({ color: 0xffa24a, transparent: true, opacity: .8 })); m.position.set(p.x, p.y, p.z); scene.add(m); FX.push({ m, t: 0, dur: .45, grow: p.r });
+    const m = new T.Mesh(boomGeo || (boomGeo = new T.SphereGeometry(1, 16, 10)), new T.MeshBasicMaterial({ color: 0xffa24a, transparent: true, opacity: .8 })); m.userData.own = 1; m.position.set(p.x, p.y, p.z); scene.add(m); FX.push({ m, t: 0, dur: .45, grow: p.r });
     for (const e of ENT) { if (!e.alive || e.onBus) continue; const d = Math.hypot(e.x - p.x, e.y + 1 - p.y, e.z - p.z); if (d < p.r) damage(e, p.dmg * (1 - d / p.r * .7), p.own, p.k); }
   }
   let trGeo = null;
   function tracer(o, d, len, mine) {
-    const L = Math.min(len, 200), m = new T.Mesh(trGeo, new T.MeshBasicMaterial({ color: mine ? 0xfff2a8 : 0xffd27a, transparent: true, opacity: .8 }));
+    trMat = trMat || [new T.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: .8 }), new T.MeshBasicMaterial({ color: 0xfff2a8, transparent: true, opacity: .8 })];
+    const L = Math.min(len, 200), m = new T.Mesh(trGeo, trMat[mine ? 1 : 0]);
     m.scale.set(1, 1, L); m.position.set(o.x + d.x * L / 2, o.y + d.y * L / 2, o.z + d.z * L / 2); m.lookAt(o.x + d.x * L, o.y + d.y * L, o.z + d.z * L); scene.add(m); FX.push({ m, t: 0, dur: .06 });
   }
-  function fxTick(dt) { for (let i = FX.length - 1; i >= 0; i--) { const f = FX[i]; f.t += dt; if (f.grow) { f.m.scale.setScalar(f.grow * Math.min(1, f.t / f.dur)); f.m.material.opacity = .8 * (1 - f.t / f.dur); } if (f.t >= f.dur) { scene.remove(f.m); FX.splice(i, 1); } } }
+  function fxTick(dt) { for (let i = FX.length - 1; i >= 0; i--) { const f = FX[i]; f.t += dt; if (f.grow) { f.m.scale.setScalar(f.grow * Math.min(1, f.t / f.dur)); f.m.material.opacity = .8 * (1 - f.t / f.dur); } if (f.t >= f.dur) { scene.remove(f.m); if (f.m.userData.own) f.m.material.dispose(); FX.splice(i, 1); } } }
 
   // ---------------- fizyka postaci ----------------
   function physTick(e, dt, mx, mz, run, jump) {
@@ -727,7 +735,7 @@ window.BRL = (() => {
         for (const e of ENT) if (e.bot && e.alive) { relTick(e, dt); botTick(e, dt); }
         G.zAcc = (G.zAcc || 0) + dt; if (G.zAcc >= 1) { G.zAcc = 0; for (const e of ENT) if (e.alive && !e.onBus && !inZone(e)) damage(e, ZDMG[G.zi] || 20, null, 'zone'); }
         projTick(dt);
-        for (let i = LOOT.length - 1; i >= 0; i--) { const L = LOOT[i]; L.m.rotation.y += dt * 1.5; const b = Math.sin(G.t * 2 + i) * .08; L.m.position.y = L.y + .45 + b; L.m.userData.ring.position.y = -.42 - b; }
+        for (let i = LOOT.length - 1; i >= 0; i--) { const L = LOOT[i]; L.m.visible = Math.abs(L.x - me.x) < 70 && Math.abs(L.z - me.z) < 70; if (!L.m.visible) continue; L.m.rotation.y += dt * 1.5; const b = Math.sin(G.t * 2 + i) * .08; L.m.position.y = L.y + .45 + b; L.m.userData.ring.position.y = -.42 - b; }
         if (G.t % .25 < dt) { hud(); miniDraw(); }
       }
       for (const e of ENT) if (e.alive && !e.onBus) animChar(e, dt);
@@ -747,8 +755,8 @@ window.BRL = (() => {
   }
   function build() {
     if (built) return; built = true;
-    cv = $('#brlC'); R = new T.WebGLRenderer({ canvas: cv, antialias: true }); R.setPixelRatio(Math.min(1.5, devicePixelRatio || 1));
-    cam = new T.PerspectiveCamera(70, 16 / 9, .1, 1200); clock = new T.Clock();
+    cv = $('#brlC'); R = new T.WebGLRenderer({ canvas: cv, antialias: true }); R.setPixelRatio(1);
+    cam = new T.PerspectiveCamera(70, 16 / 9, .1, 600); clock = new T.Clock();
     lootGeo = { box: new T.BoxGeometry(.5, .35, .4), gun: new T.BoxGeometry(.18, .18, .9), can: new T.CylinderGeometry(.14, .14, .4, 10) };
     projGeo = new T.BoxGeometry(.18, .18, .5); canGeo = new T.CylinderGeometry(.12, .12, .3, 8); trGeo = new T.BoxGeometry(.03, .03, 1);
     buildWorld(); G.miniBg = miniBg(); mini = $('#brlMini');
@@ -781,5 +789,5 @@ window.BRL = (() => {
     ['Strefa: następna faza', () => { G.zt = 999; }],
     ['Teleport do magazynu', () => { if (me) { me.onBus = false; me.air = true; me.ch.g.visible = true; me.x = 0; me.z = 25; me.y = POI[0].y + 2; } }],
   ] };
-  return { open, G, dbg, _: () => ({ ENT, LOOT, me, scene, cam, T, tick, damage, spawnLoot, setGun }) };
+  return { open, G, dbg, _: () => ({ ENT, LOOT, me, scene, cam, T, tick, damage, spawnLoot, setGun, R }) };
 })();
