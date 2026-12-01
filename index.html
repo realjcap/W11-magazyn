@@ -614,6 +614,43 @@ dialog[open]{opacity:1;transform:none}
 #sl .gbt{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px}
 .slic{display:block;width:16px;height:56px;margin:0 auto;background:linear-gradient(#f4f4f0 0 22%,#0b0b0d 22% 100%);border-radius:8px 8px 2px 2px;box-shadow:0 0 0 2px #333}
 #fl{width:min(420px,calc(100vw - 16px));padding:12px;text-align:center}
+#brl{width:min(1400px,calc(100vw - 16px));max-width:none;padding:12px}
+#brlWrap{position:relative;width:min(100%,calc((100dvh - 130px) * 16 / 9));aspect-ratio:16/9;margin:0 auto;border-radius:14px;overflow:hidden;background:#0b1220;user-select:none;-webkit-user-select:none;font-family:system-ui,sans-serif;color:#fff}
+#brlC{display:block;width:100%;height:100%}
+#brlHud>*{position:absolute}#brlHud[hidden],#brlLobby[hidden],#brlEnd[hidden],#brlPick[hidden],#brlLock[hidden]{display:none}
+.brlx{left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;pointer-events:none}
+.brlx::before,.brlx::after{content:'';position:absolute;background:#fff;box-shadow:0 0 2px #000}.brlx::before{left:10px;top:0;width:2px;height:22px}.brlx::after{top:10px;left:0;height:2px;width:22px}
+.brlx.hit::before,.brlx.hit::after{background:#ff4d4d;animation:brlhit .25s}@keyframes brlhit{from{transform:scale(1.6)}}
+#brlDmg{inset:0;pointer-events:none;box-shadow:inset 0 0 120px rgba(255,0,0,.0)}#brlDmg.on{animation:brldmg .5s}@keyframes brldmg{from{box-shadow:inset 0 0 140px rgba(255,0,0,.75)}}
+#brlTop{top:10px;left:50%;transform:translateX(-50%);display:flex;gap:14px;padding:6px 14px;border-radius:999px;background:rgba(10,14,24,.6);backdrop-filter:blur(6px);font-size:14px}
+#brlMini{top:10px;right:10px;width:170px;height:170px;border-radius:12px;border:2px solid rgba(255,255,255,.4);background:#1b4f7a}
+#brlFeed{top:190px;right:10px;width:260px;text-align:right;font-size:13px}#brlFeed div{background:rgba(0,0,0,.45);padding:3px 8px;border-radius:6px;margin-top:3px;display:inline-block;float:right;clear:both}#brlFeed .m{background:rgba(200,40,40,.7)}
+#brlBars{left:14px;bottom:14px;width:240px}.bar{height:10px;border-radius:6px;background:rgba(0,0,0,.45);overflow:hidden;margin-top:5px}.bar i{display:block;height:100%;background:#4dd2ff;transition:width .15s}.bar.hp i{background:#4cd964}#brlHpT{font-size:13px}
+#brlSlots{right:14px;bottom:14px;display:flex;gap:6px}#brlSlots>div{min-width:88px;padding:6px 8px;border-radius:10px;background:rgba(10,14,24,.6);border:2px solid transparent;font-size:12px;line-height:1.25}#brlSlots>div.on{border-color:#ffd54a}#brlSlots small{display:block;opacity:.6}#brlSlots b{display:block;font-size:16px}#brlSlots i{font-style:normal;opacity:.6;font-size:12px}#brlSlots .gr{min-width:56px}
+#brlRel{left:50%;top:58%;transform:translateX(-50%);font-weight:700;text-shadow:0 1px 3px #000}
+#brlPick{left:50%;bottom:110px;transform:translateX(-50%);padding:6px 12px;border-radius:8px;background:rgba(10,14,24,.7);font-size:14px}
+#brlMsg{left:50%;top:22%;transform:translateX(-50%);font-size:20px;font-weight:800;text-shadow:0 2px 6px #000;opacity:0;transition:opacity .3s;text-align:center;pointer-events:none}#brlMsg.on{opacity:1}
+#brlLock{inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);font-size:22px;font-weight:800;cursor:pointer}
+#brlLobby,#brlEnd{position:absolute;inset:0;display:flex;gap:16px;padding:18px;justify-content:space-between;align-items:stretch;pointer-events:none}
+#brlLobby>*,#brlEnd>*{pointer-events:auto}
+.brll{width:min(560px,52%);display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:16px;background:rgba(10,14,24,.72);backdrop-filter:blur(10px);overflow:auto}
+.brlhead{display:flex;align-items:center;justify-content:space-between}.brlhead h2{margin:0;font:italic 900 30px/1 system-ui;letter-spacing:.02em;background:linear-gradient(90deg,#ffd54a,#ff7a00);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brlc{font-weight:800;font-size:18px;padding:4px 12px;border-radius:999px;background:rgba(255,213,74,.15);color:#ffd54a}
+.brltabs{display:flex;gap:6px}.brltabs button{flex:1;padding:8px;border-radius:10px;background:rgba(255,255,255,.06);color:#fff;border:1px solid rgba(255,255,255,.12)}.brltabs button.on{background:#ffd54a;color:#1a1300;border-color:#ffd54a;font-weight:800}
+.brlgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.brlsk{display:flex;flex-direction:column;gap:3px;padding:10px;border-radius:12px;background:linear-gradient(160deg,color-mix(in srgb,var(--rc) 30%,#101626),#101626);border:2px solid color-mix(in srgb,var(--rc) 60%,transparent);color:#fff;text-align:left}
+.brlsk.eq{box-shadow:0 0 0 2px #ffd54a}.brlsk .sw{display:flex;gap:3px}.brlsk .sw i{width:22px;height:22px;border-radius:6px;border:1px solid rgba(255,255,255,.3)}.brlsk small{color:var(--rc)}.brlsk em{font-style:normal;font-weight:800;margin-top:4px}
+.brlr{width:280px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px}
+.brlme{padding:10px 12px;border-radius:12px;background:rgba(10,14,24,.72)}.brlme b{display:block;font-size:18px}.brlme small{opacity:.7}
+.brlstats{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px;border-radius:12px;background:rgba(10,14,24,.72);text-align:center;font-size:11px}.brlstats b{display:block;font-size:17px}
+.brlplay{padding:16px;font-size:20px;font-weight:900;border-radius:14px;background:linear-gradient(90deg,#ffd54a,#ff9f1c);color:#1a1300;border:0;box-shadow:0 8px 24px rgba(255,159,28,.35)}
+.brlplay2{padding:10px;border-radius:12px;background:rgba(10,14,24,.72);color:#fff;border:1px solid rgba(255,255,255,.2)}.brlplay2:disabled{opacity:.5}
+.brlkeys{font-size:11px;padding:8px;border-radius:10px;background:rgba(10,14,24,.6);margin:0}
+.brlrk{width:100%;border-collapse:collapse;font-size:13px}.brlrk th,.brlrk td{padding:5px;text-align:left;border-bottom:1px solid rgba(255,255,255,.08)}.brlrk tr.me{background:rgba(255,213,74,.15)}
+#brlEnd{justify-content:center;align-items:center;background:rgba(0,0,0,.45)}
+.brlcard{padding:24px 30px;border-radius:18px;background:rgba(10,14,24,.85);text-align:center;min-width:320px}.brlcard h2{margin:0 0 6px;font:italic 900 36px/1 system-ui;color:#ffd54a}
+.brlst{display:flex;gap:16px;justify-content:center;margin:14px 0}.brlst span{font-size:12px;opacity:.85}.brlst b{display:block;font-size:22px}
+.hubi.brlic{font-size:44px}
 #dz{width:min(1200px,calc(100vw - 16px));max-width:none;padding:12px;text-align:center}
 #dzWrap{position:relative;width:min(100%,calc((100dvh - 140px) * 16 / 10));aspect-ratio:16/10;margin:0 auto;border-radius:14px;overflow:hidden;background:#070a12;user-select:none;-webkit-user-select:none;cursor:crosshair;touch-action:none}
 #dzC{display:block;width:100%;height:100%}
@@ -1150,6 +1187,7 @@ details[open]>summary .chev{transform:rotate(90deg)}
     <button type="button" class="hubt hubvc" data-g="vc" id="hubVc"><span class="hubi"><img src="gry/vc-logo.png" alt="" style="height:70px"></span><b>GTA: Vice City</b><small>Działa w przeglądarce</small><small class="hublk">🔒 Brak dostępu</small></button>
     <button type="button" class="hubt" data-g="snake"><span class="hubi"><img id="hubImg" alt=""></span><b>Dzik na batonach</b><small>Snake z power-upami</small><small id="hubBest" class="hubs"></small></button>
     <button type="button" class="hubt" data-g="w3"><span class="hubi"><img id="hubFace" class="pix" alt=""></span><b>Owca WK 3D</b><small>Strzelanka w stylu Wolfensteina</small></button>
+    <button type="button" class="hubt" data-g="brl" id="hubBrl" hidden><span class="hubi brlic">🏝️</span><b>Dzik Royale</b><small>Battle royale na wyspie z magazynem</small></button>
     <button type="button" class="hubt" data-g="dz" id="hubDz" hidden><span class="hubi dzic">dz<i>.io</i></span><b>dzik.io</b><small>Rośnij na wspólnej arenie</small></button>
     <button type="button" class="hubt" data-g="fl"><span class="hubi"><img id="hubCan" class="can" alt=""></span><b>Flappy Dzik</b><small>Lot przez magazyn</small><small id="hubFlBest" class="hubs"></small></button>
     <button type="button" class="hubt" data-g="sl"><span class="hubi"><span class="slic"></span></span><b>Slender: Magazyn</b><small>Horror 3D</small></button>
@@ -1188,6 +1226,21 @@ details[open]>summary .chev{transform:rotate(90deg)}
     </div></div>
   </div>
   <div class="gbt"><button type="button" id="vcHub" class="e">← Game Hub</button><span></span><button type="button" id="vcX">Zamknij</button></div>
+</dialog>
+<dialog id="brl">
+  <div class="gh"><h2>Dzik Royale</h2><span class="mu">Kliknij w grę, żeby sterować myszką · Esc – uwolnij kursor</span></div>
+  <div id="brlWrap"><canvas id="brlC"></canvas>
+    <div id="brlHud" hidden>
+      <div id="brlX" class="brlx"></div><div id="brlDmg"></div>
+      <div id="brlTop"><span id="brlInfo"></span><span id="brlZone"></span></div>
+      <canvas id="brlMini" width="170" height="170"></canvas><div id="brlFeed"></div>
+      <div id="brlBars"><div class="bar"><i id="brlAr"></i></div><div class="bar hp"><i id="brlHp"></i></div><b id="brlHpT"></b></div>
+      <div id="brlSlots"></div><div id="brlRel"></div><div id="brlPick" hidden></div><div id="brlMsg"></div>
+      <div id="brlLock" hidden>Kliknij, żeby grać</div>
+    </div>
+    <div id="brlLobby"></div><div id="brlEnd" hidden></div>
+  </div>
+  <div class="gbt"><button type="button" id="brlHub" class="e">← Game Hub</button><span></span><button type="button" id="brlXx">Zamknij</button></div>
 </dialog>
 <dialog id="dz">
   <div class="gh"><h2>dzik.io</h2><span class="mu">Mysz – kierunek · klik / spacja – przyspieszenie</span></div>
@@ -3683,7 +3736,7 @@ async function presLoadUsers() { // lista kont z datą ostatniego logowania – 
   try { presUsers = (await slApi('/users')).users || []; presRender(); } catch (e) { presUsers = null; clearTimeout(presLoadUsers.r); presLoadUsers.r = setTimeout(presLoadUsers, 20000); }
 }
 function presWhere() {
-  const games = { gm: 'Gra: Dzik na batonach', w3: 'Gra: Owca WK 3D', fl: 'Gra: Flappy Dzik', sl: 'Gra: Slender: Magazyn', fn: 'Gra: 5 nocek w kanciapie', dz: 'Gra: dzik.io', vc: 'Gra: GTA Vice City', hub: 'Game Hub' };
+  const games = { gm: 'Gra: Dzik na batonach', w3: 'Gra: Owca WK 3D', fl: 'Gra: Flappy Dzik', sl: 'Gra: Slender: Magazyn', fn: 'Gra: 5 nocek w kanciapie', dz: 'Gra: dzik.io', brl: 'Gra: Dzik Royale', vc: 'Gra: GTA Vice City', hub: 'Game Hub' };
   for (const [id, n] of Object.entries(games)) { const d = document.getElementById(id); if (d && d.open) return n; }
   const dl = { log: 'Historia', op: 'Dostawa / wysyłka / event', pd: 'Dodawanie / edycja modelu', scanD: 'Skaner kodów', exm: 'Eksport', prd: 'Druk etykiet', led: 'Edycja historii' };
   const base = { wh: 'Magazyn', st: 'Statystyki', br: 'Braki', map: 'Mapa' }[view] || 'Magazyn';
@@ -3800,7 +3853,7 @@ $('#lf').onsubmit = async e => {
   const draw = () => { x.clearRect(0, 0, 108, 60); im.legs.forEach(l => x.drawImage(l.im, l.x / 5, l.y / 5, l.w / 5, l.h / 5)); x.drawImage(im.body, 0, 0, 108, 60); document.documentElement.style.setProperty('--boarm', 'url(' + c.toDataURL() + ')'); };
   im.body.complete ? draw() : im.body.addEventListener('load', draw);
 })();
-const GAMES_V = '32fa02be89'; // zmienia się przy każdej zmianie games.js (omija cache przeglądarki)
+const GAMES_V = 'aa92d545e5'; // zmienia się przy każdej zmianie games.js (omija cache przeglądarki)
 let gamesP = null;
 function loadGames() {
   return gamesP || (gamesP = new Promise((ok, no) => {

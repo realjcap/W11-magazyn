@@ -198,6 +198,7 @@ function hubOpen() {
   if (!$('#hubImg').src) $('#hubImg').src = GM_BAR;
   $('#hubVc').classList.toggle('off', !VC_OK()); // Vice City – widoczne dla wszystkich, otwiera się tylko kontom z VC_OK
   $('#hubDz').hidden = !DZ_OK(); // dzik.io – dla wszystkich
+  $('#hubBrl').hidden = !BRL_OK(); // Dzik Royale – na test tylko delma
   if (!$('#hubFace').src) $('#hubFace').src = W3_FACE.c;
   if (!$('#hubCan').src) $('#hubCan').src = FL_CAN;
   $('#hubFlBest').textContent = FL.G.best ? 'Twój rekord: ' + FL.G.best : 'Jeszcze nie grałeś';
@@ -315,6 +316,7 @@ $('#hub').addEventListener('click', e => {
   if (t.dataset.g === 'sl') { $('#hub').close(); SL3.open(); }
   if (t.dataset.g === 'fn') { $('#hub').close(); FN.open(); }
   if (t.dataset.g === 'dz' && DZ_OK()) { $('#hub').close(); DZ.open(); }
+  if (t.dataset.g === 'brl' && BRL_OK()) { $('#hub').close(); brlOpen(); }
 });
 $('#hubX').onclick = () => $('#hub').close();
 // Vice City: silnik w ramce (ładowany dopiero po otwarciu, czyszczony po zamknięciu), na wierzchu własny ekran startowy
@@ -2466,6 +2468,16 @@ function lbSave(score) {
 // ---------- dzik.io: wąż na wspólnej arenie (jak slither.io); boty dopełniają, gdy graczy jest mało ----------
 // Firebase (ROOT-dz): p/<id> – głowy graczy i botów, eat/<i> – pokolenie jedzenia, drop/<id> – resztki po zgonie. Bez bazy – tryb solo.
 const DZ_OK = () => true; // dla wszystkich
+// Dzik Royale – osobny plik gry/royale.js, ładowany dopiero przy pierwszym otwarciu
+const BRL_OK = () => lbMe() === DELMA_UID;
+const BRL_V = 'dc2d3a4afe';
+let brlP = null;
+function brlOpen() {
+  brlP = brlP || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'gry/royale.js?v=' + BRL_V; s.onload = ok; s.onerror = () => { brlP = null; no(); }; document.head.appendChild(s); });
+  brlP.then(() => window.BRL.open()).catch(() => say('Nie udało się wczytać gry. Sprawdź internet.'));
+}
+$('#brlXx').onclick = () => $('#brl').close();
+$('#brlHub').onclick = () => { $('#brl').close(); hubOpen(); };
 const DZ = (() => {
   const AR = 2600, NF = 1000, SEG = 11, SPD = 155, BST = 300, TURN = 3.4, BOTS = 10, TR = SPD / TURN;
   const HUES = [150, 190, 265, 320, 25, 50];
@@ -2691,7 +2703,7 @@ const GM_DBG = { name: 'Snake', G: GM, acts: [
 ] };
 const DBG = (() => {
   let el = null, cur = null, tm = 0, fps = 0, fr = 0, ft = 0, raf = 0;
-  const list = () => [['#gm', GM_DBG], ['#w3', W3.dbg], ['#fl', FL.dbg], ['#sl', SL3.dbg], ['#fn', FN.dbg], ['#dz', DZ.dbg]];
+  const list = () => [['#gm', GM_DBG], ['#w3', W3.dbg], ['#fl', FL.dbg], ['#sl', SL3.dbg], ['#fn', FN.dbg], ['#dz', DZ.dbg], ['#brl', window.BRL && window.BRL.dbg]];
   function which() { for (const [sel, d] of list()) { const dl = $(sel); if (dl && dl.open && d) return { dl, d }; } return null; }
   const fmt = v => typeof v === 'number' ? (Number.isInteger(v) ? v : v.toFixed(2)) : typeof v === 'boolean' ? (v ? '✔' : '–') : esc(String(v).slice(0, 24));
   function state(G) { return Object.entries(G).filter(([k, v]) => ['number', 'string', 'boolean'].includes(typeof v) && !/^(raf|last)$/.test(k)).map(([k, v]) => `<span><i>${esc(k)}</i>${fmt(v)}</span>`).join(''); }
