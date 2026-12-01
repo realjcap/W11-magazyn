@@ -2470,7 +2470,7 @@ function lbSave(score) {
 const DZ_OK = () => true; // dla wszystkich
 // Dzik Royale – osobny plik gry/royale.js, ładowany dopiero przy pierwszym otwarciu
 const BRL_OK = () => lbMe() === DELMA_UID;
-const BRL_V = 'dc2d3a4afe';
+const BRL_V = '66eccec728';
 let brlP = null;
 function brlOpen() {
   brlP = brlP || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'gry/royale.js?v=' + BRL_V; s.onload = ok; s.onerror = () => { brlP = null; no(); }; document.head.appendChild(s); });

@@ -41,6 +41,7 @@ window.BRL = (() => {
 
   // ---------------- profil gracza ----------------
   let ME = null; const LKEY = 'w11-brl-me';
+  const TEST_FREE = true; // na czas testów: wszystkie stroje odblokowane za darmo
   const uidNow = () => (typeof lbMe === 'function' && lbMe()) || 'solo';
   const ref = () => (typeof db !== 'undefined' && db && typeof ROOT !== 'undefined') ? db.ref(ROOT + '-brl/' + uidNow()) : null;
   function blank() { return { coins: 0, own: { s00: true }, eq: 's00', st: { w: 0, k: 0, d: 0, m: 0, best: 0 }, n: (typeof user !== 'undefined' && user) || 'gracz' }; }
@@ -48,6 +49,7 @@ window.BRL = (() => {
     let v = null; try { const r = ref(); if (r) v = (await r.once('value')).val(); } catch (e) {}
     if (!v) try { v = JSON.parse(localStorage.getItem(LKEY) || 'null'); } catch (e) {}
     ME = Object.assign(blank(), v || {}); ME.own = Object.assign({ s00: true }, ME.own || {}); ME.st = Object.assign(blank().st, ME.st || {});
+    if (TEST_FREE) SKINS.forEach(s => ME.own[s.id] = true);
     if (!ME.own[ME.eq]) ME.eq = 's00'; ME.n = (typeof user !== 'undefined' && user) || ME.n;
   }
   function saveMe() {
@@ -76,14 +78,16 @@ window.BRL = (() => {
   }
 
   // ---------------- świat: wyspa ----------------
-  const ISL = 250, WSZ = 640; // promień wyspy, bok mapy
+  const ISL = 330, WSZ = 860; // promień wyspy, bok mapy
   const POI = [ // x, z, promień spłaszczenia, wysokość, nazwa
     { x: 0, z: 0, r: 58, y: 6, n: 'Magazyn W11', big: 1 },
-    { x: -150, z: -60, r: 30, y: 9, n: 'Wioska' },
-    { x: 120, z: -130, r: 28, y: 5, n: 'Port' },
-    { x: 140, z: 110, r: 26, y: 14, n: 'Farma' },
-    { x: -90, z: 150, r: 26, y: 11, n: 'Obóz' },
-    { x: 60, z: 70, r: 22, y: 8, n: 'Kontenery' },
+    { x: -200, z: -80, r: 30, y: 9, n: 'Wioska' },
+    { x: 165, z: -175, r: 28, y: 5, n: 'Port' },
+    { x: 190, z: 150, r: 26, y: 14, n: 'Farma' },
+    { x: -120, z: 200, r: 26, y: 11, n: 'Obóz' },
+    { x: 80, z: 95, r: 22, y: 8, n: 'Kontenery' },
+    { x: -230, z: 90, r: 24, y: 10, n: 'Tartak' },
+    { x: 15, z: -235, r: 22, y: 7, n: 'Osiedle' },
   ];
   const hsh = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
   function vnoise(x, z) { const xi = Math.floor(x), zi = Math.floor(z), xf = x - xi, zf = z - zi, u = xf * xf * (3 - 2 * xf), w = zf * zf * (3 - 2 * zf);
@@ -109,12 +113,12 @@ window.BRL = (() => {
   function ctex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; }
 
   function buildWorld() {
-    scene = new T.Scene(); scene.background = new T.Color(0x9fd3ff); scene.fog = new T.Fog(0x9fd3ff, 120, 420);
+    scene = new T.Scene(); scene.background = new T.Color(0x9fd3ff); scene.fog = new T.Fog(0x9fd3ff, 160, 560);
     scene.add(new T.HemisphereLight(0xdff2ff, 0x5a6b3a, 1.4)); const sun = new T.DirectionalLight(0xfff2dd, 1.6); sun.position.set(120, 200, 80); scene.add(sun);
     // woda
     const water = new T.Mesh(new T.PlaneGeometry(2000, 2000), new T.MeshLambertMaterial({ color: 0x2b8fd6 })); water.rotation.x = -Math.PI / 2; water.position.y = -.4; scene.add(water);
     // teren z kolorami wierzchołków
-    const SEG = 200, g = new T.PlaneGeometry(WSZ, WSZ, SEG, SEG); g.rotateX(-Math.PI / 2);
+    const SEG = 260, g = new T.PlaneGeometry(WSZ, WSZ, SEG, SEG); g.rotateX(-Math.PI / 2);
     const pos = g.attributes.position, col = new Float32Array(pos.count * 3), c = new T.Color();
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), z = pos.getZ(i), y = hAt(x, z); pos.setY(i, y);
@@ -169,24 +173,24 @@ window.BRL = (() => {
       s.scale.set(10, 2.5, 1); s.position.set(p.x, p.y + 9, p.z); scene.add(s);
     }
     // drzewa i kamienie (instancje)
-    const trunk = new T.InstancedMesh(new T.CylinderGeometry(.25, .35, 3, 6), new T.MeshLambertMaterial({ color: 0x6b4a2b }), 700);
-    const crown = new T.InstancedMesh(new T.ConeGeometry(2, 5, 7), new T.MeshLambertMaterial({ color: 0x2f6b34 }), 700);
-    const rock = new T.InstancedMesh(new T.DodecahedronGeometry(1.4, 0), new T.MeshLambertMaterial({ color: 0x8b8f8a }), 160);
+    const trunk = new T.InstancedMesh(new T.CylinderGeometry(.25, .35, 3, 6), new T.MeshLambertMaterial({ color: 0x6b4a2b }), 1300);
+    const crown = new T.InstancedMesh(new T.ConeGeometry(2, 5, 7), new T.MeshLambertMaterial({ color: 0x2f6b34 }), 1300);
+    const rock = new T.InstancedMesh(new T.DodecahedronGeometry(1.4, 0), new T.MeshLambertMaterial({ color: 0x8b8f8a }), 280);
     const M = new T.Matrix4(), Q = new T.Quaternion(), S3 = new T.Vector3(), P3 = new T.Vector3(); let nt = 0, nr = 0;
-    for (let i = 0; i < 4000 && nt < 700; i++) {
+    for (let i = 0; i < 8000 && nt < 1300; i++) {
       const x = rnd(-ISL, ISL), z = rnd(-ISL, ISL), y = hAt(x, z); if (y < 1.5 || y > 24) continue;
       if (POI.some(p => Math.hypot(x - p.x, z - p.z) < p.r * 1.25)) continue;
       if (vnoise(x / 40 + 5, z / 40) < .45) continue;
       const s = rnd(.8, 1.4); P3.set(x, y + 1.5 * s, z); S3.set(s, s, s); M.compose(P3, Q, S3); trunk.setMatrixAt(nt, M);
       P3.set(x, y + 3 * s + 2.2 * s, z); M.compose(P3, Q, S3); crown.setMatrixAt(nt, M); CIR.push({ x, z, r: .5 * s }); nt++;
     }
-    for (let i = 0; i < 2000 && nr < 160; i++) {
+    for (let i = 0; i < 4000 && nr < 280; i++) {
       const x = rnd(-ISL, ISL), z = rnd(-ISL, ISL), y = hAt(x, z); if (y < 1 || POI.some(p => Math.hypot(x - p.x, z - p.z) < p.r * 1.2)) continue;
       const s = rnd(.6, 1.6); Q.setFromEuler(new T.Euler(rnd(0, 3), rnd(0, 3), 0)); P3.set(x, y + .3, z); S3.set(s, s * .8, s); M.compose(P3, Q, S3); rock.setMatrixAt(nr++, M); CIR.push({ x, z, r: 1.2 * s });
     }
     Q.identity(); trunk.count = crown.count = nt; rock.count = nr; scene.add(trunk, crown, rock);
     // luźne punkty łupów po wyspie
-    for (let i = 0; i < 400 && LOOTPTS.length < 260; i++) { const x = rnd(-ISL * .85, ISL * .85), z = rnd(-ISL * .85, ISL * .85); if (hAt(x, z) > 1.5 && !blockedAt(x, z, .6)) LOOTPTS.push([x, z, 'wild']); }
+    for (let i = 0; i < 800 && LOOTPTS.length < 400; i++) { const x = rnd(-ISL * .85, ISL * .85), z = rnd(-ISL * .85, ISL * .85); if (hAt(x, z) > 1.5 && !blockedAt(x, z, .6)) LOOTPTS.push([x, z, 'wild']); }
     // strefa (ściana walca)
     G.zoneM = new T.Mesh(new T.CylinderGeometry(1, 1, 300, 64, 1, true), new T.MeshBasicMaterial({ color: 0x7a3cff, transparent: true, opacity: .22, side: T.DoubleSide, depthWrite: false }));
     G.zoneM.position.y = 60; scene.add(G.zoneM);
@@ -228,23 +232,53 @@ window.BRL = (() => {
   // ---------------- postacie (low-poly) ----------------
   function makeChar(skin) {
     const c = SK(skin).c, M = col => new T.MeshLambertMaterial({ color: col });
-    const g = new T.Group(), top = M(c[0]), bot = M(c[1]), sk = M(c[2]), sh = M(c[3]), ac = M(c[4]);
-    const part = (w, h, d, m, x, y, z) => { const p = new T.Mesh(new T.BoxGeometry(w, h, d), m); p.position.set(x, y, z); g.add(p); return p; };
-    const torso = part(.62, .7, .36, top, 0, 1.12, 0); part(.64, .08, .38, ac, 0, .8, 0);
-    const head = part(.4, .4, .4, sk, 0, 1.7, 0); part(.42, .12, .42, ac, 0, 1.93, 0); // czapka/opaska
-    const eye = M('#111'); const e1 = part(.07, .07, .02, eye, -.09, 1.73, .205), e2 = part(.07, .07, .02, eye, .09, 1.73, .205); head.add(e1, e2); e1.position.set(-.09, .03, .205); e2.position.set(.09, .03, .205);
-    const limb = (w, h, m, x, y) => { const pv = new T.Group(); pv.position.set(x, y, 0); const p = new T.Mesh(new T.BoxGeometry(w, h, w), m); p.position.y = -h / 2; pv.add(p); g.add(pv); return pv; };
-    const lA = limb(.18, .62, top, -.42, 1.44), rA = limb(.18, .62, top, .42, 1.44);
-    const lL = limb(.24, .78, bot, -.16, .78), rL = limb(.24, .78, bot, .16, .78);
-    for (const L of [lL, rL]) { const f = new T.Mesh(new T.BoxGeometry(.26, .12, .36), sh); f.position.set(0, -.76, .05); L.add(f); }
-    for (const A of [lA, rA]) { const hnd = new T.Mesh(new T.BoxGeometry(.16, .14, .16), sk); hnd.position.y = -.66; A.add(hnd); }
-    const gun = new T.Group(); rA.add(gun); gun.position.set(0, -.62, .18);
-    return { g, torso, head, lA, rA, lL, rL, gun };
+    const g = new T.Group(), top = M(c[0]), bot = M(c[1]), sk = M(c[2]), sh = M(c[3]), ac = M(c[4]), dark = M('#151515'), hair = M('#3a2a1e');
+    const box = (par, w, h, d, m, x, y, z) => { const p = new T.Mesh(new T.BoxGeometry(w, h, d), m); p.position.set(x, y, z); par.add(p); return p; };
+    const cap = (par, r, len, m, x, y, z) => { const p = new T.Mesh(new T.CapsuleGeometry(r, len, 3, 8), m); p.position.set(x, y, z); par.add(p); return p; };
+    // tułów: biodra, brzuch, klatka, pas, plecak
+    box(g, .5, .24, .3, bot, 0, .92, 0); box(g, .54, .28, .3, top, 0, 1.12, 0); const torso = box(g, .64, .38, .36, top, 0, 1.42, 0);
+    box(g, .56, .07, .32, ac, 0, 1.0, 0); box(g, .1, .07, .02, M('#c9b26b'), 0, 1.0, .165);
+    box(g, .2, .42, .04, ac, 0, 1.3, .18).scale.set(1, 1, 1); // pasek z przodu
+    box(g, .4, .46, .18, M(c[4]), 0, 1.3, -.27); box(g, .32, .14, .06, dark, 0, 1.18, -.37);
+    // szyja + głowa
+    cap(g, .08, .06, sk, 0, 1.64, 0);
+    const head = new T.Group(); head.position.set(0, 1.7, 0); g.add(head);
+    box(head, .36, .38, .36, sk, 0, .19, 0); box(head, .38, .12, .38, hair, 0, .38, -.01); box(head, .38, .2, .06, hair, 0, .28, -.17);
+    box(head, .4, .06, .4, ac, 0, .42, 0); box(head, .36, .03, .16, ac, 0, .4, .25); // czapka z daszkiem
+    for (const x of [-.08, .08]) { box(head, .07, .07, .02, dark, x, .22, .185); box(head, .09, .025, .02, hair, x, .28, .185); box(head, .03, .08, .07, sk, x * 2.4, .19, 0); }
+    box(head, .06, .08, .06, sk, 0, .16, .2); box(head, .1, .02, .02, M('#8a4a3a'), 0, .08, .185);
+    // ręce: ramię + przedramię + dłoń (obrót w barku)
+    const arm = x => { const pv = new T.Group(); pv.position.set(x, 1.55, 0); g.add(pv); cap(pv, .09, .2, top, 0, -.16, 0); cap(pv, .075, .2, sk, 0, -.44, 0); box(pv, .12, .13, .12, sk, 0, -.62, 0); return pv; };
+    const lA = arm(-.41), rA = arm(.41);
+    for (const A of [lA, rA]) box(A, .2, .1, .2, top, 0, -.02, 0);
+    // nogi: udo + łydka + but
+    const leg = x => { const pv = new T.Group(); pv.position.set(x, .86, 0); g.add(pv); cap(pv, .11, .22, bot, 0, -.2, 0); cap(pv, .095, .22, bot, 0, -.56, 0); box(pv, .22, .12, .34, sh, 0, -.8, .05); box(pv, .23, .04, .35, dark, 0, -.86, .05); return pv; };
+    const lL = leg(-.14), rL = leg(.14);
+    const gun = new T.Group(); rA.add(gun); gun.position.set(0, -.64, 0); gun.rotation.x = Math.PI / 2;
+    // spadochron (widoczny tylko w czasie opadania)
+    const chute = new T.Group(); chute.position.y = 3.7; chute.visible = false; g.add(chute);
+    const cA = new T.MeshLambertMaterial({ color: c[4], side: T.DoubleSide }), cB = new T.MeshLambertMaterial({ color: '#f4f4f4', side: T.DoubleSide });
+    for (let i = 0; i < 8; i++) { const d = new T.Mesh(new T.SphereGeometry(2.2, 4, 6, i * Math.PI / 4, Math.PI / 4, 0, Math.PI / 2.6), i % 2 ? cA : cB); d.scale.y = .55; chute.add(d); }
+    const rim = 2.2 * Math.sin(Math.PI / 2.6), ry = 2.2 * Math.cos(Math.PI / 2.6) * .55, pts = [];
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; pts.push(new T.Vector3(i < 4 ? .3 : -.3, 1.55 - 3.7, 0), new T.Vector3(Math.cos(a) * rim, ry, Math.sin(a) * rim)); }
+    chute.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ color: 0x333333 })));
+    return { g, torso, head, lA, rA, lL, rL, gun, chute };
   }
+  function gunModel(k) {
+    const d = WPN[k], g = new T.Group(), m = new T.MeshLambertMaterial({ color: d.col }), mt = new T.MeshLambertMaterial({ color: '#1b1b1b' }), wd = new T.MeshLambertMaterial({ color: '#6b4426' });
+    const box = (w, h, l, mm, y, z) => { const p = new T.Mesh(new T.BoxGeometry(w, h, l), mm); p.position.set(0, y, z); g.add(p); return p; };
+    const tube = (r, l, mm, y, z) => { const p = new T.Mesh(new T.CylinderGeometry(r, r, l, 10), mm); p.rotation.x = Math.PI / 2; p.position.set(0, y, z); g.add(p); return p; };
+    if (k === 'pistol') { box(.07, .1, .26, m, .05, .06); box(.06, .15, .07, mt, -.05, -.02); tube(.02, .06, mt, .07, .21); }
+    else if (k === 'rifle') { box(.08, .12, .42, m, .04, .12); tube(.022, .34, mt, .06, .5); box(.06, .12, .22, mt, .02, -.18); box(.06, .17, .08, mt, -.1, .16); box(.06, .14, .06, mt, -.06, .02); box(.03, .05, .12, mt, .13, .1); }
+    else if (k === 'shotgun') { box(.09, .1, .34, mt, .04, .08); tube(.035, .46, mt, .07, .45); tube(.03, .4, mt, .01, .42); box(.1, .08, .16, wd, .0, .34); box(.07, .13, .26, wd, -.01, -.2); box(.06, .12, .06, mt, -.07, .0); }
+    else if (k === 'sniper') { box(.08, .11, .5, m, .04, .14); tube(.02, .62, mt, .06, .7); tube(.045, .3, mt, .17, .14); box(.06, .14, .26, m, .01, -.22); box(.06, .12, .06, mt, -.07, .04); box(.02, .14, .02, mt, -.08, .55); }
+    else { tube(.085, .8, m, .06, .26); tube(.095, .06, M2('#ffd54a'), .06, .66); box(.06, .15, .07, mt, -.07, .02); box(.06, .1, .06, mt, -.05, .3); box(.03, .06, .1, mt, .17, .2); }
+    return g;
+  }
+  const M2 = col => new T.MeshLambertMaterial({ color: col });
   function setGun(ch, w) {
     while (ch.gun.children.length) ch.gun.remove(ch.gun.children[0]);
-    if (!w) return; const d = WPN[w.k], m = new T.MeshLambertMaterial({ color: d.col });
-    const b = new T.Mesh(new T.BoxGeometry(.09, .12, d.len), m); b.position.z = d.len / 2 - .1; ch.gun.add(b);
+    if (w) ch.gun.add(gunModel(w.k));
   }
   function animChar(e, dt) {
     const ch = e.ch, sp = Math.hypot(e.vx || 0, e.vz || 0); e.walk = (e.walk || 0) + dt * sp * 1.6;
@@ -254,6 +288,9 @@ window.BRL = (() => {
     const aim = e.w != null && e.inv[e.w];
     ch.rA.rotation.x = aim ? -Math.PI / 2 + (e.pitch || 0) * .8 : -s; ch.lA.rotation.x = aim ? -Math.PI / 2.4 + (e.pitch || 0) * .8 : s;
     ch.lA.rotation.z = aim ? -.35 : 0;
+    const chute = !!(e.air && e.chute); ch.chute.visible = chute;
+    if (chute) { ch.lA.rotation.x = ch.rA.rotation.x = -2.9; ch.lA.rotation.z = .15; ch.chute.rotation.z = Math.sin(G.t * 1.3 + e.x) * .06; }
+    else if (e.air && e.y - groundAt(e.x, e.z) > 30) { ch.lA.rotation.x = ch.rA.rotation.x = -1.4; ch.lA.rotation.z = -.9; ch.rA.rotation.z = .9; } else ch.rA.rotation.z = 0;
     ch.g.position.set(e.x, e.y, e.z); ch.g.rotation.y = e.yaw;
   }
 
@@ -269,10 +306,31 @@ window.BRL = (() => {
   const W_ODDS = [['pistol', 30], ['rifle', 26], ['shotgun', 22], ['sniper', 9], ['baton', 6]];
   const wRoll = () => { let r = Math.random() * 93; for (const [k, p] of W_ODDS) { if ((r -= p) < 0) return k; } return 'pistol'; };
   let LOOT = [], lootGeo = null;
+  const MC = {}, MAT = (col, em) => MC[col + (em || '')] || (MC[col + (em || '')] = new T.MeshLambertMaterial({ color: col, emissive: em ? col : 0x000000, emissiveIntensity: em ? .35 : 0 }));
+  function lootModel(it) { // modele leżących przedmiotów
+    const g = new T.Group(), box = (w, h, d, c, x, y, z, em) => { const p = new T.Mesh(new T.BoxGeometry(w, h, d), MAT(c, em)); p.position.set(x, y, z); g.add(p); return p; };
+    const cyl = (r, h, c, x, y, z, seg = 12, em) => { const p = new T.Mesh(new T.CylinderGeometry(r, r, h, seg), MAT(c, em)); p.position.set(x, y, z); g.add(p); return p; };
+    let glow = '#ffffff';
+    if (it.t === 'w') { const gm = gunModel(it.k); gm.scale.setScalar(1.5); gm.rotation.set(0, 0, Math.PI / 2 - .3); gm.position.y = .05; g.add(gm); glow = WPN[it.k].col === '#1c2733' ? '#5ec8ff' : it.k === 'baton' ? '#ffb347' : it.k === 'sniper' ? '#5ec8ff' : it.k === 'shotgun' ? '#b46cff' : it.k === 'rifle' ? '#4ea3ff' : '#9aa4b2'; }
+    else if (it.t === 'a') { // skrzynka z nabojami
+      const c = AMMO[it.k][2]; glow = c;
+      box(.46, .22, .3, '#4a5a3a', 0, -.1, 0); box(.48, .05, .32, '#3a4a2c', 0, .03, 0); box(.1, .04, .04, '#c9b26b', 0, .04, .16);
+      for (let i = 0; i < 4; i++) { cyl(.025, .14, c, -.12 + i * .08, .12, 0, 6, true); const tip = new T.Mesh(new T.ConeGeometry(.025, .05, 6), MAT('#d9a441')); tip.position.set(-.12 + i * .08, .215, 0); g.add(tip); }
+    } else if (it.t === 'h') { // apteczka: biała torba z czerwonym krzyżem
+      glow = '#ff4d6d'; box(.44, .3, .2, '#f2f2f2', 0, 0, 0); box(.2, .05, .04, '#888', 0, .17, 0);
+      for (const z of [.101, -.101]) { box(.2, .06, .01, '#e02424', 0, 0, z, true); box(.06, .2, .01, '#e02424', 0, 0, z, true); }
+    } else if (it.t === 'p') { // kamizelka
+      glow = '#4dd2ff'; box(.42, .46, .14, '#2b4a6b', 0, 0, 0); box(.12, .14, .15, '#2b4a6b', -.15, .28, 0); box(.12, .14, .15, '#2b4a6b', .15, .28, 0);
+      box(.12, .16, .03, '#1d3550', -.1, -.05, .08); box(.12, .16, .03, '#1d3550', .1, -.05, .08); box(.44, .04, .16, '#4dd2ff', 0, .12, 0, true);
+    } else { // puszka Tropic
+      glow = '#ff9f1c'; cyl(.1, .3, '#ff9f1c', 0, 0, 0, 14, true); cyl(.09, .02, '#cfcfcf', 0, .16, 0, 14); cyl(.101, .08, '#2fbf4a', 0, .02, 0, 14); box(.04, .01, .06, '#999', 0, .175, .02);
+    }
+    const ring = new T.Mesh(new T.RingGeometry(.35, .5, 20), new T.MeshBasicMaterial({ color: glow, transparent: true, opacity: .55, side: T.DoubleSide, depthWrite: false }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = -.42; g.add(ring); g.userData.ring = ring;
+    return g;
+  }
   function spawnLoot(it, x, z) {
-    const y = groundAt(x, z); let col = '#fff', geo = lootGeo.box;
-    if (it.t === 'w') { col = WPN[it.k].col; geo = lootGeo.gun; } else if (it.t === 'a') col = AMMO[it.k][2]; else if (it.t === 'h') col = '#ff4d6d'; else if (it.t === 'p') col = '#4dd2ff'; else if (it.t === 'g') { col = '#ff9f1c'; geo = lootGeo.can; }
-    const m = new T.Mesh(geo, new T.MeshLambertMaterial({ color: col, emissive: col, emissiveIntensity: .25 })); m.position.set(x, y + .5, z); scene.add(m);
+    const y = groundAt(x, z), m = lootModel(it); m.position.set(x, y + .5, z); scene.add(m);
     const L = Object.assign({ x, z, y, m }, it); LOOT.push(L); return L;
   }
   function lootName(L) { return L.t === 'w' ? WPN[L.k].n : L.t === 'a' ? AMMO[L.k][0] : L.t === 'h' ? 'Apteczka' : L.t === 'p' ? 'Pancerz' : 'Puszka Tropic (granat)'; }
@@ -301,7 +359,7 @@ window.BRL = (() => {
   // ---------------- mecz ----------------
   let ENT = [], PROJ = [], FX = [], me = null;
   const BOTN = 29;
-  const ZONE = [[245, 70, 0], [160, 50, 45], [100, 40, 40], [56, 32, 35], [26, 25, 30], [8, 20, 30], [0, 999, 40]]; // [promień, czekanie, zaciskanie]
+  const ZONE = [[330, 75, 0], [215, 55, 50], [135, 45, 45], [75, 35, 40], [36, 28, 32], [12, 22, 30], [0, 999, 40]]; // [promień, czekanie, zaciskanie]
   const ZDMG = [1, 2, 3, 5, 8, 12, 20];
   function newEnt(name, skin, isMe) {
     const e = { name, skin, me: isMe, x: 0, z: 0, y: 120, vx: 0, vz: 0, vy: 0, yaw: 0, pitch: 0, hp: 100, ar: 0, inv: [null, null, null], w: null, ammo: {}, med: 0, gren: 0, kills: 0, alive: true, air: true, onBus: true, fire: 0, rel: 0, heal: 0, ch: makeChar(skin) };
@@ -310,12 +368,12 @@ window.BRL = (() => {
   function startMatch() {
     // sprzątanie po poprzednim meczu
     for (const e of ENT) scene.remove(e.ch.g); for (const L of LOOT) scene.remove(L.m); for (const p of PROJ) scene.remove(p.m); for (const f of FX) scene.remove(f.m);
-    ENT = []; LOOT = []; PROJ = []; FX = []; seedLoot();
+    ENT = []; LOOT = []; PROJ = []; FX = []; dnClear(); seedLoot();
     me = newEnt(ME.n, ME.eq, true);
     const all = SKINS.map(s => s.id);
-    for (let i = 0; i < BOTN; i++) { const b = newEnt('Bot ' + (i + 1), pick(all), false); b.bot = { st: 'bus', jumpAt: rnd(.15, .85), tgt: null, think: 0, land: null, stuck: 0, skill: rnd(.5, 1) }; }
+    for (let i = 0; i < BOTN; i++) { const b = newEnt('Bot ' + (i + 1), pick(all), false); b.bot = { st: 'bus', jumpAt: rnd(.15, .85), tgt: null, think: 0, land: null, stuck: 0, skill: rnd(.3, .8) }; }
     // lot wózka nad wyspą
-    const a = rnd(0, Math.PI * 2), off = rnd(-80, 80); G.bus = { x0: Math.cos(a) * 330 - Math.sin(a) * off, z0: Math.sin(a) * 330 + Math.cos(a) * off, dx: -Math.cos(a), dz: -Math.sin(a), t: 0, len: 660, sp: 26 };
+    const a = rnd(0, Math.PI * 2), off = rnd(-80, 80); G.bus = { x0: Math.cos(a) * 430 - Math.sin(a) * off, z0: Math.sin(a) * 430 + Math.cos(a) * off, dx: -Math.cos(a), dz: -Math.sin(a), t: 0, len: 860, sp: 26 };
     if (!G.busM) { G.busM = new T.Group(); const bm = new T.MeshLambertMaterial({ color: 0xf2c200 }); const b1 = new T.Mesh(new T.BoxGeometry(6, 3, 9), bm); G.busM.add(b1); const m2 = new T.Mesh(new T.BoxGeometry(.4, 5, .4), new T.MeshLambertMaterial({ color: 0x333333 })); m2.position.set(0, 2, 4.8); G.busM.add(m2); for (const s of [-1, 1]) { const f = new T.Mesh(new T.BoxGeometry(.3, .2, 3.5), new T.MeshLambertMaterial({ color: 0x777 })); f.position.set(s * 1.2, -1.2, 6); G.busM.add(f); } const bal = new T.Mesh(new T.SphereGeometry(7, 16, 10), new T.MeshLambertMaterial({ color: 0xe23b3b })); bal.position.y = 9; G.busM.add(bal); }
     scene.add(G.busM);
     G.zoneM.visible = true; G.zi = 0; G.zt = 0; G.zc = { x: 0, z: 0, r: ZONE[0][0] }; G.zn = nextZone(G.zc, ZONE[1][0]); G.zFrom = Object.assign({}, G.zc); G.zPhase = 'wait';
@@ -333,9 +391,9 @@ window.BRL = (() => {
   }
   const inZone = e => Math.hypot(e.x - G.zc.x, e.z - G.zc.z) <= G.zc.r;
 
-  function damage(e, dmg, from, how) {
+  function damage(e, dmg, from, how, head) {
     if (!e.alive || (e.me && G.god)) return;
-    if (from && from.me && !e.me) { G.dmgDealt += dmg; hitMark(); }
+    if (from && from.me && !e.me) { G.dmgDealt += dmg; hitMark(); dmgNum(e, dmg, head, e.ar > 0); }
     let d = dmg; if (e.ar > 0 && how !== 'zone') { const a = Math.min(e.ar, d); e.ar -= a; d -= a; }
     e.hp -= d; e.heal = 0;
     if (e.me) { flashDmg(); hud(); }
@@ -378,7 +436,7 @@ window.BRL = (() => {
       const d = dir.clone(); d.x += rnd(-spread, spread); d.y += rnd(-spread, spread) * .7; d.z += rnd(-spread, spread); d.normalize();
       const wt = rayWorld(origin, d, W.rng), hc = rayChars(origin, d, wt, e);
       const end = hc ? hc.t : wt; tracer(origin, d, end, e.me);
-      if (hc) { const fall = W.k === 'shotgun' ? clamp(1.4 - hc.t / 25, .3, 1) : 1, head = origin.y + d.y * hc.t > hc.e.y + 1.5; damage(hc.e, W.dmg * fall * (head ? 1.6 : 1), e, s.k); }
+      if (hc) { const fall = W.k === 'shotgun' ? clamp(1.4 - hc.t / 25, .3, 1) : 1, head = origin.y + d.y * hc.t > hc.e.y + 1.5; damage(hc.e, W.dmg * fall * (head ? 1.6 : 1), e, s.k, head); }
     }
     if (s.mag === 0) setTimeout(() => reload(e), 250);
     return true;
@@ -453,14 +511,14 @@ window.BRL = (() => {
   // ---------------- boty ----------------
   function botTick(e, dt) {
     const B = e.bot;
-    if (e.onBus) { if (G.bus.t / G.bus.len >= B.jumpAt) { e.onBus = false; e.air = true; e.ch.g.visible = true; const p = Math.random() < .55 ? pick(POI) : null; B.land = p ? { x: p.x + rnd(-p.r * .6, p.r * .6), z: p.z + rnd(-p.r * .6, p.r * .6) } : { x: rnd(-200, 200), z: rnd(-200, 200) }; } return; }
+    if (e.onBus) { if (G.bus.t / G.bus.len >= B.jumpAt) { e.onBus = false; e.air = true; e.ch.g.visible = true; const p = Math.random() < .55 ? pick(POI) : null; B.land = p ? { x: p.x + rnd(-p.r * .6, p.r * .6), z: p.z + rnd(-p.r * .6, p.r * .6) } : { x: rnd(-270, 270), z: rnd(-270, 270) }; } return; }
     let mx = 0, mz = 0, run = true;
     if (e.air) { const dx = B.land.x - e.x, dz = B.land.z - e.z, d = Math.hypot(dx, dz) || 1; mx = dx / d; mz = dz / d; e.yaw = Math.atan2(mx, mz); physTick(e, dt, mx, mz, false, false); return; }
     B.think -= dt;
     if (B.think <= 0) {
       B.think = rnd(.35, .6);
       // cel: najbliższy widoczny przeciwnik (zasięg wg broni)
-      const s = e.inv[e.w], rng = s ? Math.min(WPN[s.k].rng, s.k === 'sniper' ? 170 : 75) : 0; B.tgt = null;
+      const s = e.inv[e.w], rng = s ? Math.min(WPN[s.k].rng, s.k === 'sniper' ? 140 : 60) : 0; B.tgt = null;
       if (s) { let bd = rng; for (const o of ENT) { if (o === e || !o.alive || o.onBus) continue; const d = Math.hypot(o.x - e.x, o.z - e.z); if (d < bd && (o === B.threat || d < rng * .8) && los(e, o)) { bd = d; B.tgt = o; } } }
       if (!B.tgt && B.threat && (!B.threat.alive || Math.hypot(B.threat.x - e.x, B.threat.z - e.z) > 90)) B.threat = null;
       // co dalej
@@ -483,12 +541,12 @@ window.BRL = (() => {
       const want = e.inv[e.w] && e.inv[e.w].k === 'shotgun' ? 6 : 22;
       const fwd = d > want ? 1 : d < want * .5 ? -.6 : 0; mx = Math.sin(e.yaw) * fwd + Math.cos(e.yaw) * B.strafe * .8; mz = Math.cos(e.yaw) * fwd - Math.sin(e.yaw) * B.strafe * .8; run = false;
       B.react = (B.react || 0) + dt;
-      if (B.react > .45 - B.skill * .25) {
+      if (B.react > .75 - B.skill * .3) {
         const s = e.inv[e.w];
         if (s) {
           if (s.mag <= 0) reload(e);
-          else { const err = (1.2 - B.skill) * .06 * Math.min(1, d / 30) + Math.hypot(o.vx, o.vz) * .004, eye = { x: e.x, y: e.y + 1.55, z: e.z }, tgt = new T.Vector3(o.x - eye.x + rnd(-err, err) * d, o.y + 1.1 - eye.y + rnd(-err, err) * d, o.z - eye.z + rnd(-err, err) * d).normalize();
-            e.pitch = Math.asin(clamp(tgt.y, -1, 1)); if (WPN[s.k].auto || Math.random() < .5) fire(e, tgt, eye); }
+          else { const err = (1.3 - B.skill) * .08 * Math.min(1, d / 30) + Math.hypot(o.vx, o.vz) * .006, eye = { x: e.x, y: e.y + 1.55, z: e.z }, tgt = new T.Vector3(o.x - eye.x + rnd(-err, err) * d, o.y + 1.1 - eye.y + rnd(-err, err) * d, o.z - eye.z + rnd(-err, err) * d).normalize();
+            e.pitch = Math.asin(clamp(tgt.y, -1, 1)); if (WPN[s.k].auto ? Math.random() < .75 : Math.random() < .35) fire(e, tgt, eye); }
         }
         if (e.gren > 0 && d > 10 && d < 30 && Math.random() < dt * .25) { const eye = { x: e.x, y: e.y + 1.6, z: e.z }; throwGren(e, new T.Vector3(dx / d, .35, dz / d).normalize(), eye); }
       }
@@ -529,7 +587,7 @@ window.BRL = (() => {
     if (!me) return;
     const sniper = G.aim && me.inv[me.w] && me.inv[me.w].k === 'sniper';
     const tgtFov = sniper ? 18 : G.aim ? 48 : 70; cam.fov += (tgtFov - cam.fov) * Math.min(1, dt * 12); cam.updateProjectionMatrix();
-    const dist = me.onBus ? 16 : me.air && me.y - groundAt(me.x, me.z) > 30 ? 9 : G.aim ? 2.2 : 4.6, side = me.onBus ? 0 : .85;
+    const dist = me.onBus ? 16 : me.air && (me.chute || me.y - groundAt(me.x, me.z) > 30) ? 9 : G.aim ? 2.2 : 4.6, side = me.onBus ? 0 : .85;
     const fwd = new T.Vector3(Math.sin(me.yaw) * Math.cos(me.pitch), Math.sin(me.pitch), Math.cos(me.yaw) * Math.cos(me.pitch));
     const right = new T.Vector3(-Math.cos(me.yaw), 0, Math.sin(me.yaw));
     const head = new T.Vector3(me.x, me.y + 1.85, me.z).add(right.clone().multiplyScalar(side)); // kamera nad prawym ramieniem
@@ -551,6 +609,22 @@ window.BRL = (() => {
     $('#brlInfo').innerHTML = `👤 <b>${ENT.filter(e => e.alive).length}</b> &nbsp; 💀 <b>${me.kills}</b>`;
     $('#brlRel').textContent = me.rel > 0 ? 'Przeładowanie…' : me.heal > 0 ? 'Leczenie…' : (W && s.mag === 0 && !(me.ammo[W.ammo] > 0) ? 'Brak amunicji' : '');
   }
+  let DN = [];
+  function dmgNum(e, dmg, head, armor) { // liczba obrażeń nad trafionym (śruty z jednego strzału sumują się)
+    const old = DN.find(n => n.e === e && n.t < .12);
+    if (old) { old.v += dmg; old.head = old.head || head; } else { const el = document.createElement('div'); el.className = 'brldn'; $('#brlHud').appendChild(el); DN.push({ e, v: dmg, head, armor, t: 0, el, ox: rnd(-.5, .5), y: e.y + 2.1, x: e.x, z: e.z }); }
+    const n = old || DN[DN.length - 1]; n.el.textContent = Math.round(n.v); n.el.className = 'brldn' + (n.head ? ' hd' : n.armor ? ' ar' : '');
+  }
+  function dnTick(dt) {
+    const w = cv.clientWidth, h = cv.clientHeight, v = new T.Vector3(); cam.updateMatrixWorld();
+    for (let i = DN.length - 1; i >= 0; i--) {
+      const n = DN[i]; n.t += dt; if (n.t > .9) { n.el.remove(); DN.splice(i, 1); continue; }
+      v.set(n.x + n.ox, n.y + n.t * .9, n.z).project(cam);
+      if (v.z > 1) { n.el.style.opacity = 0; continue; }
+      n.el.style.transform = `translate(${(v.x + 1) / 2 * w}px,${(1 - v.y) / 2 * h}px) translate(-50%,-50%) scale(${n.t < .1 ? 1.5 - n.t * 5 : 1})`; n.el.style.opacity = n.t > .6 ? (.9 - n.t) / .3 : 1;
+    }
+  }
+  function dnClear() { DN.forEach(n => n.el.remove()); DN = []; }
   function msg(t, sec = 2.5) { const m = $('#brlMsg'); m.textContent = t; m.classList.add('on'); clearTimeout(G.msgT); G.msgT = setTimeout(() => m.classList.remove('on'), sec * 1000); }
   function feed(t, mine) { G.feed.unshift({ t, mine, at: performance.now() }); G.feed = G.feed.slice(0, 5); $('#brlFeed').innerHTML = G.feed.map(f => `<div class="${f.mine ? 'm' : ''}">${esc(f.t)}</div>`).join(''); }
   function hitMark() { const c = $('#brlX'); c.classList.remove('hit'); void c.offsetWidth; c.classList.add('hit'); snd('hit', .5); }
@@ -592,7 +666,7 @@ window.BRL = (() => {
   let LB = null;
   function lobby(tab = G.tab || 'szafa') {
     G.st = 'lobby'; G.tab = tab; $('#brlEnd').hidden = true; $('#brlHud').hidden = true; $('#brlLobby').hidden = false;
-    if (me) { for (const e of ENT) scene.remove(e.ch.g); ENT = []; me = null; }
+    if (me) { for (const e of ENT) scene.remove(e.ch.g); ENT = []; me = null; } dnClear();
     const own = ME.own, eqS = SK(ME.eq);
     const card = (s, act) => `<button type="button" class="brlsk ${s.id === ME.eq ? 'eq' : ''}" data-s="${s.id}" data-a="${act}" style="--rc:${RAR[s.r][2]}"><span class="sw">${s.c.slice(0, 3).map(c => `<i style="background:${c}"></i>`).join('')}</span><b>${esc(s.name)}</b><small>${RAR[s.r][0]}</small>${act === 'buy' ? `<em>${own[s.id] ? 'Masz' : s.price + ' 🪙'}</em>` : s.id === ME.eq ? '<em>Założony</em>' : '<em>Załóż</em>'}</button>`;
     let body = '';
@@ -653,11 +727,11 @@ window.BRL = (() => {
         for (const e of ENT) if (e.bot && e.alive) { relTick(e, dt); botTick(e, dt); }
         G.zAcc = (G.zAcc || 0) + dt; if (G.zAcc >= 1) { G.zAcc = 0; for (const e of ENT) if (e.alive && !e.onBus && !inZone(e)) damage(e, ZDMG[G.zi] || 20, null, 'zone'); }
         projTick(dt);
-        for (let i = LOOT.length - 1; i >= 0; i--) { const L = LOOT[i]; L.m.rotation.y += dt * 1.5; L.m.position.y = L.y + .45 + Math.sin(G.t * 2 + i) * .08; }
+        for (let i = LOOT.length - 1; i >= 0; i--) { const L = LOOT[i]; L.m.rotation.y += dt * 1.5; const b = Math.sin(G.t * 2 + i) * .08; L.m.position.y = L.y + .45 + b; L.m.userData.ring.position.y = -.42 - b; }
         if (G.t % .25 < dt) { hud(); miniDraw(); }
       }
       for (const e of ENT) if (e.alive && !e.onBus) animChar(e, dt);
-      fxTick(dt); camTick(dt);
+      fxTick(dt); camTick(dt); dnTick(dt);
     }
   }
 
@@ -674,7 +748,7 @@ window.BRL = (() => {
   function build() {
     if (built) return; built = true;
     cv = $('#brlC'); R = new T.WebGLRenderer({ canvas: cv, antialias: true }); R.setPixelRatio(Math.min(1.5, devicePixelRatio || 1));
-    cam = new T.PerspectiveCamera(70, 16 / 9, .1, 900); clock = new T.Clock();
+    cam = new T.PerspectiveCamera(70, 16 / 9, .1, 1200); clock = new T.Clock();
     lootGeo = { box: new T.BoxGeometry(.5, .35, .4), gun: new T.BoxGeometry(.18, .18, .9), can: new T.CylinderGeometry(.14, .14, .4, 10) };
     projGeo = new T.BoxGeometry(.18, .18, .5); canGeo = new T.CylinderGeometry(.12, .12, .3, 8); trGeo = new T.BoxGeometry(.03, .03, 1);
     buildWorld(); G.miniBg = miniBg(); mini = $('#brlMini');
@@ -707,5 +781,5 @@ window.BRL = (() => {
     ['Strefa: następna faza', () => { G.zt = 999; }],
     ['Teleport do magazynu', () => { if (me) { me.onBus = false; me.air = true; me.ch.g.visible = true; me.x = 0; me.z = 25; me.y = POI[0].y + 2; } }],
   ] };
-  return { open, G, dbg, _: () => ({ ENT, LOOT, me, scene, cam, T, tick }) };
+  return { open, G, dbg, _: () => ({ ENT, LOOT, me, scene, cam, T, tick, damage, spawnLoot, setGun }) };
 })();
