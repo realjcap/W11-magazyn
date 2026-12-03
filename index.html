@@ -1465,6 +1465,7 @@ function fDist(a, b, max) { // odległość edycyjna z przestawieniem liter (OSA
 const fAlias = t => t.replace(/(^|[^a-z0-9])t[- ]?(?:shirt|s|sh)(?![a-z0-9])/g, '$1tshirt').replace(/(^|[^a-z0-9])(?:ts|tee)(?![a-z0-9])/g, '$1tshirt')
   .replace(/(^|[^a-z0-9])koszul(?:ka|ki|ke|ek|kach|kami|kom|ce)?(?![a-z0-9])/g, '$1tshirt')
   .replace(/(^|[^a-z0-9])long[- ]?sleeve(?![a-z0-9])/g, '$1longsleeve').replace(/(^|[^a-z0-9])(?:ls|long)(?![a-z0-9])/g, '$1longsleeve')
+  .replace(/(^|[^a-z0-9])bluz[a-z]*(?![a-z0-9])/g, '$1bluza') // bluza = hoodie, crewneck, sweatshirt, zip
   .replace(/(^|[^a-z0-9])tank[- ]?top(?![a-z0-9])/g, '$1tanktop').replace(/(^|[^a-z0-9])tank(?![a-z0-9])/g, '$1tanktop')
   .replace(/(^|[^a-z0-9])([a-z]+)(?![a-z0-9])/g, (m, b, w) => { for (const [re, en] of F_COLORS) if (re.test(w)) return b + en; return m; });
 // polskie kolory i odcienie → angielskie słowa z nazw modeli (wszystkie odmiany: czarna, czarnej, czarnych…)
@@ -1479,7 +1480,8 @@ const fSkuAlias = t => t.replace(/(^|[^a-z0-9])([a-z]+)(?![a-z0-9])/g, (m, b, w)
 const fWordsCache = new Map();
 const fWords = name => { let w = fWordsCache.get(name); if (!w) { w = fAlias(fNorm(name)).split(/[^a-z0-9]+/).filter(Boolean); fWordsCache.set(name, w); } return w; };
 // czy słowo z zapytania pasuje do słowa z nazwy (początek słowa albo literówka, także w trakcie pisania)
-const fWordOk = (t, w) => w.startsWith(t) || fDist(t, w, fTol(t.length)) <= fTol(t.length) || (t.length >= 4 && w.length > t.length && fDist(t, w.slice(0, t.length), 1) <= 1);
+const F_BLUZA = /^(?:hoodie|crew|crewneck|sweatshirt|zip|bluz)/;
+const fWordOk = (t, w) => (t === 'bluza' && F_BLUZA.test(w)) || w.startsWith(t) || fDist(t, w, fTol(t.length)) <= fTol(t.length) || (t.length >= 4 && w.length > t.length && fDist(t, w.slice(0, t.length), 1) <= 1);
 function pmatch(p, q) {
   const qn = fSkuAlias(fNorm(q)); if (!qn) return true;
   const h = fNorm(hay(p) + ' ' + Object.values(p.codes || {}).join(' '));
@@ -1562,7 +1564,7 @@ async function uploadAll(prods, logs, zones) {
     const sw = posMap(p.sew); if (Object.keys(sw).length) pr[id].sew = sw;
     const ph1 = safePhoto(p.photo); if (ph1) ph[id] = ph1;
   });
-  logs.slice().reverse().forEach(l => { lg[R.child('log').push().key] = cleanLogEntry(l || {}); });
+  logs.slice().reverse().forEach(l => { const k = l && typeof l._k === 'string' && okId(l._k) && !lg[l._k] ? l._k : R.child('log').push().key; lg[k] = cleanLogEntry(l || {}); });
   const up = { products: pr, photos: ph, log: lg };
   if (Array.isArray(zones)) up['map/zones'] = Object.fromEntries(zones.filter(z => z && okId(String(z.id))).map(z => { const g = zoneGeo({ x: Number(z.x) || 0, y: Number(z.y) || 0, rot: z.rot === true || z.rot === 1, c: cells(z.c, Number(z.w) || 0, 5, 66), r: cells(z.r, Number(z.h) || 0, 4, 66) }); const mo = tokStr(tokSet(z.mo instanceof Set ? [...z.mo].join(',') : z.mo)), mx = tokStr(tokSet(z.mx instanceof Set ? [...z.mx].join(',') : z.mx)); return [String(z.id), { id: String(z.id), name: txt(z.name, 40), ...g, rot: g.rot, ...(mo ? { mo } : {}), ...(mx ? { mx } : {}) }]; }));
   await R.update(up);
@@ -2155,9 +2157,9 @@ function collectBase() {
   });
   return Object.keys(d).length ? { id: cur.id, name: cur.name, sku: cur.sku, d } : null;
 }
-function addLine(L) {
-  const x = lines.find(l => l.id === L.id);
-  if (x) { for (const k in L.d) x.d[k] = mode === 'set' ? L.d[k] : (x.d[k] || 0) + L.d[k]; if (L.o) { x.o = x.o || {}; for (const k in L.o) x.o[k] = mode === 'set' ? L.o[k] : (x.o[k] || 0) + L.o[k]; } if (L.s) { x.s = x.s || {}; for (const k in L.s) x.s[k] = (x.s[k] || 0) + L.s[k]; } } else lines.push(L);
+function addLine(L, arr = lines) {
+  const x = arr.find(l => l.id === L.id);
+  if (x) { for (const k in L.d) x.d[k] = mode === 'set' ? L.d[k] : (x.d[k] || 0) + L.d[k]; if (L.o) { x.o = x.o || {}; for (const k in L.o) x.o[k] = mode === 'set' ? L.o[k] : (x.o[k] || 0) + L.o[k]; } if (L.s) { x.s = x.s || {}; for (const k in L.s) x.s[k] = (x.s[k] || 0) + L.s[k]; } } else arr.push(L);
 }
 $('#opQ').oninput = fillList;
 $('#opQ').onkeydown = e => {
@@ -2255,13 +2257,15 @@ async function applyBatch(m, items, note, opt = {}) {
 $('#opOk').onclick = async e => {
   e.preventDefault();
   if (busy) return;
+  // pozycja z otwartego formularza trafia na listę dopiero po udanym zapisie – po błędzie liczby zostają w polach
+  // (wcześniej zostawała na liście i ponowne wpisanie tej samej ilości ją podwajało)
   const L = collectCurrent();
-  if (L) { addLine(L); showPick(); }
-  if (!lines.length) return say(mode === 'set' ? 'Nie zmieniono żadnego stanu.' : 'Wpisz ilość przynajmniej w jednym rozmiarze.');
+  const todo = JSON.parse(JSON.stringify(lines)); if (L) addLine(JSON.parse(JSON.stringify(L)), todo);
+  if (!todo.length) return say(mode === 'set' ? 'Nie zmieniono żadnego stanu.' : 'Wpisz ilość przynajmniej w jednym rozmiarze.');
   if (mode === 'set' && !SET_USERS.includes(user)) return say('Brak uprawnień do ustawiania stanu początkowego.');
   if (mode === 'evin') {
     const miss = [];
-    lines.forEach(l => {
+    todo.forEach(l => {
       const p = S.products.find(x => x.id === l.id); if (!p) return;
       const r = Object.entries(p.ev || {}).map(([k, n]) => [k, n - (l.d[k] || 0)]).filter(x => x[1] > 0);
       if (r.length) miss.push(l.name + ': ' + r.map(x => x[0] + ' × ' + x[1]).join(', '));
@@ -2275,7 +2279,7 @@ $('#opOk').onclick = async e => {
   }
   if (mode === 'sewin') {
     const miss = [];
-    lines.forEach(l => {
+    todo.forEach(l => {
       const p = S.products.find(x => x.id === l.id); if (!p) return;
       const r = Object.entries(p.sew || {}).map(([k, n]) => [k, n - (l.d[k] || 0)]).filter(x => x[1] > 0);
       if (r.length) miss.push(l.name + ': ' + r.map(x => x[0] + ' × ' + x[1]).join(', '));
@@ -2285,11 +2289,11 @@ $('#opOk').onclick = async e => {
   if (!online()) return;
   busy = true; $('#opOk').disabled = true; $('#opMore').disabled = true;
   let ok = false;
-  const shipped = mode === 'out' ? lines.map(l => ({ id: l.id, d: { ...l.d } })) : null;
-  try { ok = await applyBatch(mode, lines, $('#opNote').value.trim(), opt); }
+  const shipped = mode === 'out' ? todo.map(l => ({ id: l.id, d: { ...l.d } })) : null;
+  try { ok = await applyBatch(mode, todo, $('#opNote').value.trim(), opt); }
   catch (x) { await say('Nie udało się zapisać w bazie.'); }
   busy = false; $('#opOk').disabled = false; $('#opMore').disabled = false;
-  if (ok) { SFX.play(mode === 'in' ? (opKind === 'cnt' ? 'cnt' : 'in') : mode === 'out' ? 'out' : mode === 'evout' ? 'ev' : mode === 'evin' ? 'evin' : mode === 'sewin' ? 'sew' : 'in'); $('#op').close(); if (shipped) brAutoGreen(shipped); }
+  if (ok) { lines = []; SFX.play(mode === 'in' ? (opKind === 'cnt' ? 'cnt' : 'in') : mode === 'out' ? 'out' : mode === 'evout' ? 'ev' : mode === 'evin' ? 'evin' : mode === 'sewin' ? 'sew' : 'in'); $('#op').close(); if (shipped) brAutoGreen(shipped); }
 };
 
 // --- dodawanie / edycja modelu
@@ -2730,6 +2734,16 @@ async function undoOp(l) {
   const ids = its.map(it => { const p = (it.pid && S.products.find(x => x.id === it.pid)) || S.products.find(x => x.sku === it.sku) || S.products.find(x => x.oldSku && x.oldSku === it.sku); return p ? p.id : null; });
   const miss = its.filter((it, i) => !ids[i]);
   if (miss.length) return say('Nie można cofnąć: nie ma już modelu ' + miss.map(it => it.name + ' (SKU ' + it.sku + ')').join(', ') + '.');
+  if (S.log.some(x => x.m === 'undo' && x.ref === l.k)) return say('Ta operacja jest już cofnięta.');
+  // znacznik „cofnięte” zakładany transakcją: gdy dwie osoby cofają naraz, stany zmienia tylko pierwsza
+  const mark = l.k ? db.ref(ROOT + '-undo/' + l.k) : null; let marked = false;
+  if (mark) {
+    try {
+      const mr = await mark.transaction(v => v ? undefined : { t: firebase.database.ServerValue.TIMESTAMP, by: user || '' });
+      if (!mr.committed) return say('Ta operacja jest już cofnięta.');
+      marked = true;
+    } catch (x) { /* brak reguły dla gałęzi -undo – cofamy jak dawniej, bez znacznika */ }
+  }
   let err = null;
   const res = await R.child('products').transaction(all => {
     err = null;
@@ -2760,7 +2774,7 @@ async function undoOp(l) {
     }
     return all;
   });
-  if (!res.committed) { if (err) say('Nie można cofnąć. ' + err); return; }
+  if (!res.committed) { if (marked) mark.remove().catch(() => {}); if (err) say('Nie można cofnąć. ' + err); return; }
   const e = { t: firebase.database.ServerValue.TIMESTAMP, m: 'undo', ref: l.k, name: l.name, sku: l.sku, note: opName(l) + ' z ' + new Date(l.t).toLocaleString('pl-PL') };
   if (l.items && l.items.length) e.items = l.items; else e.d = l.d;
   if (user) e.by = user;
@@ -2787,7 +2801,7 @@ $('#logL').onclick = async e => {
   const l = S.log.find(x => x.k === b.dataset.k); if (!l) return;
   if (!await ask('Usunąć z historii wpis „' + logT(l) + (l.name ? ' · ' + l.name : '') + '” z ' + new Date(l.t).toLocaleString('pl-PL') + '? Stany magazynu się nie zmienią, zmienią się tylko historia i statystyki.')) return;
   if (!online()) return;
-  try { await R.child('log/' + l.k).remove(); }
+  try { await R.child('log/' + l.k).remove(); if (l.m === 'undo' && l.ref) db.ref(ROOT + '-undo/' + l.ref).remove().catch(() => {}); /* usunięte cofnięcie: operację znowu można cofnąć */ }
   catch (x) { say('Nie udało się usunąć wpisu. Sprawdź reguły bazy (usuwanie wpisów w „log” dla konta delma).'); }
 };
 const stamp = () => new Date().toISOString().slice(0, 10);
@@ -2804,7 +2818,7 @@ async function fullLog(keys) {
   } catch (x) { await say('Nie udało się pobrać całej historii z bazy. Spróbuj ponownie.'); return null; }
 }
 async function exportJson() {
-  const log = await fullLog(); if (!log) return false;
+  const log = await fullLog(true); if (!log) return false; // _k = klucz wpisu: po wczytaniu kopii cofnięcia i edycje wskazują dalej właściwe wpisy
   saveBlob(new Blob([JSON.stringify({ products: S.products, log, zones: S.zones.map(z => ({ ...z, mo: tokStr(z.mo), mx: tokStr(z.mx) })) })], { type: 'application/json' }), 'magazyn-' + stamp() + '.json');
   return true;
 }
