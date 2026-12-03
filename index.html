@@ -3903,12 +3903,16 @@ const slTime = ts => new Date(parseFloat(ts) * 1000);
 
 // rozpoznawanie modeli w wiadomościach Slacka: SKU (też stare i z rozmiarem, np. B1-M) oraz pełna nazwa
 const slNorm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l').replace(/\s+/g, ' ');
-let slIdx = null, slIdxKey = '';
+let slIdx = null, slIdxKey = '', slIdxArr = null;
 function slIndex() {
   const key = S.products.map(p => p.id + p.sku + (p.oldSku || '') + p.name).join('|');
-  if (slIdx && key === slIdxKey) return slIdx;
+  if (slIdx && key === slIdxKey) {
+    // te same SKU, ale nowe obiekty produktów (np. zmiana stanu) – podmień odwołania, żeby braki pokazywały aktualny stan
+    if (slIdxArr !== S.products) { const by = new Map(S.products.map(p => [p.id, p])); slIdx.forEach(x => { x.p = by.get(x.p.id) || x.p; }); slIdxArr = S.products; }
+    return slIdx;
+  }
   const rx = v => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  slIdx = []; slIdxKey = key;
+  slIdx = []; slIdxKey = key; slIdxArr = S.products;
   S.products.forEach(p => {
     [[p.sku, false], [p.oldSku, true]].forEach(([k, old]) => { if (k && k.length >= 3) slIdx.push({ p, old, re: new RegExp('(?:^|[^a-z0-9])' + rx(slNorm(k)) + '(?:([-_ /]?)([a-z0-9]{1,5}))?(?![a-z0-9])', 'g') }); }); // rozmiar po SKU: z separatorem („-L”) albo doklejony („CORE33L”)
   });
