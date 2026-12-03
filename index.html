@@ -154,6 +154,7 @@ button:hover,.btn:hover{border-color:var(--ac)}
 dialog{border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);width:min(440px,92vw);padding:18px}
 dialog::backdrop{background:rgba(0,0,0,0);transition:background .22s,overlay .22s allow-discrete,display .22s allow-discrete}
 dialog[open]::backdrop{background:rgba(0,0,0,.5)}
+dialog::backdrop{inset:-50vh 0} /* iPhone: tło zasłania cały ekran także przy przesuniętym widoku */
 @starting-style{dialog[open]::backdrop{background:rgba(0,0,0,0)}}
 dialog h2{font-size:17px;margin:0 0 12px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
@@ -1326,6 +1327,22 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sum = p => Object.values(p.sizes).reduce((a, b) => a + b, 0);
 const cardEls = new Map();
+// iPhone (Safari): po zamknięciu klawiatury albo przy chowającym się pasku widoczny obszar bywa przesunięty względem strony
+// i okna (dialog) wychodziły górą poza ekran. Okna zwykłe (bez gier) ustawiamy więc w widocznym obszarze, z własnym przewijaniem.
+{
+  const vv = window.visualViewport, SKIP = new Set(['hub', 'fn', 'sl', 'vc', 'brl', 'dz', 'fl', 'w3', 'gm']);
+  const fit = d => {
+    if (!vv || !d.open || SKIP.has(d.id)) return; try { if (!d.matches(':modal')) return; } catch (x) {}
+    const H = vv.height, top = vv.offsetTop;
+    d.style.maxHeight = Math.max(160, H - 24) + 'px'; d.style.overflow = 'auto'; d.style.marginTop = d.style.marginBottom = '0'; d.style.bottom = 'auto';
+    d.style.top = Math.round(top + Math.max(12, (H - d.offsetHeight) / 2)) + 'px';
+  };
+  const fitAll = () => document.querySelectorAll('dialog[open]').forEach(fit);
+  const ro = window.ResizeObserver ? new ResizeObserver(es => es.forEach(e => fit(e.target))) : null;
+  const sm = HTMLDialogElement.prototype.showModal;
+  HTMLDialogElement.prototype.showModal = function () { sm.call(this); if (ro && !SKIP.has(this.id)) ro.observe(this); fit(this); };
+  if (vv) { vv.addEventListener('resize', fitAll); vv.addEventListener('scroll', fitAll); }
+}
 const reduceMotion = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function tween(el, from, to) {
   cancelAnimationFrame(el.__raf);
