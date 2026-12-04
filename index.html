@@ -779,6 +779,19 @@ dialog[open]{opacity:1;transform:none}
 @keyframes toastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes toastOut{to{opacity:0;transform:translateY(6px)}}
 .tabs{display:flex;gap:6px;margin-bottom:14px}
+/* subtelne animacje: zmiana zakładki, wejście list (braki, lista), filtry, liczniki, kafelki braków */
+#vWh:not([hidden]),#vSt:not([hidden]),#vMap:not([hidden]),#vBr:not([hidden]),#vLi:not([hidden]){animation:fade .28s ease-out}
+.vin .brsum,.vin .brord,.vin .ligr,.vin .lityp,.vin .lirow{animation:rise .38s cubic-bezier(.2,.8,.2,1) both}
+.vin .brord:nth-child(2),.vin .ligr:nth-child(2){animation-delay:.03s}.vin .brord:nth-child(3),.vin .ligr:nth-child(3){animation-delay:.06s}.vin .brord:nth-child(4),.vin .ligr:nth-child(4){animation-delay:.09s}.vin .brord:nth-child(5),.vin .ligr:nth-child(5){animation-delay:.12s}.vin .brord:nth-child(n+6),.vin .ligr:nth-child(n+6){animation-delay:.15s}
+.brz,.lir,.slck .chip{transition:transform .14s ease,box-shadow .15s,background-color .15s,border-color .15s}
+.brz:hover,.slck .chip:hover{transform:translateY(-1px);box-shadow:0 3px 8px rgba(0,0,0,.14)}
+.brrow,.brord,.pi,.lisug button{transition:background-color .15s,border-color .15s,opacity .2s}
+#fBar:not([hidden]),#brFlt:not([hidden]){animation:rise .25s cubic-bezier(.2,.8,.2,1) both}
+#opSel:not([hidden]),#opPick:not([hidden]){animation:fade .2s ease-out}
+.lisug{animation:rise .18s cubic-bezier(.2,.8,.2,1) both}
+.nbump{animation:bump .55s ease-out}
+.tabs button{transition:transform .12s ease,background-color .2s,color .2s,border-color .2s,box-shadow .15s}
+
 .tabs button{flex:1;padding:10px}
 .tabs button.on{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:600}
 .st-ctl{align-items:center;flex-wrap:wrap}
@@ -1344,6 +1357,8 @@ const cardEls = new Map();
   HTMLDialogElement.prototype.showModal = function () { sm.call(this); if (ro && !SKIP.has(this.id)) ro.observe(this); fit(this); };
   if (vv) { vv.addEventListener('resize', fitAll); vv.addEventListener('scroll', fitAll); }
 }
+// licznik zmienił wartość → krótkie „podbicie”
+function nBump(el, v) { if (v !== undefined) { if (el.textContent === String(v)) return; const first = el.textContent === ''; el.textContent = v; if (first) return; } el.classList.remove('nbump'); void el.offsetWidth; el.classList.add('nbump'); }
 const reduceMotion = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function tween(el, from, to) {
   cancelAnimationFrame(el.__raf);
@@ -3093,6 +3108,7 @@ function showView(v) {
   if (v === 'br') renderBraki();
   if (v !== 'map') { mapMode = 'view'; mapDrag = null; mapZ = null; }
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  { const el = { br: '#vBr', li: '#vLi' }[v] && $({ br: '#vBr', li: '#vLi' }[v]); if (el) { el.classList.add('vin'); clearTimeout(el._vin); el._vin = setTimeout(() => el.classList.remove('vin'), 900); } } // wejście list po zmianie zakładki
   if (v === 'map') {
     const m = location.hash.match(/^#mapa\/([A-Za-z0-9_-]{1,40})$/);
     if (m) { mapPend = m[1]; mapSel = null; $('#mapQ').value = ''; }
@@ -4265,7 +4281,7 @@ function brChip(pid, z) {
 function renderBraki() {
   const n = brOrders().length, os = brOrders(brShowGreen);
   const nb = brOrders().filter(o => o.star !== 'red').length; // licznik przy zakładce: bez zielonych i czerwonych gwiazdek
-  $('#brBadge').hidden = !nb; $('#brBadge').textContent = nb;
+  $('#brBadge').hidden = !nb; nBump($('#brBadge'), nb);
   if (view !== 'br') return;
   $('#brGreen').checked = brShowGreen;
   const ng = brOrders(true).filter(o => o.star === 'green').length; $('#brGrN').textContent = '(' + ng + ')';
@@ -4444,7 +4460,7 @@ let DL = null;
 function dlShow() {
   const on = slUser() && unlocked; $('#dLeft').hidden = !on; if (!on) return;
   const n = DL && Number(DL.n) >= 0 ? Number(DL.n) : 0;
-  if (document.activeElement !== $('#dlN')) $('#dlN').value = n;
+  if (document.activeElement !== $('#dlN')) { if ($('#dlN').value !== '' && $('#dlN').value !== String(n)) nBump($('#dlN')); $('#dlN').value = n; }
   $('#dLeft').classList.toggle('z', n === 0);
 }
 function dlSet(n) {
@@ -4466,7 +4482,7 @@ const liItems = () => Object.entries(LI || {}).filter(([k, v]) => okId(k) && v &
 $('#liQs').innerHTML = LI_Q.slice(1).map((l, i) => `<button type="button" data-q="${i + 1}" class="liq${i + 1}">${l}</button>`).join('');
 function renderLista() {
   const its = liItems(), n = its.length;
-  $('#liBadge').hidden = !n; $('#liBadge').textContent = n;
+  $('#liBadge').hidden = !n; nBump($('#liBadge'), n);
   if (view !== 'li') return;
   // jedna karta na model, w niej wszystkie rozmiary z listy (kolejność modeli: kiedy pierwszy raz trafiły na listę)
   const gs = new Map(); its.forEach(it => { if (!gs.has(it.pid)) gs.set(it.pid, []); gs.get(it.pid).push(it); });
