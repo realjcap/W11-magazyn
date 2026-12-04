@@ -4015,11 +4015,12 @@ const brHave = (p, z) => z ? (p.oldSku ? (p.old && p.old[z]) || 0 : p.sizes[z] |
 function brStockHtml(hs, part) {
   if (!hs.length) return '';
   const pops = hs.map(({ p, sizes }) => {
+    if (p.ext) return '';
     const ks = chipKeys(p);
     return `<div class="spp"><div class="spn">${esc(p.name)}</div><div class="sps">SKU ${esc(p.sku)}${p.oldSku ? ' · stare ' + esc(p.oldSku) : ''} · razem ${sum(p)} szt.${evSum(p) ? ' · event ' + evSum(p) : ''}${sewSum(p) ? ' · szwalnia ' + sewSum(p) : ''}</div><div class="spz">${ks.map(k => { const n = p.sizes[k] || 0, nw = n - ((p.old && p.old[k]) || 0); return `<span class="${sizes.has(k) ? 'hit ' : ''}${n === 0 ? 'z' : n <= 5 ? 'l' : ''}">${esc(k)} <b>${nw}</b>${p.old && p.old[k] ? '<em class="o">' + p.old[k] + ' st.</em>' : ''}${p.ev && p.ev[k] ? '<em class="e">ev ' + p.ev[k] + '</em>' : ''}${p.sew && p.sew[k] ? '<em class="sw">' + p.sew[k] + ' bez nakl.</em>' : ''}</span>`; }).join('') || '<span>brak rozmiarów</span>'}</div></div>`;
   });
   const dn = h => part && h.sizes.size && [...h.sizes].every(z => part[h.p.id + '|' + brZk(z)]);
-  return `<div class="slstk">${hs.map((h, i) => `<span class="slck"><span class="chip${dn(h) ? ' done' : ''}" tabindex="0" role="button" data-pid="${esc(h.p.id)}" title="${dn(h) ? 'Zebrane – poszło na wysyłkę. ' : ''}Kliknij, aby pokazać model w magazynie">${dn(h) ? '✓' : '📦'} ${esc(h.p.oldSku || h.p.sku)} · ${h.sizes.size === 1 ? (() => { const z = [...h.sizes][0]; return esc(z) + ': ' + brHave(h.p, z) + ' szt.'; })() : brHave(h.p, '') + ' szt.'}</span><div class="slpop">${pops[i]}</div></span>`).join('')}</div>`;
+  return `<div class="slstk">${hs.map((h, i) => h.p.ext ? `<span class="slck"><span class="chip" title="Produktu nie ma w magazynie W11">🛒 ${esc(h.p.sku !== '–' ? h.p.sku : h.p.name)} · spoza W11</span></span>` : `<span class="slck"><span class="chip${dn(h) ? ' done' : ''}" tabindex="0" role="button" data-pid="${esc(h.p.id)}" title="${dn(h) ? 'Zebrane – poszło na wysyłkę. ' : ''}Kliknij, aby pokazać model w magazynie">${dn(h) ? '✓' : '📦'} ${esc(h.p.oldSku || h.p.sku)} · ${h.sizes.size === 1 ? (() => { const z = [...h.sizes][0]; return esc(z) + ': ' + brHave(h.p, z) + ' szt.'; })() : brHave(h.p, '') + ' szt.'}</span><div class="slpop">${pops[i]}</div></span>`).join('')}</div>`;
 }
 function slMsgHtml(m, inThread) {
   const d = slTime(m.ts);
@@ -4227,10 +4228,24 @@ let brShowGreen = false; try { brShowGreen = localStorage.getItem('w11-br-green'
 // produkty do dopasowania: z uwag sprzedawcy, a gdy w uwagach nic nie rozpoznano – z listy produktów zamówienia
 // unsure = brak uwag, a w zamówieniu jest kilka modeli → nie wiadomo, którego brakuje
 // produkty z zamówienia dopasowujemy osobno dla każdej pozycji („ | ” rozdziela pozycje)
+// produkty spoza W11 z uwag (np. „1 x KUBEK OGIEŃ CZARNY DZIK® SKU: DZIK42”) – pokazujemy je w brakach bez stanu magazynu
+const brExtC = new Map();
+function brExt(c) {
+  const out = [], add = (name, sku) => {
+    name = String(name || '').trim(); sku = String(sku || '').trim().toUpperCase(); const id = 'x:' + (sku || name.toUpperCase()).slice(0, 60); if (!name && !sku) return;
+    if (out.some(h => h.p.id === id)) return;
+    if (!brExtC.has(id)) brExtC.set(id, { id, ext: true, name: name || sku, sku: sku || '–', sizes: {} });
+    out.push({ p: brExtC.get(id), sizes: new Set() });
+  };
+  const rx = /(?:^|[\s,;])\d+\s*x\s*(.+?)(?:\s*\bSKU\b\s*:?\s*([A-Za-z0-9._-]+))?(?=\s*(?:[,;]|\s\d+\s*x\s|$))/gi; let m;
+  while ((m = rx.exec(c))) add(m[1], m[2]);
+  if (!out.length) { const s = /\bSKU\b\s*:?\s*([A-Za-z0-9._-]+)/i.exec(c); if (s) add(c.slice(0, s.index).replace(/^[\s\d]*x\s*/i, ''), s[1]); }
+  return out;
+}
 const brHits = o => {
   const h = slFind(o.c); if (h.length || !o.p) return { hs: h, src: o.c };
   // uwagi wskazują konkretny produkt (SKU albo „1 x …”), którego nie ma w W11 (np. kubek) – nie zgadujemy modelu z zamówienia
-  if (o.c && /\bsku\b|(^|\s)\d+\s*x\s/i.test(o.c)) return { hs: [], src: o.c, outside: true };
+  if (o.c && /\bsku\b|(^|\s)\d+\s*x\s/i.test(o.c)) return { hs: brExt(o.c), src: o.c, outside: true };
   const hp = []; o.p.split(' | ').forEach(t => slFind(t).forEach(x => { const y = hp.find(q => q.p.id === x.p.id); if (y) x.sizes.forEach(z => y.sizes.add(z)); else hp.push(x); }));
   return { hs: hp, src: o.p, fromOrder: true, unsure: hp.length > 1 };
 };
@@ -4273,6 +4288,7 @@ function renderBraki() {
   $('#brSum').innerHTML = rows.length ? `<div class="brsum"><h3>Potrzebne modele (${mods.size}) · rozmiary: ${rows.length}</h3>${[...mods.values()].map(xs => {
     const p = xs[0].p, nz = xs.reduce((a, x) => a + x.n, 0), nu = xs.reduce((a, x) => a + x.u, 0);
     xs.sort((a, b) => bySize(a.z, b.z));
+    if (p.ext) return `<div class="brrow brmod"><span>${esc(p.name)}<br><small>SKU ${esc(p.sku)} · spoza W11</small></span><span class="need">${nz ? nz + ' zam.' : ''}</span><span class="brzs"><button type="button" class="brgo brz${brFlt === p.id + '|' ? ' on' : ''}" data-k="${esc(p.id + '|')}" title="Pokaż zamówienia z tym produktem"><b>razem</b><span>${nz} zam.</span><i>brak w W11</i></button></span></div>`;
     return `<div class="brrow brmod" data-pid="${esc(p.id)}" title="Pokaż model w magazynie"><span>${esc(p.name)}<br><small>${p.oldSku ? `SKU ${esc(p.oldSku)} · nowe ${esc(p.sku)}` : `SKU ${esc(p.sku)}`}</small></span><span class="need">${nz ? nz + ' zam.' : ''}${nu ? (nz ? ' + ' : '') + nu + ' ?' : ''}</span><span class="brzs">${xs.map(x => {
       const have = brHave(x.p, x.z), ok = have >= x.n;
       return `<button type="button" class="brgo brz ${ok ? 'ok' : 'no'}${brFlt === p.id + '|' + x.z ? ' on' : ''}" data-k="${esc(p.id + '|' + x.z)}" title="Pokaż zamówienia z tym rozmiarem${x.u ? ' (? = zamówienia bez uwag z kilkoma modelami)' : ''}"><b>${x.z ? esc(x.z) : 'razem'}</b><span>${x.n ? x.n + ' zam.' : ''}${x.u ? (x.n ? '+' : '') + x.u + '?' : ''}</span><i>${have} szt.</i></button>`;
