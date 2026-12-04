@@ -4229,6 +4229,8 @@ let brShowGreen = false; try { brShowGreen = localStorage.getItem('w11-br-green'
 // produkty z zamówienia dopasowujemy osobno dla każdej pozycji („ | ” rozdziela pozycje)
 const brHits = o => {
   const h = slFind(o.c); if (h.length || !o.p) return { hs: h, src: o.c };
+  // uwagi wskazują konkretny produkt (SKU albo „1 x …”), którego nie ma w W11 (np. kubek) – nie zgadujemy modelu z zamówienia
+  if (o.c && /\bsku\b|(^|\s)\d+\s*x\s/i.test(o.c)) return { hs: [], src: o.c, outside: true };
   const hp = []; o.p.split(' | ').forEach(t => slFind(t).forEach(x => { const y = hp.find(q => q.p.id === x.p.id); if (y) x.sizes.forEach(z => y.sizes.add(z)); else hp.push(x); }));
   return { hs: hp, src: o.p, fromOrder: true, unsure: hp.length > 1 };
 };
@@ -4285,7 +4287,7 @@ function renderBraki() {
   $('#brFlt').hidden = !brFlt;
   if (brFlt) $('#brFlt').innerHTML = `<span>Zamówienia z modelem: <b>${esc(fx.p ? fx.p.name : '?')}${fx.z ? ' ' + esc(fx.z) : ''}</b> (${shown.length})</span><button type="button" id="brFltX" class="e">✕ Pokaż wszystkie</button>`;
   $('#brList').innerHTML = shown.map(({ o, hs, src, unsure }) => `<div class="brord${o.star === 'green' ? ' gr' : ''}${brSel.has(o.id) ? ' brsl' : ''}${brMoving.has(o.id) ? ' brmv' : ''}"><input type="checkbox" class="brsel" data-id="${esc(o.id)}"${brSel.has(o.id) ? ' checked' : ''}${brMoving.has(o.id) ? ' disabled' : ''} title="Zaznacz do przeniesienia"><button type="button" class="brstar ${brPend[o.id] !== undefined ? 'pend ' : ''}${esc(brPend[o.id] !== undefined ? brPend[o.id] : o.star)}" data-id="${esc(o.id)}" title="Gwiazdka w BaseLinkerze">${(brPend[o.id] !== undefined ? brPend[o.id] : o.star) ? '★' : '☆'}</button><a class="no" href="https://panel.baselinker.com/orders.php#order:${encodeURIComponent(o.id)}" target="_blank" rel="noopener">#${esc(o.id)}</a>${o.shop ? ' <small class="mu">(' + esc(o.shop) + ')</small>' : ''}${brMoving.has(o.id) ? ' <small class="mu">⏳ przenoszenie do BOK…</small>' : ''}
-    <div class="cm${o.c ? '' : ' none'}">${o.c ? esc(o.c) : 'brak uwag sprzedawcy'}</div>${o.p && src === o.p && hs.length ? `<div class="pr">${unsure ? '⚠ Brak uwag – nie wiadomo, którego modelu brakuje. ' : 'Brak uwag – model wzięty z zamówienia. '}W zamówieniu: ${hs.map(h => esc(h.p.name) + (h.sizes.size ? ' <b>' + esc([...h.sizes].join(', ')) + '</b>' : '')).join(' · ')}</div>` : ''}${hs.length ? brStockHtml(hs, hs.length > 1 ? brPartOf(o.id) : null) : ''}</div>`).join('')
+    <div class="cm${o.c ? '' : ' none'}">${o.c ? esc(o.c) : 'brak uwag sprzedawcy'}</div>${o.p && src === o.p && hs.length ? `<div class="pr">${unsure ? '⚠ ' + (o.c ? 'Uwagi bez modelu z W11' : 'Brak uwag') + ' – nie wiadomo, którego modelu brakuje. ' : (o.c ? 'Uwagi bez modelu z W11' : 'Brak uwag') + ' – model wzięty z zamówienia. '}W zamówieniu: ${hs.map(h => esc(h.p.name) + (h.sizes.size ? ' <b>' + esc([...h.sizes].join(', ')) + '</b>' : '')).join(' · ')}</div>` : ''}${hs.length ? brStockHtml(hs, hs.length > 1 ? brPartOf(o.id) : null) : ''}</div>`).join('')
     || (at ? '<p class="mu">Nie ma teraz zamówień w tym statusie.</p>' : '');
 }
 [['liSort', () => renderLista()], ['brSort', () => renderBraki()]].forEach(([id, f]) => { const el = document.getElementById(id);
