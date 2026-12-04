@@ -355,6 +355,7 @@ dialog[open]{opacity:1;transform:none}
 .lizs button b{font-size:16px}.lizs button small{font-size:11px;opacity:.75}.lizs button.on{background:var(--ac,#2b7de9);color:#fff;border-color:var(--ac,#2b7de9)}
 .ligr{padding:10px 12px;border:1px solid var(--bd,#ccd);border-radius:12px;margin:0 0 8px}
 .hsort{width:auto;padding:4px 8px;font-size:13px;margin-left:auto}
+#brQ{flex:1 1 220px;max-width:340px;width:auto;padding:5px 10px;font-size:14px;margin-left:auto}#brQ+.hsort{margin-left:0}
 .lityp{margin:14px 0 6px;font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mu)}
 .ligh{display:flex;align-items:baseline;gap:8px;margin:0 0 8px}.lign{cursor:pointer}.lign:hover{text-decoration:underline;color:var(--ac,#2b7de9)}.ligh b{font-size:16px}.ligh small{color:var(--mu)}.ligh .lix{margin-left:auto}
 .lirs{display:flex;flex-wrap:wrap;gap:6px}
@@ -982,7 +983,7 @@ details[open]>summary .chev{transform:rotate(90deg)}
   <div id="liList"></div>
 </section>
 <section id="vBr" hidden>
-  <div class="brhead"><b>BRAK – do weryfikacji</b><span id="brAt" class="mu"></span><select id="brSort" class="hsort" aria-label="Kolejność braków"><option value="">Kolejność domyślna</option><option value="typ">Typ ubrania</option></select><label class="brgr" title="Zamówienia, które w BaseLinkerze mają już zieloną gwiazdkę"><input type="checkbox" id="brGreen"> pokaż też z zieloną ★ <b id="brGrN"></b></label></div>
+  <div class="brhead"><b>BRAK – do weryfikacji</b><span id="brAt" class="mu"></span><input type="search" id="brQ" placeholder="Szukaj: model, SKU, nr zamówienia" aria-label="Szukaj w brakach" autocomplete="off"><select id="brSort" class="hsort" aria-label="Kolejność braków"><option value="">Kolejność domyślna</option><option value="typ">Typ ubrania</option></select><label class="brgr" title="Zamówienia, które w BaseLinkerze mają już zieloną gwiazdkę"><input type="checkbox" id="brGreen"> pokaż też z zieloną ★ <b id="brGrN"></b></label></div>
   <div id="brSum"></div>
   <div id="brBar" class="brbar" hidden><span id="brBarN"></span><button type="button" id="brAll" class="e">Zaznacz wszystkie</button><button type="button" id="brNone" class="e">Odznacz</button><span id="brMS" class="brms" title="Daj gwiazdkę wszystkim zaznaczonym"></span><button type="button" id="brMove" class="p">Przenieś do „BOK - brak towaru”</button></div>
   <div id="brFlt" class="brflt" hidden></div>
@@ -4281,8 +4282,11 @@ function renderBraki() {
     return { o, hs, src, unsure, keys };
   });
   const brTyp = $('#brSort').value === 'typ', oTyp = r => r.hs.length ? Math.min(...r.hs.map(h => ptypeI(h.p))) : PTYPES.length + 1; // zamówienie bez rozpoznanego modelu – na końcu
-  const rows = [...need.values()].sort((a, b) => (brTyp ? ptypeI(a.p) - ptypeI(b.p) : 0) || b.n - a.n || b.u - a.u || a.p.name.localeCompare(b.p.name, 'pl'));
+  // wyszukiwarka braków: model (jak na stronie głównej), SKU, numer zamówienia, uwagi
+  const bq = ($('#brQ').value || '').trim(), bqn = fNorm(bq), bqm = p => p.ext ? fNorm(p.name + ' ' + p.sku).includes(bqn) : pmatch(p, bq);
+  let rows = [...need.values()].sort((a, b) => (brTyp ? ptypeI(a.p) - ptypeI(b.p) : 0) || b.n - a.n || b.u - a.u || a.p.name.localeCompare(b.p.name, 'pl'));
   if (brTyp) per.sort((a, b) => oTyp(a) - oTyp(b));
+  if (bq) rows = rows.filter(x => bqm(x.p));
   // jeden wiersz na model, rozmiary obok siebie (kolejność modeli wg pierwszego/najpilniejszego rozmiaru)
   const mods = new Map(); rows.forEach(x => { if (!mods.has(x.p.id)) mods.set(x.p.id, []); mods.get(x.p.id).push(x); });
   $('#brSum').innerHTML = rows.length ? `<div class="brsum"><h3>Potrzebne modele (${mods.size}) · rozmiary: ${rows.length}</h3>${[...mods.values()].map(xs => {
@@ -4299,13 +4303,14 @@ function renderBraki() {
   brBarRender();
   const fx = brFlt && need.get(brFlt) || (brFlt && per.some(r => r.keys.has(brFlt)) ? { p: P[brFlt.split('|')[0]], z: brFlt.split('|')[1] } : null);
   if (brFlt && !fx) brFlt = '';
-  const shown = brFlt ? per.filter(r => r.keys.has(brFlt)) : per;
+  const shown = (brFlt ? per.filter(r => r.keys.has(brFlt)) : per).filter(r => !bq || r.hs.some(h => bqm(h.p)) || fNorm(Object.values(r.o).filter(v => typeof v !== 'object').join(' ')).includes(bqn));
   $('#brFlt').hidden = !brFlt;
   if (brFlt) $('#brFlt').innerHTML = `<span>Zamówienia z modelem: <b>${esc(fx.p ? fx.p.name : '?')}${fx.z ? ' ' + esc(fx.z) : ''}</b> (${shown.length})</span><button type="button" id="brFltX" class="e">✕ Pokaż wszystkie</button>`;
   $('#brList').innerHTML = shown.map(({ o, hs, src, unsure }) => `<div class="brord${o.star === 'green' ? ' gr' : ''}${brSel.has(o.id) ? ' brsl' : ''}${brMoving.has(o.id) ? ' brmv' : ''}"><input type="checkbox" class="brsel" data-id="${esc(o.id)}"${brSel.has(o.id) ? ' checked' : ''}${brMoving.has(o.id) ? ' disabled' : ''} title="Zaznacz do przeniesienia"><button type="button" class="brstar ${brPend[o.id] !== undefined ? 'pend ' : ''}${esc(brPend[o.id] !== undefined ? brPend[o.id] : o.star)}" data-id="${esc(o.id)}" title="Gwiazdka w BaseLinkerze">${(brPend[o.id] !== undefined ? brPend[o.id] : o.star) ? '★' : '☆'}</button><a class="no" href="https://panel.baselinker.com/orders.php#order:${encodeURIComponent(o.id)}" target="_blank" rel="noopener">#${esc(o.id)}</a>${o.shop ? ' <small class="mu">(' + esc(o.shop) + ')</small>' : ''}${brMoving.has(o.id) ? ' <small class="mu">⏳ przenoszenie do BOK…</small>' : ''}
     <div class="cm${o.c ? '' : ' none'}">${o.c ? esc(o.c) : 'brak uwag sprzedawcy'}</div>${o.p && src === o.p && hs.length ? `<div class="pr">${unsure ? '⚠ ' + (o.c ? 'Uwagi bez modelu z W11' : 'Brak uwag') + ' – nie wiadomo, którego modelu brakuje. ' : (o.c ? 'Uwagi bez modelu z W11' : 'Brak uwag') + ' – model wzięty z zamówienia. '}W zamówieniu: ${hs.map(h => esc(h.p.name) + (h.sizes.size ? ' <b>' + esc([...h.sizes].join(', ')) + '</b>' : '')).join(' · ')}</div>` : ''}${hs.length ? brStockHtml(hs, hs.length > 1 ? brPartOf(o.id) : null) : ''}</div>`).join('')
-    || (at ? '<p class="mu">Nie ma teraz zamówień w tym statusie.</p>' : '');
+    || (bq ? '<p class="mu">Nic nie pasuje do „' + esc(bq) + '”.</p>' : at ? '<p class="mu">Nie ma teraz zamówień w tym statusie.</p>' : '');
 }
+{ let t = 0; $('#brQ').addEventListener('input', () => { clearTimeout(t); t = setTimeout(renderBraki, 150); }); }
 [['liSort', () => renderLista()], ['brSort', () => renderBraki()]].forEach(([id, f]) => { const el = document.getElementById(id);
   try { const v = localStorage.getItem('w11_' + id); if (v) el.value = v; } catch (e) {}
   el.onchange = () => { try { localStorage.setItem('w11_' + id, el.value); } catch (e) {} f(); }; });
