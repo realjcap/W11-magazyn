@@ -848,7 +848,7 @@ h3.sh{font-size:15px;margin:18px 0 8px}
 .hb .tr{height:9px;border-radius:99px;background:color-mix(in srgb,var(--mu) 14%,transparent);overflow:hidden}.hb .tr i{display:block;height:100%;border-radius:99px;background:var(--rd);transform-origin:left;animation:growx .6s cubic-bezier(.2,.8,.2,1) backwards}
 .hb .tr i.cin{background:var(--in)}.hb b{font-variant-numeric:tabular-nums;font-size:13.5px;text-align:right}
 .hb .rk{display:inline-block;width:20px;color:var(--mu);font-weight:700;font-size:12px}
-.vsz{display:flex;align-items:flex-end;gap:8px;height:150px;padding-top:18px}.vsz>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.vsz{display:flex;align-items:flex-end;gap:8px;height:150px;padding-top:18px}.vszh{font-size:12px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.04em;margin:4px 0 -6px}.vszh~.vszh{margin-top:16px}.vsz>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
 .vsz i{width:100%;max-width:46px;border-radius:7px 7px 3px 3px;background:var(--rd);transform-origin:bottom;animation:grow .6s cubic-bezier(.2,.8,.2,1) backwards;position:relative}
 .vsz em{font-style:normal;font-size:11px;color:var(--mu);margin-bottom:3px;font-variant-numeric:tabular-nums}.vsz b{font-size:12px;margin-top:5px}
 .typb{display:flex;height:16px;border-radius:99px;overflow:hidden;margin:6px 0 12px}.typb i{display:block;height:100%;transition:filter .15s}.typb i:hover{filter:brightness(1.15)}
@@ -3180,8 +3180,11 @@ function stInsights() {
   let html = card(stFilter ? 'Najczęściej wysyłane rozmiary' : 'Najczęściej wysyłane modele', rng, tl.length ? tl.map(([k, x], i) => `<div class="hb${stFilter ? '' : ' clk'}" data-k="${esc(k)}" title="${esc(x.n)}: ${x.q} szt. w ${x.o.size} wysyłkach${stFilter ? '' : ' – kliknij, by zobaczyć model'}"><span><span class="rk">${i + 1}.</span>${esc(x.n)}${stFilter ? '' : `<small>${esc(k)}</small>`}</span><div class="tr"><i style="width:${(x.q / tmx * 100).toFixed(1)}%;animation-delay:${i * 40}ms"></i></div><b>${x.q} <small>${Math.round(x.q / Math.max(1, totOut) * 100)}%</small></b></div>`).join('') : none, '', 0);
   // 2. rozmiary w wysyłkach
   const zs = new Map(); out.forEach(r => Object.entries(r.d).forEach(([z, q]) => zs.set(z, (zs.get(z) || 0) + q)));
-  const zl = [...zs].sort((a, b) => bySize(a[0], b[0])), zmx = Math.max(1, ...zl.map(x => x[1]));
-  if (!stFilter) html += card('Rozmiary w wysyłkach', 'wszystkie modele, ' + rng, zl.length ? `<div class="vsz">${zl.map(([z, q], i) => `<div title="${esc(z)}: ${q} szt. (${Math.round(q / totOut * 100)}%)"><em>${q}</em><i style="height:${Math.max(3, q / zmx * 100).toFixed(1)}%;animation-delay:${i * 40}ms"></i><b>${esc(z)}</b></div>`).join('')}</div>` : none, '', 60);
+  // osobno zwykłe rozmiary i kurtkowe („XS|S”); skarpety („35-38”) i ONE SIZE pomijamy
+  const isStd = z => ORDER.includes(String(z).trim().toUpperCase()), isJk = z => /\|/.test(z) && z.split('|').every(x => isStd(x.trim()));
+  const vsz = (zl, d0) => { const mx = Math.max(1, ...zl.map(x => x[1])), tot = zl.reduce((a, x) => a + x[1], 0); return `<div class="vsz">${zl.map(([z, q], i) => `<div title="${esc(z)}: ${q} szt. (${Math.round(q / tot * 100)}%)"><em>${q}</em><i style="height:${Math.max(3, q / mx * 100).toFixed(1)}%;animation-delay:${d0 + i * 40}ms"></i><b>${esc(z.replace(/\s*\|\s*/g, '/'))}</b></div>`).join('')}</div>`; };
+  const zStd = [...zs].filter(([z]) => isStd(z)).sort((a, b) => bySize(a[0], b[0])), zJk = [...zs].filter(([z]) => isJk(z)).sort((a, b) => bySize(a[0], b[0]));
+  if (!stFilter) html += card('Rozmiary w wysyłkach', 'wszystkie modele, ' + rng, zStd.length || zJk.length ? (zStd.length ? '<div class="vszh">Ubrania</div>' + vsz(zStd, 0) : '') + (zJk.length ? '<div class="vszh">Kurtki</div>' + vsz(zJk, 200) : '') + '<p class="stnote">Bez skarpet i ONE SIZE.</p>' : none, '', 60);
   // 3. typy ubrań
   if (!stFilter) {
     const ty = new Map(); out.forEach(r => { const i = ptypeI({ name: r.name }); ty.set(i, (ty.get(i) || 0) + r.q); });
