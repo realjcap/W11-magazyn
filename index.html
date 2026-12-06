@@ -2151,7 +2151,7 @@ function fillList() {
 function brNeedOf(pid) {
   const out = {}; if (!canEdit() || !BR || !BR.orders) return out;
   brOrders().forEach(o => { if (o.star === 'green' || o.star === 'red') return; const { hs, unsure } = brHits(o); if (unsure) return; const pt = brPartOf(o.id);
-    hs.forEach(h => { if (h.p.id === pid) h.sizes.forEach(z => { if (!pt[pid + '|' + brZk(z)]) out[z] = (out[z] || 0) + 1; }); }); });
+    hs.forEach(h => { if (h.p.id === pid) h.sizes.forEach(z => { if (!pt[pid + '|' + brZk(z)]) out[z] = (out[z] || 0) + brQ1(h, z); }); }); });
   return out;
 }
 function pickItem(p) {
@@ -4007,6 +4007,16 @@ function slIndex() {
   });
   return slIdx;
 }
+// ilość sztuk pozycji: „2 x NAZWA … SKU” przed SKU albo „… x2” / „2 szt.” zaraz po rozmiarze; domyślnie 1
+function slQty(t, start, end) {
+  let back = t.slice(Math.max(0, start - 160), start); const cut = Math.max(back.lastIndexOf(','), back.lastIndexOf(';'), back.lastIndexOf('\n'), back.lastIndexOf(']'));
+  if (cut >= 0) back = back.slice(cut + 1);
+  let q = 0; const re = /(?:^|[\s(\[])(\d{1,3})\s*[x×](?=\s|$)/g; let m; while ((m = re.exec(back))) q = +m[1];
+  if (!q) { const f = /^[\s\]]*(?:[x×]\s*(\d{1,3})(?![a-z0-9])|(\d{1,3})\s*(?:szt|pcs)(?![a-z]))/.exec(t.slice(end, end + 16)); if (f) q = +(f[1] || f[2]); }
+  return q >= 1 && q <= 99 ? q : 1;
+}
+const slAddQ = (h, z, q) => { const k = z || ''; h.q.set(k, Math.max(h.q.get(k) || 0, q)); }; // to samo SKU wpisane 2× w tekście – nie sumujemy
+const brQ1 = (h, z) => h.q && (h.q.get(z) || h.q.get('')) || 1;
 function slFind(text) {
   const t = fSkuAlias(slNorm(text)), hits = new Map();
   if (!t || !S.products.length) return [];
@@ -4017,9 +4027,10 @@ function slFind(text) {
       const after = t.slice(x.re.lastIndex, x.re.lastIndex + 30); let z = null, best = 0;
       for (const [k, r] of x.zr) { const mm = r.exec(after); if (mm && mm[0].length > best) { best = mm[0].length; z = k; } } // najdłuższe dopasowanie: „XL” przed „X”
       if (/^[a-z0-9]/.test(after) && !z) continue; // doklejone znaki to nie rozmiar tego modelu (np. „CORE3” w „CORE33L”) – to nie to SKU
-      const h = hits.get(x.p.id) || { p: x.p, sizes: new Set(), old: false };
+      const h = hits.get(x.p.id) || { p: x.p, sizes: new Set(), old: false, q: new Map() };
       if (x.old) h.old = true;
       if (z) h.sizes.add(z);
+      slAddQ(h, z, slQty(t, m.index, x.re.lastIndex + best));
       hits.set(x.p.id, h);
     }
   }
@@ -4028,7 +4039,7 @@ function slFind(text) {
   // kod EAN z tekstu (np. „[EAN 5904988317752]”) → model i rozmiar 1:1
   (t.match(/\b\d{8,14}\b/g) || []).forEach(code => S.products.forEach(p => Object.entries(p.codes || {}).forEach(([c, zv]) => { // codes: kod → rozmiar (stare SKU: „o:rozmiar”)
     if (c !== code) return; const z = String(zv).replace(/^o:/, '');
-    const h = hits.get(p.id) || { p, sizes: new Set(), old: false }; if (p.sizes[z] !== undefined) h.sizes.add(z); hits.set(p.id, h);
+    const h = hits.get(p.id) || { p, sizes: new Set(), old: false, q: new Map() }; if (p.sizes[z] !== undefined) h.sizes.add(z); const i = t.indexOf(code); slAddQ(h, p.sizes[z] !== undefined ? z : '', slQty(t, i, i + code.length)); hits.set(p.id, h);
   })));
   const toks = [...new Set(fAlias(t).split(/[^a-z0-9]+/).filter(Boolean))], tset = new Set(toks);
   let best = 0; const cand = [];
@@ -4043,7 +4054,8 @@ function slFind(text) {
     const sc = m + m / nw.length / 10; if (sc > best) best = sc; cand.push([p, sc]);
   });
   const top = cand.filter(x => x[1] >= best - 1e-9);
-  if (top.length <= 2) top.forEach(([p]) => hits.set(p.id, { p, sizes: new Set(), old: false }));
+  const nq = top.length === 1 ? +((/(?:^|[\s(\[])(\d{1,2})\s*[x×]\s/.exec(t) || [])[1] || 1) : 1; // „2 x NAZWA” przy jednym modelu z nazwy
+  if (top.length <= 2) top.forEach(([p]) => hits.set(p.id, { p, sizes: new Set(), old: false, q: new Map([['', nq]]) }));
   // rozmiar napisany luzem w tekście (np. „dark brown M”, „- XL”)
   const tw = new Set(t.split(/[^a-z0-9]+/).filter(Boolean));
   hits.forEach(h => {
@@ -4312,7 +4324,7 @@ const brHits = o => {
 let BRM = new Map(), brMapSig = '';
 function brMapUpdate() {
   const m = new Map();
-  if (slUser()) brOrders().filter(o => o.star !== 'red').forEach(o => { const { hs, unsure } = brHits(o), pt = brPartOf(o.id); /* czerwona gwiazdka = pomijamy */ hs.forEach(h => h.sizes.forEach(z => { if (pt[h.p.id + '|' + brZk(z)]) return; /* ten model z zamówienia zbiorczego już poszedł (✓) */ const k = h.p.id + '|' + z, x = m.get(k) || { n: 0, u: 0 }; unsure ? x.u++ : x.n++; m.set(k, x); })); });
+  if (slUser()) brOrders().filter(o => o.star !== 'red').forEach(o => { const { hs, unsure } = brHits(o), pt = brPartOf(o.id); /* czerwona gwiazdka = pomijamy */ hs.forEach(h => h.sizes.forEach(z => { if (pt[h.p.id + '|' + brZk(z)]) return; /* ten model z zamówienia zbiorczego już poszedł (✓) */ const k = h.p.id + '|' + z, x = m.get(k) || { n: 0, u: 0 }; unsure ? x.u++ : x.n += brQ1(h, z); m.set(k, x); })); });
   const sig = JSON.stringify([...m]); if (sig === brMapSig) return;
   brMapSig = sig; BRM = m; render();
 }
@@ -4335,7 +4347,7 @@ function renderBraki() {
   const per = os.map(o => {
     const { hs, src, unsure } = brHits(o);
     const pt = brPartOf(o.id);
-    if (o.star !== 'green' && o.star !== 'red') hs.forEach(h => { const zs = h.sizes.size ? [...h.sizes] : ['']; zs.forEach(z => { const k = h.p.id + '|' + z; if (z && pt[h.p.id + '|' + brZk(z)]) return; /* ten model z zamówienia zbiorczego już zebrany */ const x = need.get(k) || { p: h.p, z, n: 0, u: 0 }; unsure ? x.u++ : x.n++; need.set(k, x); }); });
+    if (o.star !== 'green' && o.star !== 'red') hs.forEach(h => { const zs = h.sizes.size ? [...h.sizes] : ['']; zs.forEach(z => { const k = h.p.id + '|' + z; if (z && pt[h.p.id + '|' + brZk(z)]) return; /* ten model z zamówienia zbiorczego już zebrany */ const x = need.get(k) || { p: h.p, z, n: 0, u: 0, q: 0 }; if (unsure) x.u++; else { x.n++; x.q += brQ1(h, z); } need.set(k, x); }); });
     const keys = new Set(); hs.forEach(h => (h.sizes.size ? [...h.sizes] : ['']).forEach(z => keys.add(h.p.id + '|' + z)));
     return { o, hs, src, unsure, keys };
   });
@@ -4352,8 +4364,8 @@ function renderBraki() {
     xs.sort((a, b) => bySize(a.z, b.z));
     if (p.ext) return `<div class="brrow brmod"><span>${esc(p.name)}<br><small>SKU ${esc(p.sku)} · spoza W11</small></span><span class="need">${nz ? nz + ' zam.' : ''}</span><span class="brzs"><button type="button" class="brgo brz${brFlt === p.id + '|' ? ' on' : ''}" data-k="${esc(p.id + '|')}" title="Pokaż zamówienia z tym produktem"><b>razem</b><span>${nz} zam.</span><i>brak w W11</i></button></span></div>`;
     return `<div class="brrow brmod" data-pid="${esc(p.id)}" title="Pokaż model w magazynie"><span>${esc(p.name)}<br><small>${p.oldSku ? `SKU ${esc(p.oldSku)} · nowe ${esc(p.sku)}` : `SKU ${esc(p.sku)}`}</small></span><span class="need">${nz ? nz + ' zam.' : ''}${nu ? (nz ? ' + ' : '') + nu + ' ?' : ''}</span><span class="brzs">${xs.map(x => {
-      const have = brHave(x.p, x.z), ok = have >= x.n;
-      return `<button type="button" class="brgo brz ${ok ? 'ok' : 'no'}${brFlt === p.id + '|' + x.z ? ' on' : ''}" data-k="${esc(p.id + '|' + x.z)}" title="Pokaż zamówienia z tym rozmiarem${x.u ? ' (? = zamówienia bez uwag z kilkoma modelami)' : ''}"><b>${x.z ? esc(x.z) : 'razem'}</b><span>${x.n ? x.n + ' zam.' : ''}${x.u ? (x.n ? '+' : '') + x.u + '?' : ''}</span><i>${have} szt.</i></button>`;
+      const have = brHave(x.p, x.z), ok = have >= (x.q || x.n);
+      return `<button type="button" class="brgo brz ${ok ? 'ok' : 'no'}${brFlt === p.id + '|' + x.z ? ' on' : ''}" data-k="${esc(p.id + '|' + x.z)}" title="Pokaż zamówienia z tym rozmiarem${x.u ? ' (? = zamówienia bez uwag z kilkoma modelami)' : ''}"><b>${x.z ? esc(x.z) : 'razem'}</b><span>${x.n ? x.n + ' zam.' : ''}${x.q > x.n ? ' · ' + x.q + ' szt.' : ''}${x.u ? (x.n ? '+' : '') + x.u + '?' : ''}</span><i>${have} szt.</i></button>`;
     }).join('')}</span></div>`;
   }).join('')}</div>` : '';
   [...brSel].forEach(id => { if (!os.some(o => o.id === id)) brSel.delete(id); });
@@ -4462,7 +4474,7 @@ function brAutoGreen(lines) {
     for (const h of hs) {
       const zs = h.sizes.size ? [...h.sizes] : (Object.keys(h.p.sizes || {}).length === 1 ? Object.keys(h.p.sizes) : null);
       if (!zs) return; // brak rozmiaru w uwagach – nie zgadujemy
-      zs.forEach(z => need.set(h.p.id + '|' + z, (need.get(h.p.id + '|' + z) || 0) + 1));
+      zs.forEach(z => need.set(h.p.id + '|' + z, (need.get(h.p.id + '|' + z) || 0) + brQ1(h, z))); // „2 x” = 2 sztuki
     }
     for (const [k, n] of need) if ((avail.get(k) || 0) < n) return;
     for (const [k, n] of need) avail.set(k, avail.get(k) - n);
@@ -4618,7 +4630,7 @@ function brSweep() {
     for (const h of hs) {
       const zs = h.sizes.size ? [...h.sizes] : (Object.keys(h.p.sizes || {}).length === 1 ? Object.keys(h.p.sizes) : null);
       if (!zs) return; // brak rozmiaru w uwagach – nie zgadujemy
-      zs.forEach(z => need.set(h.p.id + '|' + z, (need.get(h.p.id + '|' + z) || 0) + 1));
+      zs.forEach(z => need.set(h.p.id + '|' + z, (need.get(h.p.id + '|' + z) || 0) + brQ1(h, z))); // „2 x” = 2 sztuki
     }
     // zamówienie zbiorcze: każdy model osobno – pokryty wysyłką zostaje odznaczony (part), gwiazdka dopiero, gdy wszystkie
     const multi = need.size > 1, pt = Object.assign({}, brPartOf(o.id), brPartLocal[o.id] || {}), pk = k => { const [pid, z] = k.split('|'); return pid + '|' + brZk(z); };
