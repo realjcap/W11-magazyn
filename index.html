@@ -133,7 +133,7 @@ button:hover,.btn:hover{border-color:var(--ac)}
 #scanSlot #opUnk{margin:0 0 10px}
 #scanD:has(#opUnk:not([hidden])) > .btns{display:none}
 #scanBox{position:relative;margin:0 0 10px;border-radius:10px;overflow:hidden;background:#000}
-#scanBox video{display:block;width:100%;max-height:46vh;object-fit:cover}
+#scanBox video{display:block;width:100%;height:min(46vh,90vw);object-fit:cover} /* stała wysokość: Safari na iPhonie czasem rysował obraz w małym prostokącie u góry */
 .scanln{position:absolute;left:8%;right:8%;top:50%;height:2px;background:#e53935;box-shadow:0 0 8px #e53935}
 #scanMsg{position:absolute;left:0;right:0;top:10px;text-align:center;color:#fff;font-size:14px;text-shadow:0 1px 3px #000;padding:0 8px}
 #scanX{position:absolute;left:0;right:0;bottom:8px;margin:0 auto;width:max-content;white-space:nowrap}
@@ -2022,6 +2022,9 @@ async function startCam() {
     camStream = await navigator.mediaDevices.getUserMedia({ video: CAMV, audio: false });
     try { const tr = camStream.getVideoTracks()[0], cap = tr.getCapabilities ? tr.getCapabilities() : {}; if (cap.focusMode && cap.focusMode.includes('continuous')) await tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (x) {}
     v.setAttribute('playsinline', ''); v.muted = true; v.srcObject = camStream; await v.play();
+    // iPhone: po zmianie rozdzielczości strumienia obraz potrafi zostać w starym rozmiarze – wymuszamy ponowne ułożenie
+    const reflow = () => { v.style.objectFit = 'fill'; void v.offsetWidth; v.style.objectFit = ''; };
+    v.onresize = reflow; v.onloadedmetadata = reflow; setTimeout(reflow, 300); setTimeout(reflow, 1200);
     scanMsg('Ładuję czytnik kodów…');
     const det = await getDetector(fmts);
     if (!camStream) return; // zamknięte w międzyczasie
