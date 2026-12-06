@@ -473,6 +473,7 @@ dialog[open]{opacity:1;transform:none}
 @media (min-width:1200px) and (max-width:1739px){body.haspres{margin-left:max(16px,calc((100vw - 1100px - 290px) / 2));margin-right:290px}}
 .presl{display:flex;flex-direction:column;gap:6px}
 .presl .pr{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center;padding:7px 9px;border:1px solid var(--bd);border-radius:9px}
+.presl .pver{grid-column:2/-1;justify-self:start;font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid var(--bd);color:var(--mu)}.presl .pver.old{color:#c56a00;border-color:#e0a050;background:rgba(240,150,40,.12);font-weight:700}
 .presl .pr b{font-size:14px}
 .presl .pr .dot{width:9px;height:9px;border-radius:50%;background:#2ecc71;box-shadow:0 0 6px #2ecc71}
 .presl .pr.off{opacity:.7}
@@ -1374,13 +1375,13 @@ function nBump(el, v) { if (v !== undefined) { if (el.textContent === String(v))
 // wersja strony: liczba zmian (commitów) w repozytorium do chwili publikacji tej strony → 6.12 = 612 zmian
 (async () => {
   const LM = Date.parse(document.lastModified) || Date.now(), K = 'w11_ver';
-  try { const c = JSON.parse(localStorage.getItem(K) || 'null'); if (c && c.lm === LM && c.v) { $('#ver').textContent = 'v' + c.v; return; } } catch (e) {}
+  try { const c = JSON.parse(localStorage.getItem(K) || 'null'); if (c && c.lm === LM && c.v) { $('#ver').textContent = 'v' + c.v; window.PAGE_VER = c.v; return; } } catch (e) {}
   try {
     const r = await fetch('https://api.github.com/repos/realjcap/W11-magazyn/commits?sha=main&per_page=1&until=' + new Date(LM + 120000).toISOString());
     if (!r.ok) return;
     const m = /[?&]page=(\d+)>;\s*rel="last"/.exec(r.headers.get('Link') || ''), n = m ? +m[1] : (await r.json()).length;
     if (!n) return;
-    const v = (n / 100).toFixed(2); $('#ver').textContent = 'v' + v;
+    const v = (n / 100).toFixed(2); $('#ver').textContent = 'v' + v; window.PAGE_VER = v;
     try { localStorage.setItem(K, JSON.stringify({ lm: LM, v })); } catch (e) {}
   } catch (e) {}
 })();
@@ -3824,11 +3825,11 @@ function presWhere() {
 }
 function presTick() {
   if (!db || !auth || !auth.currentUser || !unlocked || !user) return;
-  const w = presWhere() + (document.hidden ? ' (karta w tle)' : ''), now = Date.now();
-  if (w === presLast && now - presT < 60000) return; presLast = w; presT = now;
+  const w = presWhere() + (document.hidden ? ' (karta w tle)' : ''), now = Date.now(), pv = window.PAGE_VER || '';
+  if (w + '|' + pv === presLast && now - presT < 60000) return; presLast = w + '|' + pv; presT = now;
   const base = ROOT + '-presence/' + auth.currentUser.uid;
   if (!presRef) { presRef = db.ref(base + '/' + PRES_ID); try { presRef.onDisconnect().remove(); db.ref(base + '/_last/at').onDisconnect().set(firebase.database.ServerValue.TIMESTAMP); } catch (e) {} }
-  const v = { name: cap(user), where: w, at: firebase.database.ServerValue.TIMESTAMP };
+  const v = { name: cap(user), where: w, at: firebase.database.ServerValue.TIMESTAMP }; if (pv) v.ver = pv; // wersja strony w tej karcie
   presRef.set(v).catch(() => {}); db.ref(base + '/_last').set(v).catch(() => {}); // _last zostaje po wyjściu: „kiedy ostatnio”
 }
 function presStop() { if (presRef && auth && auth.currentUser) db.ref(ROOT + '-presence/' + auth.currentUser.uid + '/_last/at').set(firebase.database.ServerValue.TIMESTAMP).catch(() => {});
@@ -3846,9 +3847,9 @@ function presRender() {
   Object.entries(PRES).forEach(([uid, ss]) => {
     if (!ss || typeof ss !== 'object') return;
     const last = ss._last && typeof ss._last === 'object' ? ss._last : null;
-    const sess = Object.entries(ss).filter(([k, v]) => k !== '_last' && v && typeof v === 'object' && now - (Number(v.at) || 0) < ACT).map(([, v]) => ({ where: txt(v.where, 80), at: Number(v.at) || 0 }));
+    const sess = Object.entries(ss).filter(([k, v]) => k !== '_last' && v && typeof v === 'object' && now - (Number(v.at) || 0) < ACT).map(([, v]) => ({ where: txt(v.where, 80), at: Number(v.at) || 0, ver: /^\d+\.\d\d$/.test(v.ver) ? v.ver : '' }));
     const name = txt((last && last.name) || (Object.values(ss).find(v => v && v.name) || {}).name, 30) || '?';
-    list.push({ uid, name, on: sess.length > 0, sess: sess.sort((a, b) => b.at - a.at), at: Math.max(Number(last && last.at) || 0, ...sess.map(x => x.at)), where: last ? txt(last.where, 80) : '' });
+    list.push({ uid, name, on: sess.length > 0, sess: sess.sort((a, b) => b.at - a.at), at: Math.max(Number(last && last.at) || 0, ...sess.map(x => x.at)), where: last ? txt(last.where, 80) : '', ver: last && /^\d+\.\d\d$/.test(last.ver) ? last.ver : '' });
   });
   // konta z Firebase Auth (przez worker): także te, które jeszcze nie były w aplikacji od dodania panelu
   (presUsers || []).forEach(u => {
@@ -3858,10 +3859,13 @@ function presRender() {
     list.push({ uid: u.uid, name: u.uid === DELMA_UID ? 'Delma' : cap(txt(u.login, 30) || '?'), on: false, sess: [], at: t, where: '', auth: Number(u.lastLogin) || 0 });
   });
   list.sort((a, b) => (b.on - a.on) || b.at - a.at);
+  // wersje stron: najnowsza znana = moja albo najwyższa u kogokolwiek; starsza → pomarańczowa „stara”
+  const vn = x => Math.round(parseFloat(x) * 100) || 0, newest = Math.max(vn(window.PAGE_VER || '0'), ...list.flatMap(r => [r.ver, ...r.sess.map(x => x.ver)]).filter(Boolean).map(vn));
+  const verTag = vs => { vs = [...new Set(vs.filter(Boolean))].sort((a, b) => vn(a) - vn(b)); if (!vs.length) return ''; const old = vn(vs[0]) < newest; return `<span class="pver${old ? ' old' : ''}" title="${old ? 'Stara wersja strony – trzeba odświeżyć' : 'Aktualna wersja strony'}">v${vs.join(', v')}${old ? ' · stara' : ''}</span>`; };
   $('#presN').textContent = list.length ? '· online ' + list.filter(r => r.on).length + '/' + list.length : '';
   const me = auth && auth.currentUser && auth.currentUser.uid;
   $('#presL').innerHTML = list.length ? list.map(r => r.on
-    ? `<div class="pr"><i class="dot"></i><b>${esc(r.name)}${r.uid === me ? ' <span class="mu">(Ty)</span>' : ''}</b><small>teraz</small>${presMain(r.sess)}</div>`
+    ? `<div class="pr"><i class="dot"></i><b>${esc(r.name)}${r.uid === me ? ' <span class="mu">(Ty)</span>' : ''}</b><small>teraz</small>${presMain(r.sess)}${verTag(r.sess.map(x => x.ver))}</div>`
     : `<div class="pr off"><i class="dot"></i><b>${esc(r.name)}</b><small>${r.at ? ago(r.at) : '—'}</small><span class="wh">${r.where ? 'ostatnio: ' + esc(r.where) : r.auth ? 'logowanie: ' + new Date(r.auth).toLocaleString('pl-PL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'jeszcze nie był'}</span></div>`).join('') : '<p class="mu">Nikogo jeszcze nie było.</p>';
 }
 // panel „Aktywni” po prawej (między stroną a przyciskiem Slacka) – stale widoczny, tylko dla delmy, tylko na szerokim ekranie
