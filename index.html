@@ -219,12 +219,12 @@ footer{margin-top:20px;font-size:13px}
 @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
 @keyframes bump{0%{box-shadow:0 0 0 0 rgba(21,101,216,.55);transform:scale(1.12)}100%{box-shadow:0 0 0 9px rgba(21,101,216,0);transform:none}}
 @keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(21,101,216,0)}50%{box-shadow:0 0 0 3px rgba(21,101,216,.2)}}
-header{animation:drop .45s cubic-bezier(.2,.8,.2,1) both}
-.bar{animation:fade .5s .12s ease-out both}
+header{animation:drop .45s cubic-bezier(.2,.8,.2,1) backwards}
+.bar{animation:fade .5s .12s ease-out backwards}
 .card{transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
 .card:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.12);border-color:var(--ac)}
-.card.fresh{animation:rise .4s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*45ms)}
-.card.fresh img.ph{animation:fade .6s ease-out both}
+.card.fresh{animation:rise .4s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0)*45ms)}
+.card.fresh img.ph{animation:fade .6s ease-out backwards}
 .sz span{transition:background-color .3s,border-color .3s,color .3s}
 .sz span.bump{animation:bump .9s ease-out}
 .sz .e{animation:glow 3.2s ease-in-out infinite}
@@ -239,10 +239,10 @@ dialog[open]{opacity:1;transform:none}
 @starting-style{dialog[open]{opacity:0;transform:translateY(8px) scale(.96)}}
 @supports not (transition-behavior:allow-discrete){dialog{opacity:1;transform:none}dialog[open]{animation:pop .22s cubic-bezier(.2,.8,.2,1)}}
 #lock{animation:fade .3s ease-out}
-#lf{animation:pop .3s .05s cubic-bezier(.2,.8,.2,1) both}
+#lf{animation:pop .3s .05s cubic-bezier(.2,.8,.2,1) backwards}
 #who a{transition:opacity .15s}
 #who a:hover{opacity:.75}
-.lg.an{animation:fade .3s ease-out both;animation-delay:calc(var(--i,0)*22ms)}
+.lg.an{animation:fade .3s ease-out backwards;animation-delay:calc(var(--i,0)*22ms)}
 @keyframes leave{to{opacity:0;transform:scale(.93)}}
 @keyframes shake{0%,100%{transform:none}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
 @keyframes dot{0%{box-shadow:0 0 0 0 rgba(46,160,90,.55)}70%,100%{box-shadow:0 0 0 6px rgba(46,160,90,0)}}
@@ -753,7 +753,7 @@ dialog[open]{opacity:1;transform:none}
 .boar{position:absolute;left:0;top:0;pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45));transform-origin:70% 90%;will-change:transform}
 .dust{position:absolute;left:0;top:0;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 40% 40%,rgba(236,226,206,.95),rgba(190,176,150,.55) 55%,rgba(170,155,130,0) 72%);will-change:transform,opacity}
 .spark{position:absolute;left:0;top:0;width:22px;height:3px;border-radius:2px;background:#fff;pointer-events:none;transform-origin:0 50%}
-.big button{animation:rise .45s cubic-bezier(.2,.8,.2,1) both}
+.big button{animation:rise .45s cubic-bezier(.2,.8,.2,1) backwards}
 .big button:nth-child(2){animation-delay:.06s}
 .big button:nth-child(3){animation-delay:.12s}
 .sz .x{display:inline-block;animation:blink 2.6s ease-in-out infinite}
@@ -779,16 +779,19 @@ dialog[open]{opacity:1;transform:none}
 @keyframes toastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes toastOut{to{opacity:0;transform:translateY(6px)}}
 .tabs{display:flex;gap:6px;margin-bottom:14px}
+/* iPhone: dotyk zostawia „przyklejony” :hover – przesunięte karty i przyciski Safari potrafił rysować nad otwartym oknem */
+@media (hover:none){.card:hover,button:hover:not(:disabled),.btn:hover,.brz:hover,.slck .chip:hover{transform:none;box-shadow:none}}
+html.mdlg .card,html.mdlg .card *{animation:none!important;transform:none!important;transition:none!important}
 /* subtelne animacje: zmiana zakładki, wejście list (braki, lista), filtry, liczniki, kafelki braków */
 #vWh:not([hidden]),#vSt:not([hidden]),#vMap:not([hidden]),#vBr:not([hidden]),#vLi:not([hidden]){animation:fade .28s ease-out}
-.vin .brsum,.vin .brord,.vin .ligr,.vin .lityp,.vin .lirow{animation:rise .38s cubic-bezier(.2,.8,.2,1) both}
+.vin .brsum,.vin .brord,.vin .ligr,.vin .lityp,.vin .lirow{animation:rise .38s cubic-bezier(.2,.8,.2,1) backwards}
 .vin .brord:nth-child(2),.vin .ligr:nth-child(2){animation-delay:.03s}.vin .brord:nth-child(3),.vin .ligr:nth-child(3){animation-delay:.06s}.vin .brord:nth-child(4),.vin .ligr:nth-child(4){animation-delay:.09s}.vin .brord:nth-child(5),.vin .ligr:nth-child(5){animation-delay:.12s}.vin .brord:nth-child(n+6),.vin .ligr:nth-child(n+6){animation-delay:.15s}
 .brz,.lir,.slck .chip{transition:transform .14s ease,box-shadow .15s,background-color .15s,border-color .15s}
 .brz:hover,.slck .chip:hover{transform:translateY(-1px);box-shadow:0 3px 8px rgba(0,0,0,.14)}
 .brrow,.brord,.pi,.lisug button{transition:background-color .15s,border-color .15s,opacity .2s}
-#fBar:not([hidden]),#brFlt:not([hidden]){animation:rise .25s cubic-bezier(.2,.8,.2,1) both}
+#fBar:not([hidden]),#brFlt:not([hidden]){animation:rise .25s cubic-bezier(.2,.8,.2,1) backwards}
 #opSel:not([hidden]),#opPick:not([hidden]){animation:fade .2s ease-out}
-.lisug{animation:rise .18s cubic-bezier(.2,.8,.2,1) both}
+.lisug{animation:rise .18s cubic-bezier(.2,.8,.2,1) backwards}
 .nbump{animation:bump .55s ease-out}
 .tabs button{transition:transform .12s ease,background-color .2s,color .2s,border-color .2s,box-shadow .15s}
 
@@ -806,7 +809,7 @@ dialog[open]{opacity:1;transform:none}
 #stProd .trow[data-k]:hover{background:rgba(15,95,215,.06)}
 #stProd .trow.on{box-shadow:inset 3px 0 0 var(--ac)}
 .sumrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
-.tile{background:var(--card);border:1px solid var(--bd);border-left:4px solid var(--mu);border-radius:8px;padding:10px 12px;animation:rise .4s cubic-bezier(.2,.8,.2,1) both}
+.tile{background:var(--card);border:1px solid var(--bd);border-left:4px solid var(--mu);border-radius:8px;padding:10px 12px;animation:rise .4s cubic-bezier(.2,.8,.2,1) backwards}
 .tile b{font-size:22px;display:block;font-variant-numeric:tabular-nums;line-height:1.2}
 .tile small{color:var(--mu)}
 .tile.cin{border-left-color:var(--in)}.tile.cout{border-left-color:var(--rd)}.tile.cev{border-left-color:var(--ev)}.tile.cevi{border-left-color:#6aa9ff}
@@ -815,7 +818,7 @@ dialog[open]{opacity:1;transform:none}
 .cg{flex:1 0 36px;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%}
 .cbars{flex:1;display:flex;align-items:flex-end;gap:2px;width:100%;justify-content:center}
 .cbars i{display:block;width:6px;border-radius:3px 3px 0 0;transform-origin:bottom}
-.chart.ga .cbars i{animation:grow .55s cubic-bezier(.2,.8,.2,1) both}
+.chart.ga .cbars i{animation:grow .55s cubic-bezier(.2,.8,.2,1) backwards}
 .cg small{font-size:10px;color:var(--mu);white-space:nowrap}
 .legend{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:12px;color:var(--mu);margin-top:10px}
 .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px}
@@ -1354,7 +1357,9 @@ const cardEls = new Map();
   const fitAll = () => document.querySelectorAll('dialog[open]').forEach(fit);
   const ro = window.ResizeObserver ? new ResizeObserver(es => es.forEach(e => fit(e.target))) : null;
   const sm = HTMLDialogElement.prototype.showModal;
-  HTMLDialogElement.prototype.showModal = function () { sm.call(this); if (ro && !SKIP.has(this.id)) ro.observe(this); fit(this); };
+  const mdlg = () => document.documentElement.classList.toggle('mdlg', !!document.querySelector('dialog[open]'));
+  HTMLDialogElement.prototype.showModal = function () { document.documentElement.classList.add('mdlg'); sm.call(this); if (ro && !SKIP.has(this.id)) ro.observe(this); fit(this); };
+  document.addEventListener('close', () => setTimeout(mdlg, 0), true);
   if (vv) { vv.addEventListener('resize', fitAll); vv.addEventListener('scroll', fitAll); }
 }
 // licznik zmienił wartość → krótkie „podbicie”
