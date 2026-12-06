@@ -4603,12 +4603,12 @@ function liSweep() {
       db.ref(ROOT + '-lista/' + it.k).remove().catch(() => {});
   });
 }
-// zielona gwiazdka z Historii: wysłane sztuki, które jeszcze nie pokryły braków (model + rozmiar + ilość) pokrywają zamówienia z braków bez gwiazdki,
+// zielona gwiazdka z Historii: wysyłki z ostatnich 1,5 h (model + rozmiar + ilość) pokrywają zamówienia z braków bez gwiazdki,
 // od najstarszych (niższy numer); jedna sztuka = jedno zamówienie. Liczy tylko laptop z rozszerzeniem (jedno miejsce = bez dubli).
 // Przydzielone sztuki zapisujemy w bazie (-braki/used), więc przeładowanie strony nie przydziela ich drugi raz.
 // Pomijane: cofnięte wysyłki, zamówienia bez uwag z kilkoma modelami, brak rozmiaru przy modelu z kilkoma rozmiarami.
-// bez limitu czasu: liczy się ilość wysłanych sztuk, które jeszcze nie pokryły braków (od 6.12.2026 7:00 – starsze wysyłki nie mają zapisanego zużycia)
-const BR_SHIP_FROM = Date.parse('2026-12-06T07:00:00+01:00'), brPartLocal = {}, brUsedLocal = {}, brGreened = new Map(); // zamówienie → kiedy przydzielone (żeby nie liczyć go drugi raz, zanim BaseLinker pokaże gwiazdkę)
+// okno czasowe: wysyłki z ostatnich 1,5 h; każda wysłana sztuka pokrywa jeden brak (ilości liczone)
+const BR_SHIP_WIN = 90 * 60 * 1000, brPartLocal = {}, brUsedLocal = {}, brGreened = new Map(); // zamówienie → kiedy przydzielone (żeby nie liczyć go drugi raz, zanim BaseLinker pokaże gwiazdkę)
 let brLoaded = false, brSwT = 0;
 const brSweepSoon = () => { clearTimeout(brSwT); brSwT = setTimeout(brSweep, 3000); };
 function brSweep() {
@@ -4617,7 +4617,7 @@ function brSweep() {
   const used = Object.assign({}, BR.used && typeof BR.used === 'object' ? BR.used : {}, brUsedLocal);
   const avail = new Map(); // model|rozmiar → [{ u: wpis|pozycja|rozmiar, n: ile zostało }] (najstarsze wysyłki najpierw)
   const pidOf = it => it.pid || ((S.products.find(p => it.sku && p.sku === it.sku) || {}).id); // starsze wpisy zbiorcze mogą nie mieć pid
-  S.log.filter(l => l.m === 'out' && l.k && !undone.has(l.k) && l.t >= BR_SHIP_FROM).sort((a, b) => a.t - b.t).forEach(l => (l.items || [l]).forEach((it, j) => { const pid = pidOf(it); if (pid) Object.entries(it.d || {}).forEach(([z, q]) => {
+  S.log.filter(l => l.m === 'out' && l.k && !undone.has(l.k) && l.t > 0 && Date.now() - l.t <= BR_SHIP_WIN).sort((a, b) => a.t - b.t).forEach(l => (l.items || [l]).forEach((it, j) => { const pid = pidOf(it); if (pid) Object.entries(it.d || {}).forEach(([z, q]) => {
     const u = l.k + '|' + j + '|' + encodeURIComponent(z).replace(/\./g, '%2E'), n = Math.abs(q) - (Number(used[u]) || 0); if (n <= 0) return; // klucz bazy: bez . / itp.
     const k = pid + '|' + z; if (!avail.has(k)) avail.set(k, []); avail.get(k).push({ u, n });
   }); }));
@@ -4651,7 +4651,7 @@ function brSweep() {
   db.ref(ROOT + '-braki').update(up).catch(() => {});
   if (!done.length) return;
   done.forEach((id, i) => brSetStar(id, 'green', i + 1));
-  toast('Braki: zielona gwiazdka dla ' + done.length + ' zam. – ten model i rozmiar poszedł na wysyłkę (' + done.join(', ') + ')');
+  toast('Braki: zielona gwiazdka dla ' + done.length + ' zam. – ten model i rozmiar poszedł na wysyłkę w ciągu ostatnich 1,5 h (' + done.join(', ') + ')');
 }
 document.addEventListener('pointerdown', e => { if (!$('#brPick').hidden && !e.target.closest('#brPick, .brstar')) $('#brPick').hidden = true; });
 // wykonawca: tylko strona na komputerze z rozszerzeniem (konto z prawem edycji); kolejka po jednym poleceniu
@@ -4698,7 +4698,7 @@ window.addEventListener('message', e => {
   if ((at <= prevAt || at - prevAt < 2 * 60 * 1000) && sig === JSON.stringify(brOrders(true).map(o => ({ id: o.id, shop: o.shop, c: o.c, p: o.p, star: o.star })))) return;
   brLastSig = sig;
   // przydzielone sztuki z wysyłek przenosimy dalej – dla wysyłek, które są jeszcze w historii (bez historii nic nie wyrzucamy)
-  const keep = loaded && S.log.length ? new Set(S.log.filter(l => l.k && l.t >= BR_SHIP_FROM).map(l => l.k)) : null, used = {};
+  const keep = loaded && S.log.length ? new Set(S.log.filter(l => l.k && Date.now() - l.t < 2 * BR_SHIP_WIN).map(l => l.k)) : null, used = {};
   Object.entries(Object.assign({}, BR && BR.used || {}, brUsedLocal)).forEach(([u, n]) => { if ((!keep || keep.has(u.split('|')[0])) && Number(n) > 0) used[u] = Number(n); });
   const ids = new Set(orders.map(o => o.id)), part = {}; // odznaczone modele zamówień zbiorczych – tylko dla zamówień, które są dalej na liście
   [BR && BR.part || {}, brPartLocal].forEach(src => Object.entries(src).forEach(([id, v]) => { if (ids.has(id) && v && typeof v === 'object') part[id] = Object.assign(part[id] || {}, v); }));
