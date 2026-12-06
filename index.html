@@ -3112,7 +3112,7 @@ async function loadStats() {
 }
 function statsRefresh() { if (view === 'st' && unlocked) { clearTimeout(stTimer); stTimer = setTimeout(loadStats, 600); } }
 function resetStats() { stRecs = null; ['#stSum', '#stChart', '#stPer', '#stProd'].forEach(q => { $(q).innerHTML = ''; }); }
-const viewFromHash = () => location.hash === '#statystyki' ? 'st' : /^#mapa(\/|$)/.test(location.hash) ? 'map' : location.hash === '#braki' && canEdit() ? 'br' : location.hash === '#lista' && slUser() ? 'li' : 'wh';
+const viewFromHash = () => location.hash === '#statystyki' ? 'st' : /^#mapa(\/|$)/.test(location.hash) ? 'map' : location.hash === '#braki' && brView() ? 'br' : location.hash === '#lista' && slUser() ? 'li' : 'wh';
 function showView(v) {
   if (!unlocked) return;
   view = v; $('#vWh').hidden = v !== 'wh'; $('#vSt').hidden = v !== 'st'; $('#vMap').hidden = v !== 'map'; $('#vBr').hidden = v !== 'br'; $('#vLi').hidden = v !== 'li';
