@@ -810,6 +810,8 @@ html.mdlg .card,html.mdlg .card *{animation:none!important;transform:none!import
 .seg button{flex:1;border:0;border-radius:0;background:transparent;box-shadow:none}
 .seg button.on{background:var(--ac);color:var(--acx);font-weight:600}
 .st-ctl select{flex:1 1 100%;min-width:0}
+.stqw{position:relative;flex:1 1 100%;min-width:0}.stqw input{width:100%}
+#stSug small{color:var(--mu)}
 .szc{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .szc button{padding:6px 12px;min-width:44px}
 .szc button.on{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:600}
@@ -999,7 +1001,7 @@ details[open]>summary .chev{transform:rotate(90deg)}
 <section id="vSt" hidden>
   <div class="bar st-ctl">
     <div class="seg" id="stSeg"><button data-p="day" class="on">Dzień</button><button data-p="week">Tydzień</button><button data-p="month">Miesiąc</button></div>
-    <select id="stP" aria-label="Produkt"><option value="">Wszystkie produkty</option></select>
+    <div class="stqw"><input type="search" id="stQ" placeholder="Szukaj produktu – puste = wszystkie produkty" aria-label="Szukaj produktu" autocomplete="off"><div id="stSug" class="lisug" hidden></div></div>
   </div>
   <div class="szc" id="stSz" hidden></div>
   <div class="sumrow" id="stSum"></div>
@@ -3116,8 +3118,7 @@ function renderStats() {
   if (!stRecs) return;
   const names = new Map(); stRecs.forEach(r => names.set(r.sku, r.name));
   if (stFilter && !names.has(stFilter)) stFilter = '';
-  $('#stP').innerHTML = '<option value="">Wszystkie produkty</option>' + [...names].sort((a, b) => a[1].localeCompare(b[1], 'pl'))
-    .map(([k, n]) => `<option value="${esc(k)}"${k === stFilter ? ' selected' : ''}>${esc(n)} (${esc(k)})</option>`).join('');
+  stNames = names; if (document.activeElement !== $('#stQ')) $('#stQ').value = stFilter ? names.get(stFilter) || stFilter : '';
   // wybrany model: rekordy rozbite na rozmiary (sku = rozmiar), opcjonalnie tylko jeden rozmiar
   let recs = stRecs, allSz = null;
   if (stFilter) {
@@ -3198,10 +3199,10 @@ function stInsights() {
   const D30 = now - 30 * 864e5, rate = new Map();
   stRecs.forEach(r => { if (r.m === 'out' && r.t >= D30) Object.entries(r.d).forEach(([z, q]) => rate.set(r.sku + '|' + z, (rate.get(r.sku + '|' + z) || 0) + q)); });
   const cov = [];
-  S.products.forEach(p => { if (stFilter && p.sku !== stFilter && p.oldSku !== stFilter) return; Object.keys(p.sizes).forEach(z => { if (stSize && z !== stSize) return; const q = (rate.get(p.sku + '|' + z) || 0) + (p.oldSku ? rate.get(p.oldSku + '|' + z) || 0 : 0); if (!q) return; const st = p.sizes[z] || 0, dd = st / (q / 30); cov.push({ p, z, st, avg: q / 30, dd }); }); });
+  S.products.forEach(p => { if (stFilter && p.sku !== stFilter && p.oldSku !== stFilter) return; Object.keys(p.sizes).forEach(z => { if (stSize && z !== stSize) return; const q = (rate.get(p.sku + '|' + z) || 0) + (p.oldSku ? rate.get(p.oldSku + '|' + z) || 0 : 0); if (!q) return; const st = p.sizes[z] || 0; if (!st) return; /* stan 0 – już się skończyło, pomijamy */ const dd = st / (q / 30); cov.push({ p, z, st, avg: q / 30, dd }); }); });
   cov.sort((a, b) => a.dd - b.dd);
   const cl = cov.filter(x => x.dd < 45).slice(0, 12);
-  html += card('Kończy się wkrótce', 'stan ÷ średnie wysyłki z 30 dni', cl.length ? `<div class="cov"><div class="hb thd"><span class="mu"><small style="margin:0">Model i rozmiar</small></span><small>stan</small><small>dziennie</small><small>zapas</small></div>${cl.map(x => `<div class="hb clk" data-k="${esc(x.p.sku)}" title="Kliknij, by zobaczyć statystyki modelu"><span>${esc(x.p.name)} <b style="text-align:left">${esc(x.z)}</b></span><b>${x.st}</b><b>${x.avg < 1 ? x.avg.toFixed(1) : Math.round(x.avg)}</b><span class="dd ${x.dd < 7 ? 'r' : x.dd < 14 ? 'a' : 'g'}">${x.dd < 1 ? '< 1 dzień' : '~' + Math.round(x.dd) + (Math.round(x.dd) === 1 ? ' dzień' : ' dni')}</span></div>`).join('')}</div><p class="stnote">Przy obecnym tempie wysyłek tyle dni starczy stanu. Czerwone poniżej tygodnia.</p>` : '<p class="mu" style="margin:4px 0">Przy obecnym tempie wysyłek nic się nie kończy w ciągu 45 dni.</p>', '', 240);
+  html += card('Kończy się wkrótce', 'stan ÷ średnie wysyłki z 30 dni (bez stanu 0)', cl.length ? `<div class="cov"><div class="hb thd"><span class="mu"><small style="margin:0">Model i rozmiar</small></span><small>stan</small><small>dziennie</small><small>zapas</small></div>${cl.map(x => `<div class="hb clk" data-k="${esc(x.p.sku)}" title="Kliknij, by zobaczyć statystyki modelu"><span>${esc(x.p.name)} <b style="text-align:left">${esc(x.z)}</b></span><b>${x.st}</b><b>${x.avg < .1 ? '<0.1' : x.avg < 1 ? x.avg.toFixed(1) : Math.round(x.avg)}</b><span class="dd ${x.dd < 7 ? 'r' : x.dd < 14 ? 'a' : 'g'}">${x.dd < 1 ? '< 1 dzień' : '~' + Math.round(x.dd) + (Math.round(x.dd) === 1 ? ' dzień' : ' dni')}</span></div>`).join('')}</div><p class="stnote">Przy obecnym tempie wysyłek tyle dni starczy stanu. Czerwone poniżej tygodnia.</p>` : '<p class="mu" style="margin:4px 0">Przy obecnym tempie wysyłek nic się nie kończy w ciągu 45 dni.</p>', '', 240);
   // 6. leżaki: stan jest, wysyłek w okresie brak
   if (!stFilter) {
     const sent = new Set(out.map(r => r.sku)), lz = S.products.filter(p => sum(p) > 0 && !sent.has(p.sku) && !(p.oldSku && sent.has(p.oldSku))).sort((a, b) => sum(b) - sum(a)).slice(0, 10), lmx = Math.max(1, ...lz.map(p => sum(p)));
@@ -3248,7 +3249,28 @@ $('#stSeg').onclick = e => {
   $('#stSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
   renderStats();
 };
-$('#stP').onchange = () => { stFilter = $('#stP').value; stSize = ''; stAnim = true; renderStats(); };
+// wyszukiwarka produktu w statystykach (zamiast długiej listy)
+let stNames = new Map(), stSugI = 0;
+function stSugShow() {
+  const q = $('#stQ').value.trim(), el = $('#stSug');
+  const all = [...stNames].map(([k, n]) => { const p = S.products.find(x => x.sku === k || x.oldSku === k); return { k, n, p: p || { name: n, sku: k, sizes: {}, codes: {} } }; });
+  const hit = (q ? all.filter(x => pmatch(x.p, q) || x.k.toLowerCase().includes(q.toLowerCase())) : all).sort((a, b) => a.n.localeCompare(b.n, 'pl')).slice(0, 40);
+  stSugI = 0;
+  el.innerHTML = `<button type="button" data-k=""${stFilter ? '' : ' class="on"'}>Wszystkie produkty</button>` + hit.map(x => `<button type="button" data-k="${esc(x.k)}">${esc(x.n)} <small>${esc(x.k)}</small></button>`).join('') + (q && !hit.length ? '<p class="mu" style="margin:0;padding:9px 12px">Brak produktu z operacjami w historii.</p>' : '');
+  el.hidden = false;
+}
+const stPick = k => { stFilter = k; stSize = ''; stAnim = true; $('#stSug').hidden = true; $('#stQ').blur(); renderStats(); };
+$('#stQ').addEventListener('focus', stSugShow);
+$('#stQ').addEventListener('input', () => { stSugShow(); if (!$('#stQ').value.trim() && stFilter) { stFilter = ''; stSize = ''; stAnim = true; renderStats(); } });
+$('#stQ').addEventListener('keydown', e => {
+  const bs = [...$('#stSug').querySelectorAll('button')]; if (!bs.length) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); stSugI = (stSugI + (e.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length; bs.forEach((b, i) => b.classList.toggle('on', i === stSugI)); bs[stSugI].scrollIntoView({ block: 'nearest' }); }
+  if (e.key === 'Enter') { e.preventDefault(); const b = bs[$('#stQ').value.trim() && stSugI === 0 && bs.length > 1 ? 1 : stSugI]; stPick(b.dataset.k); }
+  if (e.key === 'Escape') { $('#stSug').hidden = true; $('#stQ').blur(); }
+});
+$('#stSug').addEventListener('mousedown', e => e.preventDefault());
+$('#stSug').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) stPick(b.dataset.k); });
+$('#stQ').addEventListener('blur', () => setTimeout(() => { $('#stSug').hidden = true; $('#stQ').value = stFilter ? stNames.get(stFilter) || stFilter : ''; }, 120));
 $('#stSz').onclick = e => {
   const b = e.target.closest('button[data-s]'); if (!b) return;
   stSize = b.dataset.s; stAnim = true; renderStats();
