@@ -1010,7 +1010,7 @@ details[open]>summary .chev{transform:rotate(90deg)}
 <section id="vBr" hidden>
   <div class="brhead"><b>BRAK – do weryfikacji</b><span id="brAt" class="mu"></span><input type="search" id="brQ" placeholder="Szukaj: model, SKU, nr zamówienia" aria-label="Szukaj w brakach" autocomplete="off"><select id="brSort" class="hsort" aria-label="Kolejność braków"><option value="">Kolejność domyślna</option><option value="typ">Typ ubrania</option></select><label class="brgr" title="Zamówienia, które w BaseLinkerze mają już zieloną gwiazdkę"><input type="checkbox" id="brGreen"> pokaż też z zieloną ★ <b id="brGrN"></b></label></div>
   <div id="brSum"></div>
-  <div id="brBar" class="brbar" hidden><span id="brBarN"></span><button type="button" id="brAll" class="e">Zaznacz wszystkie</button><button type="button" id="brNone" class="e">Odznacz</button><span id="brMS" class="brms" title="Daj gwiazdkę wszystkim zaznaczonym"></span><button type="button" id="brMove" class="p">Przenieś do „BOK - brak towaru”</button></div>
+  <div id="brBar" class="brbar" hidden><span id="brBarN"></span><button type="button" id="brAll" class="e">Zaznacz wszystkie</button><button type="button" id="brNone" class="e">Odznacz</button><span id="brMS" class="brms" title="Daj gwiazdkę wszystkim zaznaczonym"></span></div>
   <div id="brFlt" class="brflt" hidden></div>
   <div id="brList"></div>
 </section>
@@ -4362,9 +4362,10 @@ function renderBraki() {
   const fx = brFlt && need.get(brFlt) || (brFlt && per.some(r => r.keys.has(brFlt)) ? { p: P[brFlt.split('|')[0]], z: brFlt.split('|')[1] } : null);
   if (brFlt && !fx) brFlt = '';
   const shown = (brFlt ? per.filter(r => r.keys.has(brFlt)) : per).filter(r => !bq || r.hs.some(h => bqm(h.p)) || fNorm(Object.values(r.o).filter(v => typeof v !== 'object').join(' ')).includes(bqn));
+  { const vis = new Set(shown.map(r => r.o.id)); for (const id of [...brSel]) if (!vis.has(id)) brSel.delete(id); } // zaznaczone, ale ukryte filtrem/wyszukiwarką – nie mogą dostać gwiazdki
   $('#brFlt').hidden = !brFlt;
   if (brFlt) $('#brFlt').innerHTML = `<span>Zamówienia z modelem: <b>${esc(fx.p ? fx.p.name : '?')}${fx.z ? ' ' + esc(fx.z) : ''}</b> (${shown.length})</span><button type="button" id="brFltX" class="e">✕ Pokaż wszystkie</button>`;
-  $('#brList').innerHTML = shown.map(({ o, hs, src, unsure }) => `<div class="brord${o.star === 'green' ? ' gr' : ''}${brSel.has(o.id) ? ' brsl' : ''}${brMoving.has(o.id) ? ' brmv' : ''}"><input type="checkbox" class="brsel" data-id="${esc(o.id)}"${brSel.has(o.id) ? ' checked' : ''}${brMoving.has(o.id) ? ' disabled' : ''} title="Zaznacz do przeniesienia"><button type="button" class="brstar ${brPend[o.id] !== undefined ? 'pend ' : ''}${esc(brPend[o.id] !== undefined ? brPend[o.id] : o.star)}" data-id="${esc(o.id)}" title="Gwiazdka w BaseLinkerze">${(brPend[o.id] !== undefined ? brPend[o.id] : o.star) ? '★' : '☆'}</button><a class="no" href="https://panel.baselinker.com/orders.php#order:${encodeURIComponent(o.id)}" target="_blank" rel="noopener">#${esc(o.id)}</a>${o.shop ? ' <small class="mu">(' + esc(o.shop) + ')</small>' : ''}${brMoving.has(o.id) ? ' <small class="mu">⏳ przenoszenie do BOK…</small>' : ''}
+  $('#brList').innerHTML = shown.map(({ o, hs, src, unsure }) => `<div class="brord${o.star === 'green' ? ' gr' : ''}${brSel.has(o.id) ? ' brsl' : ''}${brMoving.has(o.id) ? ' brmv' : ''}"><input type="checkbox" class="brsel" data-id="${esc(o.id)}"${brSel.has(o.id) ? ' checked' : ''}${brMoving.has(o.id) ? ' disabled' : ''} title="Zaznacz (gwiazdka dla wielu naraz)"><button type="button" class="brstar ${brPend[o.id] !== undefined ? 'pend ' : ''}${esc(brPend[o.id] !== undefined ? brPend[o.id] : o.star)}" data-id="${esc(o.id)}" title="Gwiazdka w BaseLinkerze">${(brPend[o.id] !== undefined ? brPend[o.id] : o.star) ? '★' : '☆'}</button><a class="no" href="https://panel.baselinker.com/orders.php#order:${encodeURIComponent(o.id)}" target="_blank" rel="noopener">#${esc(o.id)}</a>${o.shop ? ' <small class="mu">(' + esc(o.shop) + ')</small>' : ''}
     <div class="cm${o.c ? '' : ' none'}">${o.c ? esc(o.c) : 'brak uwag sprzedawcy'}</div>${o.p && src === o.p && hs.length ? `<div class="pr">${unsure ? '⚠ ' + (o.c ? 'Uwagi bez modelu z W11' : 'Brak uwag') + ' – nie wiadomo, którego modelu brakuje. ' : (o.c ? 'Uwagi bez modelu z W11' : 'Brak uwag') + ' – model wzięty z zamówienia. '}W zamówieniu: ${hs.map(h => esc(h.p.name) + (h.sizes.size ? ' <b>' + esc([...h.sizes].join(', ')) + '</b>' : '')).join(' · ')}</div>` : ''}${hs.length ? brStockHtml(hs, hs.length > 1 ? brPartOf(o.id) : null) : ''}</div>`).join('')
     || (bq ? '<p class="mu">Nic nie pasuje do „' + esc(bq) + '”.</p>' : at ? '<p class="mu">Nie ma teraz zamówień w tym statusie.</p>' : '');
 }
@@ -4373,7 +4374,7 @@ function renderBraki() {
   try { const v = localStorage.getItem('w11_' + id); if (v) el.value = v; } catch (e) {}
   el.onchange = () => { try { localStorage.setItem('w11_' + id, el.value); } catch (e) {} f(); }; });
 $('#brGreen').onchange = e => { brShowGreen = e.target.checked; try { localStorage.setItem('w11-br-green', brShowGreen ? '1' : '0'); } catch (x) {} renderBraki(); };
-// --- przenoszenie zaznaczonych zamówień do statusu „BOK - brak towaru” (tylko ten jeden status; ID wpisane na sztywno w rozszerzeniu)
+// --- zaznaczanie zamówień (gwiazdka dla wielu naraz)
 const brSel = new Set(), brMoving = new Set();
 let brFlt = ''; // filtr listy zamówień: „model|rozmiar” z zestawienia potrzebnych modeli
 function brBarRender() {
@@ -4396,31 +4397,8 @@ $('#brMS').addEventListener('click', async e => {
   ids.forEach((id, i) => brSetStar(id, c, i + 1)); // polecenia idą w kolejce, rozszerzenie wykonuje je po kolei
   toast((c ? 'Gwiazdka ' + c : 'Usuwanie gwiazdki') + ' – ' + ids.length + ' zam. w kolejce do BaseLinkera');
 });
-$('#brAll').onclick = () => { brOrders(brShowGreen).forEach(o => { if (!brMoving.has(o.id)) brSel.add(o.id); }); renderBraki(); };
+$('#brAll').onclick = () => { document.querySelectorAll('#brList .brsel').forEach(c => { if (!brMoving.has(c.dataset.id)) brSel.add(c.dataset.id); }); renderBraki(); }; // tylko widoczne (po filtrze modelu i wyszukiwarce)
 $('#brNone').onclick = () => { brSel.clear(); renderBraki(); };
-$('#brMove').onclick = async () => {
-  const ids = [...brSel]; if (!ids.length) return;
-  if (!await ask('Przenieść ' + ids.length + ' zam. do statusu „BOK - brak towaru” w BaseLinkerze?\n\n' + ids.join(', '))) return;
-  ids.forEach(id => { brMoving.add(id); brSel.delete(id); }); renderBraki();
-  try {
-    const ref = db.ref(ROOT + '-brcmd').push();
-    await ref.set({ id: ids[0], ids: ids.join(','), act: 'bok', by: user, at: firebase.database.ServerValue.TIMESTAMP });
-    const done = () => { ids.forEach(id => brMoving.delete(id)); renderBraki(); };
-    let fin = false;
-    const to = setTimeout(async () => {
-      const r = await brCmdLate(ref, () => !ids.some(id => brOrders(true).some(o => o.id === id))); // wszystkie zeszły z braków = przeniesione
-      if (fin) return; fin = true; ref.child('res').off(); done();
-      if (r) { if (r.ok) toast('Przeniesiono do „BOK - brak towaru”: ' + ids.length + ' zam.'); else say((/^przeniesiono/.test(r.msg || '') ? '' : 'Nie udało się przenieść: ') + (r.msg || 'błąd')); return; }
-      ref.remove().catch(() => {}); say('BaseLinker nie odpowiedział. Sprawdź, czy na laptopie są otwarte BaseLinker (status BRAK) i W11 z rozszerzeniem.');
-    }, 120000);
-    ref.child('res').on('value', s => {
-      const r = s.val(); if (!r || fin) return; fin = true;
-      clearTimeout(to); ref.child('res').off(); done();
-      if (r.ok) { toast('Przeniesiono do „BOK - brak towaru”: ' + ids.length + ' zam.'); SFX.play('tick'); }
-      else say((/^przeniesiono/.test(r.msg || '') ? '' : 'Nie udało się przenieść: ') + (r.msg || 'błąd'));
-    });
-  } catch (x) { ids.forEach(id => brMoving.delete(id)); renderBraki(); say('Nie udało się wysłać: ' + (x.message || x)); }
-};
 $('#vBr').addEventListener('click', e => {
   const go = e.target.closest('.brgo');
   if (go) { brFlt = brFlt === go.dataset.k ? '' : go.dataset.k; renderBraki(); if (brFlt) ($('#brFlt').hidden ? $('#brList') : $('#brFlt')).scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
@@ -4673,7 +4651,8 @@ function brWatchCmds() {
     const c = s.val(); if (!c) return;
     if (c.res) { if (Date.now() - (Number(c.at) || 0) > 10 * 60 * 1000) s.ref.remove().catch(() => {}); return; } // stare wykonane – sprzątamy
     if (Date.now() - (Number(c.at) || 0) > 2 * 60 * 1000) { s.ref.remove().catch(() => {}); return; }
-    brQ.push({ key: s.key, id: String(c.id || ''), star: BR_STARS.includes(c.star) ? c.star : '', act: c.act === 'bok' ? 'bok' : '', ids: String(c.ids || '').split(',').filter(x => /^\d{4,15}$/.test(x)).slice(0, 100) }); brNext();
+    if (c.act) { s.ref.remove().catch(() => {}); return; } // przenoszenie do BOK usunięte – stare polecenia pomijamy
+    brQ.push({ key: s.key, id: String(c.id || ''), star: BR_STARS.includes(c.star) ? c.star : '', act: '', ids: String(c.ids || '').split(',').filter(x => /^\d{4,15}$/.test(x)).slice(0, 100) }); brNext();
   });
 }
 function brNext() {
