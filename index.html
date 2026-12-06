@@ -858,6 +858,9 @@ h3.sh{font-size:15px;margin:18px 0 8px}
 .cov .hb{grid-template-columns:minmax(0,1fr) 40px 58px 86px}.cov .hb>*:nth-child(n+2){text-align:center;justify-self:center}.cov .dd{font-weight:800;padding:1px 8px;border-radius:999px;font-size:12px;text-align:center}
 .cov .dd.r{color:#fff;background:var(--rd)}.cov .dd.a{color:#1a1300;background:var(--am)}.cov .dd.g{color:var(--in);background:color-mix(in srgb,var(--in) 14%,transparent)}
 .stnote{font-size:12px;color:var(--mu);margin:8px 0 0}
+.strec{display:grid;gap:2px}.strec>div{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:7px 4px;border-bottom:1px solid color-mix(in srgb,var(--bd) 60%,transparent)}.strec>div:last-child{border:0}
+.strec>div>span:first-child{color:var(--mu);font-size:13px;flex:none}.strec>div>span:last-child{text-align:right;min-width:0;margin-left:auto}.strec b{font-variant-numeric:tabular-nums}.strec small{color:var(--mu);font-size:12px;margin-left:4px}
+.stc{container-type:inline-size}@container (max-width:470px){.hb{grid-template-columns:minmax(0,1fr) auto}.hb .tr{grid-column:1/-1;grid-row:2}.cov .hb{grid-template-columns:minmax(0,1fr) 34px 50px 80px}.cov .hb .tr{grid-column:auto;grid-row:auto}.strec>div{flex-wrap:wrap}}
 @media(max-width:560px){.stg{grid-template-columns:minmax(0,1fr)}.hb{grid-template-columns:minmax(0,1fr) auto}.hb .tr{grid-column:1/-1;grid-row:2}.cov .hb{grid-template-columns:minmax(0,1fr) 34px 50px 80px}.cov .hb .tr{grid-column:auto;grid-row:auto}}
 .stdet{margin-top:6px}.stdet>summary{cursor:pointer;list-style:none;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--card)}.stdet>summary::-webkit-details-marker{display:none}.stdet>summary::before{content:'▸ ';color:var(--mu)}.stdet[open]>summary::before{content:'▾ '}
 .trow{display:grid;grid-template-columns:minmax(84px,1.6fr) repeat(2,minmax(60px,1fr));gap:6px;padding:9px 10px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums}
@@ -3174,10 +3177,43 @@ function stInsights() {
   $('#stSum').innerHTML = T.map(([c, l, v, sub, d], i) => `<div class="tile ${c}" style="animation-delay:${i * 50}ms"><small>${l}</small><b>${v}</b><small>${sub}</small>${d ? '<br>' + d + ' <small>vs poprzedni okres</small>' : ''}</div>`).join('');
   const out = cur.filter(r => r.m === 'out'), totOut = out.reduce((a, r) => a + r.q, 0), card = (h, sub, body, cls = '', d = 0) => `<div class="panel stc ${cls}" style="animation-delay:${d}ms"><div class="stch"><b>${h}</b><small>${sub}</small></div>${body}</div>`;
   const none = '<p class="mu" style="margin:4px 0">Brak wysyłek w tym okresie.</p>';
-  // 1. najczęściej wysyłane (modele albo rozmiary wybranego modelu)
-  const top = new Map(); out.forEach(r => { if (stFilter) Object.entries(r.d).forEach(([z, q]) => { const x = top.get(z) || { n: 'Rozmiar ' + z, q: 0, o: new Set() }; x.q += q; x.o.add(r.id); top.set(z, x); }); else { const x = top.get(r.sku) || { n: r.name, q: 0, o: new Set() }; x.q += r.q; x.o.add(r.id); top.set(r.sku, x); } });
-  const tl = [...top].sort((a, b) => b[1].q - a[1].q).slice(0, 10), tmx = Math.max(1, ...tl.map(x => x[1].q));
-  let html = card(stFilter ? 'Najczęściej wysyłane rozmiary' : 'Najczęściej wysyłane modele', rng, tl.length ? tl.map(([k, x], i) => `<div class="hb${stFilter ? '' : ' clk'}" data-k="${esc(k)}" title="${esc(x.n)}: ${x.q} szt. w ${x.o.size} wysyłkach${stFilter ? '' : ' – kliknij, by zobaczyć model'}"><span><span class="rk">${i + 1}.</span>${esc(x.n)}${stFilter ? '' : `<small>${esc(k)}</small>`}</span><div class="tr"><i style="width:${(x.q / tmx * 100).toFixed(1)}%;animation-delay:${i * 40}ms"></i></div><b>${x.q} <small>${Math.round(x.q / Math.max(1, totOut) * 100)}%</small></b></div>`).join('') : none, '', 0);
+  // 1. najczęściej wysyłane i najczęściej dostarczane (modele albo rozmiary wybranego modelu)
+  const inn = cur.filter(r => r.m === 'in'), totIn = inn.reduce((a, r) => a + r.q, 0);
+  const topCard = (rs, tot, h, cls, d) => {
+    const top = new Map(); rs.forEach(r => { if (stFilter) Object.entries(r.d).forEach(([z, q]) => { const x = top.get(z) || { n: 'Rozmiar ' + z, q: 0, o: new Set() }; x.q += q; x.o.add(r.id); top.set(z, x); }); else { const x = top.get(r.sku) || { n: r.name, q: 0, o: new Set() }; x.q += r.q; x.o.add(r.id); top.set(r.sku, x); } });
+    const tl = [...top].sort((a, b) => b[1].q - a[1].q).slice(0, 10), tmx = Math.max(1, ...tl.map(x => x[1].q));
+    return card(h, rng, tl.length ? tl.map(([k, x], i) => `<div class="hb${stFilter ? '' : ' clk'}" data-k="${esc(k)}" title="${esc(x.n)}: ${x.q} szt. w ${x.o.size} operacjach${stFilter ? '' : ' – kliknij, by zobaczyć model'}"><span><span class="rk">${i + 1}.</span>${esc(x.n)}${stFilter ? '' : `<small>${esc(k)}</small>`}</span><div class="tr"><i class="${cls}" style="width:${(x.q / tmx * 100).toFixed(1)}%;animation-delay:${i * 40}ms"></i></div><b>${x.q} <small>${Math.round(x.q / Math.max(1, tot) * 100)}%</small></b></div>`).join('') : '<p class="mu" style="margin:4px 0">Brak operacji w tym okresie.</p>', '', d);
+  };
+  let html = topCard(out, totOut, stFilter ? 'Najczęściej wysyłane rozmiary' : 'Najczęściej wysyłane modele', '', 0)
+    + topCard(inn, totIn, stFilter ? 'Najczęściej dostarczane rozmiary' : 'Najczęściej dostarczane modele', 'cin', 30);
+  // rekordy i szczegóły okresu
+  { const day = new Map(); cur.forEach(r => { const d = new Date(r.t); d.setHours(0, 0, 0, 0); const k = d.getTime(), x = day.get(k) || { in: 0, out: 0 }; x[r.m] = (x[r.m] || 0) + r.q; day.set(k, x); });
+    const bestDay = m => { let b = null; day.forEach((x, k) => { if (x[m] && (!b || x[m] > b[1])) b = [k, x[m]]; }); return b; };
+    const opQ = m => { const o = new Map(); cur.filter(r => r.m === m).forEach(r => { const x = o.get(r.id) || { q: 0, t: r.t, n: new Set() }; x.q += r.q; x.n.add(r.name); o.set(r.id, x); }); return [...o.values()]; };
+    const big = m => opQ(m).sort((a, b) => b.q - a.q)[0], fd = t => new Date(t).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' }) + ' ' + ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'][new Date(t).getDay()];
+    const oo = opQ('out'), oi = opQ('in'), bdo = bestDay('out'), bdi = bestDay('in'), bo = big('out'), bi = big('in');
+    const mods = new Set(out.map(r => r.sku)), top10 = [...out.reduce((m, r) => m.set(r.sku, (m.get(r.sku) || 0) + r.q), new Map()).values()].sort((a, b) => b - a).slice(0, 10).reduce((a, b) => a + b, 0);
+    const actD = [...day.values()].filter(x => x.out).length;
+    const R = [
+      ['📦 Rekordowy dzień wysyłek', bdo ? `<b>${bdo[1]} szt.</b> <small>${fd(bdo[0])}</small>` : '–'],
+      ['🚚 Rekordowy dzień dostaw', bdi ? `<b>${bdi[1]} szt.</b> <small>${fd(bdi[0])}</small>` : '–'],
+      ['⬆ Największa jedna wysyłka', bo ? `<b>${bo.q} szt.</b> <small>${fd(bo.t)} · ${bo.n.size === 1 ? esc([...bo.n][0]) : bo.n.size + ' modeli'}</small>` : '–'],
+      ['⬇ Największa jedna dostawa', bi ? `<b>${bi.q} szt.</b> <small>${fd(bi.t)} · ${bi.n.size === 1 ? esc([...bi.n][0]) : bi.n.size + ' modeli'}</small>` : '–'],
+      ['Średnio sztuk w wysyłce', oo.length ? `<b>${Math.round(totOut / oo.length)} szt.</b> <small>${oo.length} wysyłek</small>` : '–'],
+      ['Średnio sztuk w dostawie', oi.length ? `<b>${Math.round(totIn / oi.length)} szt.</b> <small>${oi.length} dostaw</small>` : '–'],
+      ['Dni z wysyłkami', `<b>${actD}</b> <small>z ${Math.round(days)} dni, średnio ${actD ? Math.round(totOut / actD) : 0} szt. w dzień z wysyłką</small>`]];
+    if (!stFilter) R.push(['Różnych modeli wysłanych', `<b>${mods.size}</b> <small>top 10 modeli = ${totOut ? Math.round(top10 / totOut * 100) : 0}% wszystkich wysyłek</small>`]);
+    html += card('Rekordy i szczegóły', rng, `<div class="strec">${R.map(([l, v]) => `<div><span>${l}</span><span>${v}</span></div>`).join('')}</div>`, '', 60);
+  }
+  // stan teraz
+  if (!stFilter) {
+    const P = S.products, tot = P.reduce((a, p) => a + sum(p), 0), ev = P.reduce((a, p) => a + evSum(p), 0), sew = P.reduce((a, p) => a + sewSum(p), 0);
+    const zeroZ = P.reduce((a, p) => a + Object.values(p.sizes).filter(v => !v).length, 0), zeroM = P.filter(p => sum(p) === 0).length, oldQ = P.reduce((a, p) => a + Object.values(p.old || {}).reduce((x, y) => x + y, 0), 0), bad = P.filter(p => BADC[p.id] === true).length;
+    const topStock = [...P].sort((a, b) => sum(b) - sum(a))[0];
+    const R2 = [['Łącznie na stanie', `<b>${tot} szt.</b> <small>${P.length} modeli</small>`], ['Największy stan', topStock ? `<b>${sum(topStock)} szt.</b> <small>${esc(topStock.name)}</small>` : '–'],
+      ['Rozmiary z zerowym stanem', `<b>${zeroZ}</b> <small>${zeroM} modeli całkiem bez stanu</small>`], ['Na starym SKU', `<b>${oldQ} szt.</b>`], ['Na evencie', `<b>${ev} szt.</b>`], ['W szwalni (bez naklejki)', `<b>${sew} szt.</b>`], ['Oznaczone „Chujowo policzone”', `<b>${bad}</b> <small>modeli</small>`]];
+    html += card('Stan magazynu teraz', 'na żywo', `<div class="strec">${R2.map(([l, v]) => `<div><span>${l}</span><span>${v}</span></div>`).join('')}</div>`, '', 90);
+  }
   // 2. rozmiary w wysyłkach
   const zs = new Map(); out.forEach(r => Object.entries(r.d).forEach(([z, q]) => zs.set(z, (zs.get(z) || 0) + q)));
   // osobno zwykłe rozmiary i kurtkowe („XS|S”); skarpety („35-38”) i ONE SIZE pomijamy
