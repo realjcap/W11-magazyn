@@ -149,6 +149,7 @@ button:hover,.btn:hover{border-color:var(--ac)}
 .act .e{flex:1 1 calc(33.333% - 4px);display:inline-flex;align-items:center;justify-content:center;padding:7px 4px}
 @container (min-width: 330px){.act button{flex:1 1 76px}.act .e{flex:0 0 46px}}
 .card{container-type:inline-size;position:relative}
+body.ro #vBr .brsel{display:none}body.ro #vBr .brstar{cursor:default;pointer-events:none}
 .sz.bads{position:relative;min-height:62px}
 .badc{position:absolute;inset:-4px;z-index:2;display:flex;align-items:center;justify-content:center;padding:6px 10px;border-radius:8px;text-align:center;background:rgba(150,18,24,.86);color:#fff;font-weight:800;font-size:clamp(13px,5cqi,16px);line-height:1.25;text-shadow:0 1px 3px rgba(0,0,0,.5);animation:fade .3s ease-out backwards}
 .tot.badt{opacity:.35;text-decoration:line-through}
@@ -1634,7 +1635,7 @@ function startDb() {
   R.child('badc').on('value', s => { BADC = s.val() || {}; if (unlocked) render(); }, () => {});
   R.child('map/zones').on('value', s => { MZ = s.val() || {}; rebuild(); }, () => {});
   // braki: osobna gałąź poza magazynem – czytają ją tylko delma i rudy (reguły bazy)
-  if (canEdit()) db.ref(ROOT + '-braki').on('value', s => { BR = s.val() || null; brLoaded = true; renderBraki(); brMapUpdate(); brSweepSoon(); }, () => {});
+  if (brView()) db.ref(ROOT + '-braki').on('value', s => { BR = s.val() || null; brLoaded = true; renderBraki(); brMapUpdate(); brSweepSoon(); }, () => {});
   // lista do dołożenia: osobna gałąź, tylko delma i rudy (reguły bazy)
   if (slUser()) db.ref(ROOT + '-lista').on('value', s => { LI = s.val() || {}; liSweep(); renderLista(); }, () => {});
   if (slUser()) R.child('dleft').on('value', s => { DL = s.val() || null; dlShow(); }, () => {});
@@ -3117,7 +3118,7 @@ function showView(v) {
   view = v; $('#vWh').hidden = v !== 'wh'; $('#vSt').hidden = v !== 'st'; $('#vMap').hidden = v !== 'map'; $('#vBr').hidden = v !== 'br'; $('#vLi').hidden = v !== 'li';
   if (v === 'li' && !slUser()) { v = view = 'wh'; $('#vLi').hidden = true; $('#vWh').hidden = false; }
   if (v === 'li') renderLista();
-  if (v === 'br' && !canEdit()) { v = view = 'wh'; $('#vBr').hidden = true; $('#vWh').hidden = false; }
+  if (v === 'br' && !brView()) { v = view = 'wh'; $('#vBr').hidden = true; $('#vWh').hidden = false; }
   if (v === 'br') renderBraki();
   if (v !== 'map') { mapMode = 'view'; mapDrag = null; mapZ = null; }
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
@@ -3778,6 +3779,7 @@ function lockUI(on) {
 // uprawnienia: delma i rudy edytują, każde inne konto to Brygadzista (tylko odczyt; blokują to też reguły bazy)
 const EDITORS = ['delma', 'rudy'];
 const canEdit = () => EDITORS.includes(user);
+const brView = () => canEdit() || roleName() === 'Brygadzista'; // braki: brygadziści tylko oglądają (bez gwiazdek i zaznaczania)
 // nazwa roli w nagłówku dla kont tylko do odczytu (domyślnie Brygadzista)
 const RO_ROLES = { logistyka: 'Logistyka' };
 const roleName = () => RO_ROLES[user] || 'Brygadzista';
@@ -3786,7 +3788,7 @@ function showWho() {
   $('#rstBox').hidden = user !== 'delma';
   document.body.classList.toggle('ro', !!user && !canEdit());
   setTimeout(stApply, 0); setTimeout(audApply, 0);
-  $('#slH').hidden = $('#slDr').hidden = $('#slHB').hidden = !slUser(); $('#brTab').hidden = !canEdit(); $('#liTab').hidden = !slUser(); $('#secB').hidden = user !== 'delma'; presPanel(user === 'delma'); if (!slUser()) slWipe(); else { slWipe(); slShow(false); }
+  $('#slH').hidden = $('#slDr').hidden = $('#slHB').hidden = !slUser(); $('#brTab').hidden = !brView(); $('#liTab').hidden = !slUser(); $('#secB').hidden = user !== 'delma'; presPanel(user === 'delma'); if (!slUser()) slWipe(); else { slWipe(); slShow(false); }
   $('#who').innerHTML = user ? 'Zalogowano jako <b>' + esc(cap(user)) + '</b>' + (canEdit() ? '' : '<span class="role">' + esc(roleName()) + '</span>') + ' · <a href="#" id="lo">Wyloguj</a>' : '';
 }
 // --- obecność: kto jest zalogowany i gdzie jest (zakładka / okno / gra). Zapis: każdy swój wpis; odczyt: tylko delma (reguły)
@@ -4397,7 +4399,7 @@ $('#vBr').addEventListener('click', e => {
   if (go) { brFlt = brFlt === go.dataset.k ? '' : go.dataset.k; renderBraki(); if (brFlt) ($('#brFlt').hidden ? $('#brList') : $('#brFlt')).scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   if (e.target.closest('#brFltX')) { brFlt = ''; renderBraki(); return; }
   const st = e.target.closest('.brstar');
-  if (st) { const r = st.getBoundingClientRect(), p = $('#brPick'); p.dataset.id = st.dataset.id; p.hidden = false; p.style.left = Math.max(8, Math.min(innerWidth - 230, r.left)) + 'px'; p.style.top = (r.bottom + 6) + 'px'; return; }
+  if (st) { if (!canEdit()) return; const r = st.getBoundingClientRect(), p = $('#brPick'); p.dataset.id = st.dataset.id; p.hidden = false; p.style.left = Math.max(8, Math.min(innerWidth - 230, r.left)) + 'px'; p.style.top = (r.bottom + 6) + 'px'; return; }
   const ch = e.target.closest('.slck .chip, .brrow'); if (ch && ch.dataset.pid) slGoto(ch.dataset.pid);
 });
 // --- gwiazdki z W11 → BaseLinker: polecenie trafia do bazy (-brcmd), a laptop z rozszerzeniem je wykonuje w karcie BaseLinkera
