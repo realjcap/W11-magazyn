@@ -578,6 +578,7 @@ dialog[open]{opacity:1;transform:none}
 #vcWrap{position:relative}
 #vcP{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(circle at 30% 20%,#ff4fa3 0,transparent 45%),radial-gradient(circle at 80% 90%,#28d7e6 0,transparent 50%),linear-gradient(160deg,#1a0b2e,#0b1630);overflow:auto}
 #vcP[hidden]{display:none}
+.vcsafe{margin:12px 0 0;padding:9px 12px;border-radius:10px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.18);font-size:12.5px;line-height:1.4;color:#fff;text-align:left}
 .vccard{width:min(440px,100%);padding:26px 24px;border-radius:20px;background:rgba(14,10,30,.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.14);box-shadow:0 20px 60px rgba(0,0,0,.45);color:#fff;display:flex;flex-direction:column;gap:10px}
 .vccard h1{margin:0;font:italic 900 46px/1 system-ui,sans-serif;letter-spacing:-.02em;background:linear-gradient(90deg,#ff5fb0,#ffb86b 50%,#4fe3f0);-webkit-background-clip:text;background-clip:text;color:transparent}
 .vccard p{margin:0;color:#d9d3ee}#vcErr{color:#ff9ab0;font-weight:700;font-size:13px}
@@ -1250,6 +1251,7 @@ details[open]>summary .chev{transform:rotate(90deg)}
       <button type="button" id="vcZip" class="vcb" hidden>📁 Wgraj grę z pliku .zip</button>
       <small id="vcNote">Tylko przy pierwszym uruchomieniu na tym komputerze i w tej przeglądarce. Może potrwać kilka minut – nie zamykaj okna i trzymaj kartę na wierzchu.</small>
       <button type="button" id="vcPlay" class="vcb vcgo" disabled>▶ Graj</button>
+      <p class="vcsafe">🛡️ Spokojnie – nic się nie instaluje na komputerze i nic nie trafia do „Pobranych”. Przeglądarka wczytuje pliki gry z chmury i trzyma je tylko w swojej pamięci tej strony (znikają po wyczyszczeniu danych strony).</p>
     </div></div>
   </div>
   <div class="gbt"><button type="button" id="vcHub" class="e">← Game Hub</button><span></span><button type="button" id="vcX">Zamknij</button></div>
