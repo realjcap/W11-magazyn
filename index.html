@@ -3992,7 +3992,7 @@ const slTime = ts => new Date(parseFloat(ts) * 1000);
 const slNorm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l').replace(/\s+/g, ' ');
 let slIdx = null, slIdxKey = '', slIdxArr = null;
 function slIndex() {
-  const key = S.products.map(p => p.id + p.sku + (p.oldSku || '') + p.name).join('|');
+  const key = S.products.map(p => p.id + p.sku + (p.oldSku || '') + p.name + Object.keys(p.sizes).join(',')).join('|');
   if (slIdx && key === slIdxKey) {
     // te same SKU, ale nowe obiekty produktów (np. zmiana stanu) – podmień odwołania, żeby braki pokazywały aktualny stan
     if (slIdxArr !== S.products) { const by = new Map(S.products.map(p => [p.id, p])); slIdx.forEach(x => { x.p = by.get(x.p.id) || x.p; }); slIdxArr = S.products; }
@@ -4001,7 +4001,9 @@ function slIndex() {
   const rx = v => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   slIdx = []; slIdxKey = key; slIdxArr = S.products;
   S.products.forEach(p => {
-    [[p.sku, false], [p.oldSku, true]].forEach(([k, old]) => { if (k && k.length >= 3) slIdx.push({ p, old, re: new RegExp('(?:^|[^a-z0-9])' + rx(slNorm(k)) + '(?:([-_ /]?)([a-z0-9]{1,5}))?(?![a-z0-9])', 'g') }); }); // rozmiar po SKU: z separatorem („-L”) albo doklejony („CORE33L”)
+    // rozmiar po SKU: z separatorem („-L”, „ XS/S”, „-ONE SIZE”) albo doklejony („CORE33L”); rozmiary nietypowe (kurtki „XS/S”, „35-38”) porównujemy bez znaków między członami
+    const zr = Object.keys(p.sizes).map(k => { const g = slNorm(k).split(/[^a-z0-9]+/).filter(Boolean); return g.length ? [k, new RegExp('^([-_ /:|]*)' + g.map(rx).join('[\\s/|_\\-]*') + '(?![a-z0-9])')] : null; }).filter(Boolean);
+    [[p.sku, false], [p.oldSku, true]].forEach(([k, old]) => { if (k && k.length >= 3) slIdx.push({ p, old, zr, re: new RegExp('(?:^|[^a-z0-9])' + rx(slNorm(k)), 'g') }); });
   });
   return slIdx;
 }
@@ -4012,8 +4014,9 @@ function slFind(text) {
     x.re.lastIndex = 0; let m;
     while ((m = x.re.exec(t))) {
       if (!m[0].length) x.re.lastIndex++;
-      const z = m[2] ? Object.keys(x.p.sizes).find(k => slNorm(k).replace(/ /g, '') === m[2]) : null;
-      if (m[2] && !m[1] && !z) continue; // doklejone znaki to nie rozmiar tego modelu (np. „CORE3” w „CORE33L”) – to nie to SKU
+      const after = t.slice(x.re.lastIndex, x.re.lastIndex + 30); let z = null, best = 0;
+      for (const [k, r] of x.zr) { const mm = r.exec(after); if (mm && mm[0].length > best) { best = mm[0].length; z = k; } } // najdłuższe dopasowanie: „XL” przed „X”
+      if (/^[a-z0-9]/.test(after) && !z) continue; // doklejone znaki to nie rozmiar tego modelu (np. „CORE3” w „CORE33L”) – to nie to SKU
       const h = hits.get(x.p.id) || { p: x.p, sizes: new Set(), old: false };
       if (x.old) h.old = true;
       if (z) h.sizes.add(z);
