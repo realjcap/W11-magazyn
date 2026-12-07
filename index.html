@@ -3951,9 +3951,9 @@ function lockUI(on) {
 // uprawnienia: delma i rudy edytują, każde inne konto to Brygadzista (tylko odczyt; blokują to też reguły bazy)
 const EDITORS = ['delma', 'rudy'];
 const canEdit = () => EDITORS.includes(user);
-const brView = () => canEdit() || roleName() === 'Brygadzista'; // braki: brygadziści tylko oglądają (bez gwiazdek i zaznaczania)
+const brView = () => canEdit() || ['Brygadzista', 'Kierownik'].includes(roleName()); // braki: brygadziści i kierownik tylko oglądają (bez gwiazdek i zaznaczania)
 // nazwa roli w nagłówku dla kont tylko do odczytu (domyślnie Brygadzista)
-const RO_ROLES = { logistyka: 'Logistyka' };
+const RO_ROLES = { logistyka: 'Logistyka', szczepan: 'Kierownik' };
 const roleName = () => RO_ROLES[user] || 'Brygadzista';
 const roDeny = () => { say('Konto ' + roleName() + ' ma tylko podgląd – bez zmian.'); return true; };
 function showWho() {
