@@ -1963,7 +1963,7 @@ function showUnknown(code, pre) {
   $('#opUnk').hidden = false;
   if (!pre) $('#unkQ').focus();
 }
-// wybór modelu dla nieznanego kodu: wyszukiwarka zamiast długiej listy
+// wybór modelu dla nieznanego kodu: wyszukiwarka
 let unkId = null;
 function unkPick(p) {
   unkId = p ? p.id : null;
@@ -2360,7 +2360,6 @@ $('#opOk').onclick = async e => {
   e.preventDefault();
   if (busy) return;
   // pozycja z otwartego formularza trafia na listę dopiero po udanym zapisie – po błędzie liczby zostają w polach
-  // (wcześniej zostawała na liście i ponowne wpisanie tej samej ilości ją podwajało)
   const L = collectCurrent();
   const todo = JSON.parse(JSON.stringify(lines)); if (L) addLine(JSON.parse(JSON.stringify(L)), todo);
   if (!todo.length) return say(mode === 'set' ? 'Nie zmieniono żadnego stanu.' : 'Wpisz ilość przynajmniej w jednym rozmiarze.');
@@ -2846,7 +2845,7 @@ async function undoOp(l) {
       const mr = await mark.transaction(v => v ? undefined : { t: firebase.database.ServerValue.TIMESTAMP, by: user || '' });
       if (!mr.committed) return say('Ta operacja jest już cofnięta.');
       marked = true;
-    } catch (x) { /* brak reguły dla gałęzi -undo – cofamy jak dawniej, bez znacznika */ }
+    } catch (x) { /* brak reguły dla gałęzi -undo – cofamy bez znacznika */ }
   }
   let err = null;
   const res = await R.child('products').transaction(all => {
@@ -3289,7 +3288,7 @@ $('#stSeg').onclick = e => {
   $('#stSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
   renderStats();
 };
-// wyszukiwarka produktu w statystykach (zamiast długiej listy)
+// wyszukiwarka produktu w statystykach
 let stNames = new Map(), stSugI = 0;
 function stSugShow() {
   const q = $('#stQ').value.trim(), el = $('#stSug');
@@ -4814,7 +4813,7 @@ function brWatchCmds() {
     const c = s.val(); if (!c) return;
     if (c.res) { if (Date.now() - (Number(c.at) || 0) > 10 * 60 * 1000) s.ref.remove().catch(() => {}); return; } // stare wykonane – sprzątamy
     if (Date.now() - (Number(c.at) || 0) > 2 * 60 * 1000) { s.ref.remove().catch(() => {}); return; }
-    if (c.act) { s.ref.remove().catch(() => {}); return; } // przenoszenie do BOK usunięte – stare polecenia pomijamy
+    if (c.act) { s.ref.remove().catch(() => {}); return; } // obsługujemy tylko gwiazdki, inne polecenia pomijamy
     brQ.push({ key: s.key, id: String(c.id || ''), star: BR_STARS.includes(c.star) ? c.star : '', act: '', ids: String(c.ids || '').split(',').filter(x => /^\d{4,15}$/.test(x)).slice(0, 100) }); brNext();
   });
 }
