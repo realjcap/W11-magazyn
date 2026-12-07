@@ -391,6 +391,7 @@ dialog[open]{opacity:1;transform:none}
 .brz{display:inline-flex;flex-direction:column;align-items:center;gap:1px;padding:4px 10px;min-width:64px;line-height:1.15;font-size:12px;border-width:2px}
 .brz b{font-size:16px}.brz span{color:var(--mu)}.brz i{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
 .brz.ok i{color:var(--in)}.brz.no i{color:#e5484d}.brz.no{border-color:color-mix(in srgb,#e5484d 45%,var(--bd))}
+.brz.or{border-color:#f5a524;background:color-mix(in srgb,#f5a524 16%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,#f5a524 40%,transparent)}.brz.or>b::after{content:' ★';color:#f5a524}
 @media(max-width:640px){.brrow.brmod{grid-template-columns:1fr auto}.brrow.brmod .brzs{grid-column:1/-1}}
 .brrow:hover{background:color-mix(in srgb,var(--tx) 4%,transparent)}
 .brrow small{color:var(--mu)}
@@ -4497,7 +4498,7 @@ function renderBraki() {
   const per = os.map(o => {
     const { hs, src, unsure } = brHits(o);
     const pt = brPartOf(o.id);
-    if (o.star !== 'green' && o.star !== 'red') hs.forEach(h => { const zs = h.sizes.size ? [...h.sizes] : ['']; zs.forEach(z => { const k = h.p.id + '|' + z; if (z && pt[h.p.id + '|' + brZk(z)]) return; /* ten model z zamówienia zbiorczego już zebrany */ const x = need.get(k) || { p: h.p, z, n: 0, u: 0, q: 0 }; if (unsure) x.u++; else { x.n++; x.q += brQ1(h, z); } need.set(k, x); }); });
+    if (o.star !== 'green' && o.star !== 'red') hs.forEach(h => { const zs = h.sizes.size ? [...h.sizes] : ['']; zs.forEach(z => { const k = h.p.id + '|' + z; if (z && pt[h.p.id + '|' + brZk(z)]) return; /* ten model z zamówienia zbiorczego już zebrany */ const x = need.get(k) || { p: h.p, z, n: 0, u: 0, q: 0 }; if (unsure) x.u++; else { x.n++; x.q += brQ1(h, z); if (o.star === 'orange') x.or = (x.or || 0) + 1; } need.set(k, x); }); });
     const keys = new Set(); hs.forEach(h => (h.sizes.size ? [...h.sizes] : ['']).forEach(z => keys.add(h.p.id + '|' + z)));
     return { o, hs, src, unsure, keys };
   });
@@ -4515,7 +4516,7 @@ function renderBraki() {
     if (p.ext) return `<div class="brrow brmod"><span>${esc(p.name)}<br><small>SKU ${esc(p.sku)} · spoza W11</small></span><span class="need">${nz ? nz + ' zam.' : ''}</span><span class="brzs"><button type="button" class="brgo brz${brFlt === p.id + '|' ? ' on' : ''}" data-k="${esc(p.id + '|')}" title="Pokaż zamówienia z tym produktem"><b>razem</b><span>${nz} zam.</span><i>brak w W11</i></button></span></div>`;
     return `<div class="brrow brmod" data-pid="${esc(p.id)}" title="Pokaż model w magazynie"><span>${esc(p.name)}<br><small>${p.oldSku ? `SKU ${esc(p.oldSku)} · nowe ${esc(p.sku)}` : `SKU ${esc(p.sku)}`}</small></span><span class="need">${nz ? nz + ' zam.' : ''}${nu ? (nz ? ' + ' : '') + nu + ' ?' : ''}</span><span class="brzs">${xs.map(x => {
       const have = brHave(x.p, x.z), ok = have >= (x.q || x.n);
-      return `<button type="button" class="brgo brz ${ok ? 'ok' : 'no'}${brFlt === p.id + '|' + x.z ? ' on' : ''}" data-k="${esc(p.id + '|' + x.z)}" title="Pokaż zamówienia z tym rozmiarem${x.u ? ' (? = zamówienia bez uwag z kilkoma modelami)' : ''}"><b>${x.z ? esc(x.z) : 'razem'}</b><span>${x.n ? x.n + ' zam.' : ''}${x.q > x.n ? ' · ' + x.q + ' szt.' : ''}${x.u ? (x.n ? '+' : '') + x.u + '?' : ''}</span><i>${have} szt.</i></button>`;
+      return `<button type="button" class="brgo brz ${ok ? 'ok' : 'no'}${x.or ? ' or' : ''}${brFlt === p.id + '|' + x.z ? ' on' : ''}" data-k="${esc(p.id + '|' + x.z)}" title="Pokaż zamówienia z tym rozmiarem${x.or ? ' – z pomarańczową ★: ' + x.or + ' z ' + x.n : ''}${x.u ? ' (? = zamówienia bez uwag z kilkoma modelami)' : ''}"><b>${x.z ? esc(x.z) : 'razem'}</b><span>${x.n ? x.n + ' zam.' : ''}${x.q > x.n ? ' · ' + x.q + ' szt.' : ''}${x.u ? (x.n ? '+' : '') + x.u + '?' : ''}</span><i>${have} szt.</i></button>`;
     }).join('')}</span></div>`;
   }).join('')}</div>` : '';
   [...brSel].forEach(id => { if (!os.some(o => o.id === id)) brSel.delete(id); });
