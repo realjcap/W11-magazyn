@@ -167,7 +167,10 @@ dialog h2{font-size:17px;margin:0 0 12px}
 .row input{width:90px;text-align:right}
 .f{display:block;margin-bottom:10px}
 .wzt{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:7px;font-size:12px;font-weight:700}.wzt.ok{color:var(--in);background:color-mix(in srgb,var(--in) 14%,transparent)}.wzt.no{color:var(--rd);background:color-mix(in srgb,var(--rd) 14%,transparent)}
-.wzb{display:flex;gap:8px;flex-wrap:wrap}.wzb button{flex:1 1 140px;font-weight:700}.wzb #opWzOk.on{background:var(--in);border-color:var(--in);color:#fff}.wzb #opWzNo.on{background:var(--rd);border-color:var(--rd);color:#fff}.wzw input{margin-top:8px;width:100%}
+.wzb{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.wzb button{flex:1 1 110px;font-weight:700}.wzb #opWzNone.on{background:var(--mu);border-color:var(--mu);color:#fff}
+.wzf{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.wzf span{font-size:12px}
+#opWzCmp{margin-top:8px;padding:8px 10px;border:1px solid var(--bd);border-radius:10px;max-height:260px;overflow:auto}.wzst{margin:0 0 6px;font-weight:800}.wzst.ok{color:var(--in)}.wzst.no{color:var(--rd)}.wzwarn{margin:0 0 6px;font-size:12.5px;color:#b26a00;font-weight:700}
+.wzt2>div{display:grid;grid-template-columns:minmax(0,1fr) 44px 70px;gap:6px;padding:3px 0;font-size:13px;border-bottom:1px solid color-mix(in srgb,var(--bd) 60%,transparent)}.wzt2>div>span+span{text-align:right;font-variant-numeric:tabular-nums}.wzt2 .h{color:var(--mu);font-size:11px}.wzt2 .d{color:var(--rd);font-weight:700}.wzt2 small{color:var(--mu);font-weight:400}.wzb #opWzOk.on{background:var(--in);border-color:var(--in);color:#fff}.wzb #opWzNo.on{background:var(--rd);border-color:var(--rd);color:#fff}.wzw input{margin-top:8px;width:100%}
 .f small{display:block;margin-bottom:3px;color:var(--mu)}
 .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
 .lg{padding:8px 0;border-bottom:1px solid var(--bd)}
@@ -1124,8 +1127,10 @@ details[open]>summary .chev{transform:rotate(90deg)}
   </div>
   <label class="f" id="opWhenW" hidden><small>Data i godzina dostawy (puste = teraz)</small><input type="datetime-local" id="opWhen"></label>
   <div class="f wzw" id="opWzW" hidden><small>Czy dostawa zgadza się z WZ?</small>
-    <div class="wzb"><button type="button" id="opWzOk" data-v="ok">✓ Zgadza się z WZ</button><button type="button" id="opWzNo" data-v="no">✗ Nie zgadza się</button></div>
-    <input id="opWzN" maxlength="300" placeholder="Co się nie zgadza? np. brak 5 szt. M, 2 szt. L więcej niż na WZ" hidden>
+    <div class="wzf"><button type="button" id="opWzLoad">📄 Wczytaj WZ</button><input type="file" id="opWzFile" accept=".docx,.pdf,image/*" hidden><span id="opWzInfo" class="mu">plik .docx – porówna się sam</span></div>
+    <div id="opWzCmp" hidden></div>
+    <div class="wzb"><button type="button" id="opWzOk" data-v="ok">✓ Zgadza się z WZ</button><button type="button" id="opWzNo" data-v="no">✗ Nie zgadza się</button><button type="button" id="opWzNone" data-v="none">Brak WZ</button></div>
+    <input id="opWzN" maxlength="600" placeholder="Co się nie zgadza? np. brak 5 szt. M, 2 szt. L więcej niż na WZ" hidden>
   </div>
   <label class="f" id="opNoteW" hidden><small>Notatka do całej listy (opcjonalnie)</small><input id="opNote" maxlength="80" placeholder="np. numer dostawy, zamówienie"></label>
   <form method="dialog" class="btns">
@@ -1518,7 +1523,7 @@ function cleanLogEntry(l) {
   const ol = numMap(l.o); if (Object.keys(ol).length) { o.o = ol; o.osku = txt(l.osku, 60); }
   const sw = numMap(l.s); if (Object.keys(sw).length) o.s = sw;
   if (o.m === 'in' && l.kind === 'cnt') o.kind = 'cnt';
-  if (o.m === 'in' && (l.wz === 'ok' || l.wz === 'no')) { o.wz = l.wz; if (l.wz === 'no') o.wzN = txt(l.wzN, 300); }
+  if (o.m === 'in' && ['ok', 'no', 'none'].includes(l.wz)) { o.wz = l.wz; if (l.wz === 'no') o.wzN = txt(l.wzN, 600); if (l.wzNo) o.wzNo = txt(l.wzNo, 60); }
   if (typeof l.ref === 'string' && okId(l.ref)) o.ref = l.ref;
   if (typeof l.pid === 'string' && okId(l.pid)) o.pid = l.pid;
   const its = Object.values(toObj(l.items)).slice(0, 60).filter(it => it && typeof it === 'object');
@@ -1863,7 +1868,7 @@ function setStep(step) {
   $('#opPick').hidden = step !== 'pick'; $('#opSel').hidden = step !== 'sizes';
   $('#opMore').hidden = step !== 'sizes';
   const can = step === 'sizes' || lines.length > 0;
-  $('#opOk').hidden = !can; $('#opNoteW').hidden = !can || mode === 'set'; $('#opWhenW').hidden = !can || mode !== 'in' || user !== 'delma'; $('#opWzW').hidden = !can || mode !== 'in' || opKind === 'cnt';
+  $('#opOk').hidden = !can; $('#opNoteW').hidden = !can || mode === 'set'; $('#opWhenW').hidden = !can || mode !== 'in' || user !== 'delma'; $('#opWzW').hidden = !can || mode !== 'in' || opKind === 'cnt'; if (wzData) wzCmpRender();
   renderLines();
 }
 // --- kody kreskowe: rozpoznanie, skaner USB (szybkie wpisywanie + Enter) i aparat telefonu
@@ -2172,7 +2177,7 @@ function openOp(m, id, kind) {
   $('#opT').textContent = opKind ? 'Liczenie / korekta' : MODES[m].t;
   $('#opOk').className = MODES[m].c;
   $('#opOk').textContent = MODES[m].ok;
-  $('#opNote').value = ''; $('#opWhen').value = ''; opWz = ''; $('#opWzN').value = ''; wzShow();
+  $('#opNote').value = ''; $('#opWhen').value = ''; opWz = ''; $('#opWzN').value = ''; wzData = null; $('#opWzFile').value = ''; $('#opWzInfo').textContent = 'plik .docx – porówna się sam'; wzShow(); wzCmpRender();
   $('#opQ').value = '';
   const p = id ? S.products.find(x => x.id === id) : null;
   if (p) pickItem(p); else showPick();
@@ -2183,9 +2188,90 @@ function openOp(m, id, kind) {
 }
 function showPick() { cur = null; setStep('pick'); fillList(); }
 // zgodność dostawy z WZ: wybór obowiązkowy, przy „nie” opis różnic
-let opWz = '';
-function wzShow() { $('#opWzOk').classList.toggle('on', opWz === 'ok'); $('#opWzNo').classList.toggle('on', opWz === 'no'); $('#opWzN').hidden = opWz !== 'no'; }
-['#opWzOk', '#opWzNo'].forEach(id => { $(id).onclick = () => { opWz = $(id).dataset.v; wzShow(); if (opWz === 'no') $('#opWzN').focus(); }; });
+let opWz = '', wzData = null;
+function wzShow() { ['#opWzOk', '#opWzNo', '#opWzNone'].forEach(id => $(id).classList.toggle('on', opWz === $(id).dataset.v)); $('#opWzN').hidden = opWz !== 'no'; }
+['#opWzOk', '#opWzNo', '#opWzNone'].forEach(id => { $(id).onclick = () => { opWz = $(id).dataset.v; wzShow(); if (opWz === 'no' && !$('#opWzN').value) $('#opWzN').focus(); }; });
+
+// --- odczyt WZ z pliku .docx (tabelki: KOD SKU, rozmiary, ilości, ŁĄCZNIE) i porównanie z wpisaną dostawą
+async function zipEntry(buf, name) {
+  const b = new Uint8Array(buf), dv = new DataView(buf);
+  let e = b.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('to nie jest plik .docx');
+  let o = dv.getUint32(e + 16, true); const n = dv.getUint16(e + 10, true), td = new TextDecoder();
+  for (let i = 0; i < n; i++) {
+    const meth = dv.getUint16(o + 10, true), csz = dv.getUint32(o + 20, true), fl = dv.getUint16(o + 28, true), xl = dv.getUint16(o + 30, true), cl = dv.getUint16(o + 32, true), lo = dv.getUint32(o + 42, true);
+    const fn = td.decode(b.subarray(o + 46, o + 46 + fl));
+    if (fn === name) {
+      const st = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true), raw = b.subarray(st, st + csz);
+      if (meth === 0) return td.decode(raw);
+      const ds = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      return await new Response(ds).text();
+    }
+    o += 46 + fl + xl + cl;
+  }
+  throw new Error('brak treści dokumentu');
+}
+const WZ_SIZES = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL', '2XL', '3XL', '4XL', '5XL'];
+function wzParseDocx(xml) {
+  const doc = new DOMParser().parseFromString(xml, 'application/xml'), W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const cells = [...doc.getElementsByTagNameNS(W, 'tc')].map(c => [...c.getElementsByTagNameNS(W, 't')].map(t => t.textContent).join('').replace(/\s+/g, ' ').trim());
+  let no = '', it = null; const items = [];
+  const num = t => /^\d{1,5}$/.test(t.replace(/\s/g, '')) ? +t.replace(/\s/g, '') : 0;
+  cells.forEach((c, i) => {
+    const u = c.toUpperCase();
+    if (u === 'NUMER DOKUMENTU') { no = (cells.slice(i + 1).find(x => x) || '').slice(0, 60); return; }
+    const sk = u.replace(/\s/g, '');
+    if (/^[A-Z]{2,}[A-Z0-9]*\d{3,}-\d{2}[A-Z]?$/.test(sk)) { it = { sku: sk, sizes: {}, total: null, label: cells[i - 1] || '' }; items.push(it); return; }
+    if (!it) return;
+    if (WZ_SIZES.includes(u)) { const q = num(cells[i + 1] || ''); if (q) it.sizes[u] = (it.sizes[u] || 0) + q; return; }
+    if (/^ŁĄCZNIE|^LACZNIE|^RAZEM/.test(u)) it.total = num(cells[i + 1] || '') || null;
+  });
+  return { no, items };
+}
+const wzProd = sku => S.products.find(p => p.sku.toUpperCase() === sku || (p.oldSku && p.oldSku.toUpperCase() === sku));
+$('#opWzLoad').onclick = () => $('#opWzFile').click();
+$('#opWzFile').onchange = async () => {
+  const f = $('#opWzFile').files[0]; if (!f) return;
+  if (!/\.docx$/i.test(f.name)) { $('#opWzFile').value = ''; return say('Na razie strona odczytuje tylko WZ w pliku .docx. Skan lub zdjęcie – zaznacz zgodność ręcznie.'); }
+  try {
+    const r = wzParseDocx(await zipEntry(await f.arrayBuffer(), 'word/document.xml'));
+    if (!r.items.length) throw new Error('nie znalazłem tabelek z kodem SKU');
+    r.items.forEach(x => { x.p = wzProd(x.sku); const sm = Object.values(x.sizes).reduce((a, b) => a + b, 0); x.bad = x.total != null && x.total !== sm; });
+    wzData = { no: r.no, file: f.name, items: r.items };
+    $('#opWzInfo').textContent = (r.no ? 'WZ ' + r.no + ' · ' : '') + r.items.length + ' ' + (r.items.length === 1 ? 'model' : 'modeli') + ' z pliku';
+    wzCmpRender();
+  } catch (x) { wzData = null; wzCmpRender(); say('Nie udało się odczytać WZ: ' + (x.message || x)); }
+  $('#opWzFile').value = '';
+};
+// porównanie: WZ kontra to, co wpisane (lista + otwarty formularz; sztuki na stan i bez naklejki razem)
+function wzDiff() {
+  if (!wzData) return null;
+  const all = JSON.parse(JSON.stringify(lines)), L = collectCurrent(); if (L) addLine(JSON.parse(JSON.stringify(L)), all);
+  const got = new Map(); all.forEach(l => { const m = got.get(l.id) || {}; [l.d, l.s].forEach(o => Object.entries(o || {}).forEach(([z, q]) => { m[z] = (m[z] || 0) + q; })); got.set(l.id, m); });
+  const rows = [], seen = new Set();
+  wzData.items.forEach(x => {
+    if (!x.p) { rows.push({ n: x.sku, sku: x.sku, z: '', w: Object.values(x.sizes).reduce((a, b) => a + b, 0), c: null, miss: true }); return; }
+    seen.add(x.p.id); const g = got.get(x.p.id) || {};
+    new Set([...Object.keys(x.sizes), ...Object.keys(g)]).forEach(z => rows.push({ n: x.p.name, sku: x.p.sku, z, w: x.sizes[z] || 0, c: g[z] || 0, bad: x.bad }));
+  });
+  got.forEach((g, id) => { if (seen.has(id)) return; const p = S.products.find(q => q.id === id); Object.entries(g).forEach(([z, q]) => rows.push({ n: p ? p.name : id, sku: p ? p.sku : '', z, w: 0, c: q, extra: true })); });
+  rows.sort((a, b) => a.n.localeCompare(b.n, 'pl') || bySize(a.z, b.z));
+  const diff = rows.filter(r => r.miss || r.w !== r.c);
+  // model z WZ w ogóle niepoliczony – jedna pozycja zamiast każdego rozmiaru
+  const none = new Set(wzData.items.filter(x => x.p && !got.has(x.p.id)).map(x => x.p.sku)), shown = new Set();
+  const text = diff.filter(r => !none.has(r.sku) || (!shown.has(r.sku) && shown.add(r.sku))).map(r => none.has(r.sku) ? `${r.n}: brak całego modelu (na WZ ${wzData.items.find(x => x.p && x.p.sku === r.sku).total || rows.filter(q => q.sku === r.sku).reduce((a, q) => a + q.w, 0)} szt.)` : r.miss ? `${r.sku}: na WZ ${r.w} szt., brak takiego modelu w W11` : `${r.n} ${r.z}: WZ ${r.w}, policzone ${r.c} (${r.c < r.w ? 'brak ' + (r.w - r.c) : 'więcej o ' + (r.c - r.w)})`).join('; ');
+  return { rows, diff, text, any: all.length > 0 };
+}
+let wzCmpT = 0;
+function wzCmpRender() {
+  const el = $('#opWzCmp'); if (!wzData) { el.hidden = true; el.innerHTML = ''; return; }
+  const r = wzDiff(); el.hidden = false;
+  const bad = wzData.items.filter(x => x.bad);
+  el.innerHTML = (bad.length ? `<p class="wzwarn">⚠ Suma rozmiarów nie zgadza się z „ŁĄCZNIE” na WZ: ${bad.map(x => esc(x.sku)).join(', ')} – sprawdź dokument.</p>` : '')
+    + (!r.any ? '<p class="mu" style="margin:4px 0">Wpisz policzone ilości – porównanie pojawi się tutaj.</p>' : r.diff.length ? `<p class="wzst no">✗ ${r.diff.length} ${r.diff.length === 1 ? 'różnica' : 'różnic'} z WZ</p>` : '<p class="wzst ok">✓ Wszystko zgadza się z WZ</p>')
+    + `<div class="wzt2"><div class="h"><span>Model i rozmiar</span><span>WZ</span><span>policzone</span></div>${r.rows.map(x => `<div class="${x.miss || x.w !== x.c ? 'd' : ''}"><span>${esc(x.n)} <b>${esc(x.z)}</b>${x.miss ? ' <small>brak w W11</small>' : x.extra ? ' <small>nie ma na WZ</small>' : ''}</span><span>${x.w}</span><span>${x.c == null ? '–' : x.c}</span></div>`).join('')}</div>`;
+}
+$('#opF').addEventListener('input', () => { if (!wzData) return; clearTimeout(wzCmpT); wzCmpT = setTimeout(wzCmpRender, 250); });
 function fillList() {
   const q = $('#opQ').value.trim().toLowerCase();
   const l = S.products.filter(p => (mode !== 'evin' || evSum(p) > 0) && (mode !== 'sewin' || sewSum(p) > 0) && pmatch(p, q));
@@ -2363,7 +2449,7 @@ async function applyBatch(m, items, note, opt = {}) {
   if (m === 'in' && opKind === 'cnt') entry.kind = 'cnt';
   if (user) entry.by = user;
   if (note) entry.note = note;
-  if (opt.wz) { entry.wz = opt.wz; if (opt.wzN) entry.wzN = opt.wzN; }
+  if (opt.wz) { entry.wz = opt.wz; if (opt.wzN) entry.wzN = opt.wzN; if (opt.wzNo) entry.wzNo = opt.wzNo; }
   if (opt.t) entry.t = opt.t;
   await R.child('log').push(entry);
   return true;
@@ -2375,6 +2461,14 @@ $('#opOk').onclick = async e => {
   const L = collectCurrent();
   const todo = JSON.parse(JSON.stringify(lines)); if (L) addLine(JSON.parse(JSON.stringify(L)), todo);
   if (!todo.length) return say(mode === 'set' ? 'Nie zmieniono żadnego stanu.' : 'Wpisz ilość przynajmniej w jednym rozmiarze.');
+  if (mode === 'in' && opKind !== 'cnt' && wzData) {
+    const r = wzDiff();
+    if (r.diff.length) {
+      if (!await ask('Dostawa różni się od WZ: ' + r.text + '. Zapisać jako niezgodną z WZ?')) return;
+      opWz = 'no'; $('#opWzN').value = r.text.slice(0, 600);
+    } else opWz = 'ok';
+    wzShow();
+  }
   if (mode === 'in' && opKind !== 'cnt') {
     if (!opWz) { $('#opWzW').scrollIntoView({ block: 'nearest' }); return say('Zaznacz, czy dostawa zgadza się z WZ.'); }
     if (opWz === 'no' && !$('#opWzN').value.trim()) { $('#opWzN').focus(); return say('Wpisz, co się nie zgadza z WZ.'); }
@@ -2390,7 +2484,7 @@ $('#opOk').onclick = async e => {
     if (miss.length && !await ask('Nie wróciło: ' + miss.join('; ') + '. Te sztuki zostaną usunięte z eventu i nie wrócą do stanu magazynu. Kontynuować?')) return;
   }
   const opt = {};
-  if (mode === 'in' && opKind !== 'cnt') { opt.wz = opWz; if (opWz === 'no') opt.wzN = $('#opWzN').value.trim().slice(0, 300); }
+  if (mode === 'in' && opKind !== 'cnt') { opt.wz = opWz; if (opWz === 'no') opt.wzN = $('#opWzN').value.trim().slice(0, 600); if (wzData && wzData.no) opt.wzNo = wzData.no; }
   if (mode === 'in' && user === 'delma' && $('#opWhen').value) { // delma: dostawa z inną datą/godziną
     const tt = new Date($('#opWhen').value).getTime(); if (!(tt > 0)) return say('Nieprawidłowa data.');
     if (tt > Date.now() + 60000 && !await ask('Ta data jest w przyszłości. Zapisać mimo to?')) return; opt.t = tt;
@@ -2827,7 +2921,7 @@ function renderLog() {
     const parts = [fmtD(l.d), l.s ? '<span class="sw">bez naklejki (do szwalni): ' + fmtD(l.s) + '</span>' : '', l.o ? 'w tym stare SKU ' + esc(l.osku) + ': ' + fmtD(l.o) : '', l.lost ? (l.m === 'sewin' ? 'zostało na głównym magazynie: ' : 'nie wróciło: ') + fmtD(l.lost) : '', l.note ? esc(l.note) : ''].filter(Boolean).map((x, i) => (i ? ', ' : ': ') + x).join('');
     const its = l.items && l.items.length ? '<ul class="its">' + l.items.map(it => '<li><b>' + esc(it.sku) + '</b> ' + esc(it.name) + ': ' + fmtD(it.d) + (it.o ? ', w tym stare SKU ' + esc(it.osku) + ': ' + fmtD(it.o) : '') + (it.s ? (Object.keys(it.d || {}).length ? ', ' : '') + '<span class="sw">bez naklejki: ' + fmtD(it.s) + '</span>' : '') + (it.lost ? (l.m === 'sewin' ? ', zostało na głównym magazynie: ' : ', nie wróciło: ') + fmtD(it.lost) : '') + '</li>').join('') + '</ul>' : '';
     return `<div class="lg${i < 15 ? ' an' : ''}${l.k && undone.has(l.k) ? ' undone' : ''}" style="--i:${Math.min(i, 12)}">${canDel && l.k ? `<button type="button" class="lgx" data-k="${esc(l.k)}" aria-label="Usuń wpis" title="Usuń wpis z historii">✕</button>` : ''}${canDel && l.k && UNM.includes(l.m) ? `<button type="button" class="lge" data-k="${esc(l.k)}" aria-label="Edytuj wpis" title="Edytuj wpis (widoczne tylko dla delmy)">✎</button>` : ''}${canEdit() && l.k && UNM.includes(l.m) && !undone.has(l.k) ? `<button type="button" class="lgu" data-k="${esc(l.k)}" title="Cofnij tę operację (stany wrócą do poprzednich)">↶ Cofnij</button>` : ''}<b class="${l.m === 'stock' ? 'stk' : LOGC[l.m] || 'out'}">${l.m === 'stock' ? '✎ Korekta stanu' : logT(l)}</b> ${esc(l.sku)} ${esc(l.name)}${l.priv ? ' <span class="lgpv" title="Nie ma tego w historii innych osób ani w eksporcie">tylko delma</span>' : ''}${l.k && undone.has(l.k) ? ' <span class="lgud">cofnięte</span>' : ''}${canDel && l.k && AUD[l.k] ? ` <button type="button" class="lged" data-k="${esc(l.k)}" title="Pokaż, co zmieniono">edytowano</button>` : ''}<br>
-    <small class="mu">${new Date(l.t).toLocaleString('pl-PL')}${l.by ? ' · <b>' + esc(cap(l.by)) + '</b>' : ''}${parts}</small>${l.wz === 'ok' ? '<span class="wzt ok">✓ zgodne z WZ</span>' : l.wz === 'no' ? '<span class="wzt no">✗ niezgodne z WZ' + (l.wzN ? ': ' + esc(l.wzN) : '') + '</span>' : ''}${its}${canDel && l.k && AUD[l.k] && audOpen.has(l.k) ? audHtml(l.k) : ''}</div>`;
+    <small class="mu">${new Date(l.t).toLocaleString('pl-PL')}${l.by ? ' · <b>' + esc(cap(l.by)) + '</b>' : ''}${parts}</small>${l.wz === 'ok' ? '<span class="wzt ok">✓ zgodne z WZ' + (l.wzNo ? ' ' + esc(l.wzNo) : '') + '</span>' : l.wz === 'no' ? '<span class="wzt no">✗ niezgodne z WZ' + (l.wzNo ? ' ' + esc(l.wzNo) : '') + (l.wzN ? ': ' + esc(l.wzN) : '') + '</span>' : l.wz === 'none' ? '<span class="wzt">bez WZ</span>' : ''}${its}${canDel && l.k && AUD[l.k] && audOpen.has(l.k) ? audHtml(l.k) : ''}</div>`;
   }).join('') + (more > 0 ? `<button type="button" id="logMore" class="logmore">Pokaż kolejne ${Math.min(LOG_STEP, more)} (zostało ${more})</button>` : '') || '<p class="mu">' + (f || q ? 'Nic nie pasuje.' : 'Brak zapisanych zmian.') + '</p>';
   if (q) markText($('#logL'), q);
 }
