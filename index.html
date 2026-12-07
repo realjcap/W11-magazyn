@@ -170,7 +170,7 @@ dialog h2{font-size:17px;margin:0 0 12px}
 .wzb{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.wzb button{flex:1 1 110px;font-weight:700}.wzb #opWzNone.on{background:var(--mu);border-color:var(--mu);color:#fff}
 .wzf{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.wzf span{font-size:12px}
 #opWzCmp{margin-top:8px;padding:8px 10px;border:1px solid var(--bd);border-radius:10px;max-height:260px;overflow:auto}.wzst{margin:0 0 6px;font-weight:800}.wzst.ok{color:var(--in)}.wzst.no{color:var(--rd)}.wzwarn{margin:0 0 6px;font-size:12.5px;color:#b26a00;font-weight:700}
-.wzt2>div{display:grid;grid-template-columns:minmax(0,1fr) 44px 70px;gap:6px;padding:3px 0;font-size:13px;border-bottom:1px solid color-mix(in srgb,var(--bd) 60%,transparent)}.wzt2>div>span+span{text-align:right;font-variant-numeric:tabular-nums}.wzt2 .h{color:var(--mu);font-size:11px}.wzt2 .d{color:var(--rd);font-weight:700}.wzt2 small{color:var(--mu);font-weight:400}.wzb #opWzOk.on{background:var(--in);border-color:var(--in);color:#fff}.wzb #opWzNo.on{background:var(--rd);border-color:var(--rd);color:#fff}.wzw input{margin-top:8px;width:100%}
+.wzt2>div{display:grid;grid-template-columns:minmax(0,1fr) 44px 70px;gap:6px;padding:3px 0;font-size:13px;border-bottom:1px solid color-mix(in srgb,var(--bd) 60%,transparent)}.wzt2>div>span+span{text-align:right;font-variant-numeric:tabular-nums}.wzt2 .h{color:var(--mu);font-size:11px}.wzt2 .d{color:var(--rd);font-weight:700}.wzt2 small{color:var(--mu);font-weight:400}.wzt2 small.wzu{color:#b26a00;display:block}.wzb #opWzOk.on{background:var(--in);border-color:var(--in);color:#fff}.wzb #opWzNo.on{background:var(--rd);border-color:var(--rd);color:#fff}.wzw input{margin-top:8px;width:100%}
 .f small{display:block;margin-bottom:3px;color:var(--mu)}
 .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
 .lg{padding:8px 0;border-bottom:1px solid var(--bd)}
@@ -1127,7 +1127,7 @@ details[open]>summary .chev{transform:rotate(90deg)}
   </div>
   <label class="f" id="opWhenW" hidden><small>Data i godzina dostawy (puste = teraz)</small><input type="datetime-local" id="opWhen"></label>
   <div class="f wzw" id="opWzW" hidden><small>Czy dostawa zgadza się z WZ?</small>
-    <div class="wzf"><button type="button" id="opWzLoad">📄 Wczytaj WZ</button><input type="file" id="opWzFile" accept=".docx,.pdf,image/*" hidden><span id="opWzInfo" class="mu">plik .docx – porówna się sam</span></div>
+    <div class="wzf"><button type="button" id="opWzLoad">📄 Wczytaj WZ</button><input type="file" id="opWzFile" accept=".docx,.pdf,image/*" hidden><span id="opWzInfo" class="mu">plik .docx, PDF albo zdjęcie</span></div>
     <div id="opWzCmp" hidden></div>
     <div class="wzb"><button type="button" id="opWzOk" data-v="ok">✓ Zgadza się z WZ</button><button type="button" id="opWzNo" data-v="no">✗ Nie zgadza się</button><button type="button" id="opWzNone" data-v="none">Brak WZ</button></div>
     <input id="opWzN" maxlength="600" placeholder="Co się nie zgadza? np. brak 5 szt. M, 2 szt. L więcej niż na WZ" hidden>
@@ -2177,7 +2177,7 @@ function openOp(m, id, kind) {
   $('#opT').textContent = opKind ? 'Liczenie / korekta' : MODES[m].t;
   $('#opOk').className = MODES[m].c;
   $('#opOk').textContent = MODES[m].ok;
-  $('#opNote').value = ''; $('#opWhen').value = ''; opWz = ''; $('#opWzN').value = ''; wzData = null; $('#opWzFile').value = ''; $('#opWzInfo').textContent = 'plik .docx – porówna się sam'; wzShow(); wzCmpRender();
+  $('#opNote').value = ''; $('#opWhen').value = ''; opWz = ''; $('#opWzN').value = ''; wzData = null; $('#opWzFile').value = ''; $('#opWzInfo').textContent = 'plik .docx, PDF albo zdjęcie'; wzShow(); wzCmpRender();
   $('#opQ').value = '';
   const p = id ? S.products.find(x => x.id === id) : null;
   if (p) pickItem(p); else showPick();
@@ -2231,18 +2231,43 @@ function wzParseDocx(xml) {
 const wzProd = sku => S.products.find(p => p.sku.toUpperCase() === sku || (p.oldSku && p.oldSku.toUpperCase() === sku));
 $('#opWzLoad').onclick = () => $('#opWzFile').click();
 $('#opWzFile').onchange = async () => {
-  const f = $('#opWzFile').files[0]; if (!f) return;
-  if (!/\.docx$/i.test(f.name)) { $('#opWzFile').value = ''; return say('Na razie strona odczytuje tylko WZ w pliku .docx. Skan lub zdjęcie – zaznacz zgodność ręcznie.'); }
+  const f = $('#opWzFile').files[0], b = $('#opWzLoad'); if (!f || b.disabled) return;
+  const docx = /\.docx$/i.test(f.name);
+  if (!docx && !/^(application\/pdf|image\/)/.test(f.type) && !/\.(pdf|jpe?g|png|webp|heic)$/i.test(f.name)) { $('#opWzFile').value = ''; return say('Wybierz WZ jako .docx, PDF albo zdjęcie.'); }
+  b.disabled = true; if (!docx) $('#opWzInfo').textContent = 'Czytam WZ… (do pół minuty)';
   try {
-    const r = wzParseDocx(await zipEntry(await f.arrayBuffer(), 'word/document.xml'));
-    if (!r.items.length) throw new Error('nie znalazłem tabelek z kodem SKU');
-    r.items.forEach(x => { x.p = wzProd(x.sku); const sm = Object.values(x.sizes).reduce((a, b) => a + b, 0); x.bad = x.total != null && x.total !== sm; });
-    wzData = { no: r.no, file: f.name, items: r.items };
-    $('#opWzInfo').textContent = (r.no ? 'WZ ' + r.no + ' · ' : '') + r.items.length + ' ' + (r.items.length === 1 ? 'model' : 'modeli') + ' z pliku';
+    const r = docx ? wzParseDocx(await zipEntry(await f.arrayBuffer(), 'word/document.xml')) : await wzAi(f);
+    if (!r.items.length) throw new Error(docx ? 'nie znalazłem tabelek z kodem SKU' : 'nie znalazłem żadnych pozycji');
+    r.items.forEach(x => {
+      x.p = x.sku ? wzProd(x.sku) : null;
+      if (x.p) { const ks = Object.keys(x.p.sizes || {}), al = { XXL: '2XL', '2XL': 'XXL', XXXL: '3XL', '3XL': 'XXXL' }, o = {}; Object.entries(x.sizes).forEach(([z, q]) => { const k = ks.includes(z) ? z : ks.includes(al[z]) ? al[z] : z; o[k] = (o[k] || 0) + q; }); x.sizes = o; }
+      const sm = Object.values(x.sizes).reduce((a, c) => a + c, 0); x.bad = x.total != null && x.total !== sm;
+    });
+    wzData = { no: r.no, file: f.name, items: r.items, ai: !docx };
+    $('#opWzInfo').textContent = (r.no ? 'WZ ' + r.no + ' · ' : '') + r.items.length + ' ' + (r.items.length === 1 ? 'model' : 'modeli') + (docx ? ' z pliku' : ' odczytane przez AI');
     wzCmpRender();
-  } catch (x) { wzData = null; wzCmpRender(); say('Nie udało się odczytać WZ: ' + (x.message || x)); }
-  $('#opWzFile').value = '';
+  } catch (x) { wzData = null; wzCmpRender(); $('#opWzInfo').textContent = 'plik .docx, PDF albo zdjęcie'; say('Nie udało się odczytać WZ: ' + (x.message || x)); }
+  b.disabled = false; $('#opWzFile').value = '';
 };
+// skan / zdjęcie WZ – odczyt przez AI na workerze (klucz tylko tam)
+const WZ_WORKER = 'https://w11-slack.kuba05cz.workers.dev';
+async function wzImg(f) {
+  const bm = await createImageBitmap(f), k = Math.min(1, 2400 / Math.max(bm.width, bm.height)), c = document.createElement('canvas');
+  c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+  return await new Promise(r => c.toBlob(r, 'image/jpeg', .88));
+}
+async function wzAi(f) {
+  if (!slUser() || !auth || !auth.currentUser) throw new Error('odczyt skanów tylko dla kont delma i rudy');
+  const pdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name), bl = pdf ? f : await wzImg(f);
+  if (bl.size > 14e6) throw new Error('plik jest za duży (max ok. 14 MB)');
+  const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(bl); });
+  const tok = await auth.currentUser.getIdToken();
+  const r = await fetch((SL.url || WZ_WORKER).replace(/\/+$/, '') + '/wz', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ mime: pdf ? 'application/pdf' : 'image/jpeg', data, products: S.products.map(p => ({ sku: p.sku, name: p.name })) }) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.message || d.error || ('HTTP ' + r.status));
+  d.items.forEach(x => { x.label = x.name; });
+  return d;
+}
 // porównanie: WZ kontra to, co wpisane (lista + otwarty formularz; sztuki na stan i bez naklejki razem)
 function wzDiff() {
   if (!wzData) return null;
@@ -2250,9 +2275,9 @@ function wzDiff() {
   const got = new Map(); all.forEach(l => { const m = got.get(l.id) || {}; [l.d, l.s].forEach(o => Object.entries(o || {}).forEach(([z, q]) => { m[z] = (m[z] || 0) + q; })); got.set(l.id, m); });
   const rows = [], seen = new Set();
   wzData.items.forEach(x => {
-    if (!x.p) { rows.push({ n: x.sku, sku: x.sku, z: '', w: Object.values(x.sizes).reduce((a, b) => a + b, 0), c: null, miss: true }); return; }
+    if (!x.p) { rows.push({ n: x.sku || x.label || '?', u: x.unsure && x.note, sku: x.sku || x.label, z: '', w: Object.values(x.sizes).reduce((a, b) => a + b, 0), c: null, miss: true }); return; }
     seen.add(x.p.id); const g = got.get(x.p.id) || {};
-    new Set([...Object.keys(x.sizes), ...Object.keys(g)]).forEach(z => rows.push({ n: x.p.name, sku: x.p.sku, z, w: x.sizes[z] || 0, c: g[z] || 0, bad: x.bad }));
+    new Set([...Object.keys(x.sizes), ...Object.keys(g)]).forEach((z, i) => rows.push({ n: x.p.name, sku: x.p.sku, z, w: x.sizes[z] || 0, c: g[z] || 0, bad: x.bad, u: !i && x.unsure ? (x.note || 'niepewny odczyt') : '' }));
   });
   got.forEach((g, id) => { if (seen.has(id)) return; const p = S.products.find(q => q.id === id); Object.entries(g).forEach(([z, q]) => rows.push({ n: p ? p.name : id, sku: p ? p.sku : '', z, w: 0, c: q, extra: true })); });
   rows.sort((a, b) => a.n.localeCompare(b.n, 'pl') || bySize(a.z, b.z));
@@ -2267,9 +2292,9 @@ function wzCmpRender() {
   const el = $('#opWzCmp'); if (!wzData) { el.hidden = true; el.innerHTML = ''; return; }
   const r = wzDiff(); el.hidden = false;
   const bad = wzData.items.filter(x => x.bad);
-  el.innerHTML = (bad.length ? `<p class="wzwarn">⚠ Suma rozmiarów nie zgadza się z „ŁĄCZNIE” na WZ: ${bad.map(x => esc(x.sku)).join(', ')} – sprawdź dokument.</p>` : '')
+  el.innerHTML = (wzData.ai ? '<p class="wzwarn" style="color:var(--mu)">Odczytane przez AI z pisma ręcznego – przy różnicach zerknij na papier.</p>' : '') + (bad.length ? `<p class="wzwarn">⚠ Suma rozmiarów nie zgadza się z „ŁĄCZNIE” na WZ: ${bad.map(x => esc(x.sku)).join(', ')} – sprawdź dokument.</p>` : '')
     + (!r.any ? '<p class="mu" style="margin:4px 0">Wpisz policzone ilości – porównanie pojawi się tutaj.</p>' : r.diff.length ? `<p class="wzst no">✗ ${r.diff.length} ${r.diff.length === 1 ? 'różnica' : 'różnic'} z WZ</p>` : '<p class="wzst ok">✓ Wszystko zgadza się z WZ</p>')
-    + `<div class="wzt2"><div class="h"><span>Model i rozmiar</span><span>WZ</span><span>policzone</span></div>${r.rows.map(x => `<div class="${x.miss || x.w !== x.c ? 'd' : ''}"><span>${esc(x.n)} <b>${esc(x.z)}</b>${x.miss ? ' <small>brak w W11</small>' : x.extra ? ' <small>nie ma na WZ</small>' : ''}</span><span>${x.w}</span><span>${x.c == null ? '–' : x.c}</span></div>`).join('')}</div>`;
+    + `<div class="wzt2"><div class="h"><span>Model i rozmiar</span><span>WZ</span><span>policzone</span></div>${r.rows.map(x => `<div class="${x.miss || x.w !== x.c ? 'd' : ''}"><span>${esc(x.n)} <b>${esc(x.z)}</b>${x.miss ? ' <small>brak w W11</small>' : x.extra ? ' <small>nie ma na WZ</small>' : ''}${x.u ? ' <small class="wzu">⚠ ' + esc(x.u) + '</small>' : ''}</span><span>${x.w}</span><span>${x.c == null ? '–' : x.c}</span></div>`).join('')}</div>`;
 }
 $('#opF').addEventListener('input', () => { if (!wzData) return; clearTimeout(wzCmpT); wzCmpT = setTimeout(wzCmpRender, 250); });
 function fillList() {
