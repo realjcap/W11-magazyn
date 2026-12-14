@@ -321,7 +321,7 @@ $('#hub').addEventListener('click', e => {
 $('#hubX').onclick = () => $('#hub').close();
 // Vice City: silnik w ramce (ładowany dopiero po otwarciu, czyszczony po zamknięciu), na wierzchu własny ekran startowy
 const VC_URL = 'gry/vc/'; // silnik w repo (bez plików gry) – gracz importuje własną instalację, dane w pamięci przeglądarki
-const VC_OK = () => [DELMA_UID, '8atW48jZXFcEeW9lY5jPNJKpfk72', 'U3WcVET7VaOrk9ZgRYqE0PyyJT82', 'K1MHpkZBWbYTzJklCzCoXCsugUV2', 'KE9lF4D2O3a1ZfGNPa5dRIVgsB42'].includes(lbMe()); // delma, rudy, logistyka, zabieg, szwaja
+const VC_OK = () => [DELMA_UID, '8atW48jZXFcEeW9lY5jPNJKpfk72', 'U3WcVET7VaOrk9ZgRYqE0PyyJT82', 'K1MHpkZBWbYTzJklCzCoXCsugUV2', 'KE9lF4D2O3a1ZfGNPa5dRIVgsB42', '4PrtbsICg0cw1ujNv087rOVsDs02'].includes(lbMe()); // delma, rudy, logistyka, zabieg, szwaja, dlugi
 const VC_WORKER = 'https://w11-slack.kuba05cz.workers.dev'; // adres workera dla kont bez Slacka (gdy nie ma zapisanego adresu Slacka)
 const vcApi = () => SL.url || VC_WORKER;
 function vcOpen() {
