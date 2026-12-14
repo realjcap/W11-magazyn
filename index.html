@@ -5020,7 +5020,7 @@ let brLastSig = '';
 window.addEventListener('message', e => {
   if (e.source !== window || !e.data || typeof e.data !== 'object' || !e.data.w11braki) return;
   const d = e.data.w11braki; if (!R || !user || !canEdit() || !brLoaded || !d || !Array.isArray(d.orders)) return; // brLoaded: najpierw stan z bazy, dopiero potem nadpisujemy
-  const orders = d.orders.slice(0, 500).map(o => ({ id: String(o.id || '').replace(/\D/g, '').slice(0, 15), shop: String(o.shop || '').replace(/\D/g, '').slice(0, 15), c: String(o.c || '').slice(0, 600), p: String(o.p || '').slice(0, 600), star: BR_STARS.includes(o.star) ? o.star : '' })).filter(o => o.id);
+  const orders = d.orders.slice(0, 1000).map(o => ({ id: String(o.id || '').replace(/\D/g, '').slice(0, 15), shop: String(o.shop || '').replace(/\D/g, '').slice(0, 15), c: String(o.c || '').slice(0, 600), p: String(o.p || '').slice(0, 600), star: BR_STARS.includes(o.star) ? o.star : '' })).filter(o => o.id);
   const at = Math.min(Number(d.at) || 0, Date.now());
   const sig = JSON.stringify(orders);
   const prevAt = BR && Number(BR.at) || 0;
