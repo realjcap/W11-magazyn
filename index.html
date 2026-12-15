@@ -389,7 +389,7 @@ dialog[open]{opacity:1;transform:none}
 .swsec ul{margin:0;padding:0;list-style:none;font-size:13.5px}.swsec li{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px solid color-mix(in srgb,var(--bd) 60%,transparent)}.swsec li:last-child{border:0}.swsec li span:last-child{color:var(--sw);font-weight:700;white-space:nowrap;text-align:right}
 .swsec.now{border-color:color-mix(in srgb,var(--sw) 55%,var(--bd));background:color-mix(in srgb,var(--sw) 7%,transparent)}.swhist{font-size:12.5px;color:var(--mu);margin:0 0 6px}.swhist div{padding:2px 0}
 .swbtns{flex-wrap:wrap}.swbtns button{flex:1 1 180px}.swdrop{margin-top:8px;font-size:12px;padding:5px 10px;color:var(--rd);background:transparent}
-.brre{font-size:12.5px;padding:4px 10px}.brmtag{display:inline-block;width:46px;text-align:center}.bmlook{font-size:13px;margin:-4px 0 10px}.bmlook button{margin:4px 6px 0 0;font-size:13px;padding:5px 10px}.bmlook button.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}.brmx{font-size:11px;padding:1px 7px;margin-left:6px}
+.brre{font-size:12.5px;padding:4px 10px}.brord.man{border-left:4px solid #d99a00;background:color-mix(in srgb,#d99a00 6%,var(--card))}.brmtag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.05em;padding:2px 7px;border-radius:5px;background:color-mix(in srgb,#d99a00 22%,transparent);color:#a87400;margin-right:8px;vertical-align:1px}:root[data-theme=dark] .brmtag{color:#f0b429}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .brmtag{color:#f0b429}}.bmlook{font-size:13px;margin:-4px 0 10px}.bmlook button{margin:4px 6px 0 0;font-size:13px;padding:5px 10px}.bmlook button.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}.brmx{font-size:11px;padding:1px 7px;margin-left:6px}
 .brcnt b{font-size:12px;color:var(--mu);font-weight:600}
 .brsum{border:1px solid var(--bd);border-radius:10px;background:var(--card);margin-bottom:12px;overflow:hidden}
 .brsum h3{margin:0;padding:9px 12px;font-size:14px;border-bottom:1px solid var(--bd)}
@@ -1060,7 +1060,7 @@ details[open]>summary .chev{transform:rotate(90deg)}
   <div id="liList"></div>
 </section>
 <section id="vBr" hidden>
-  <div class="brhead"><b>BRAK – do weryfikacji</b><span id="brAt" class="mu"></span><span id="brCnt" class="brcnt"></span><button type="button" id="bmOpen" class="brre" hidden title="Etykieta z rzeczą, której nie ma – zamówienie jest już w statusie wysłane">＋ Brak z etykiety</button><input type="search" id="brQ" placeholder="Szukaj: model, SKU, nr zamówienia" aria-label="Szukaj w brakach" autocomplete="off"><select id="brSort" class="hsort" aria-label="Kolejność braków"><option value="">Kolejność domyślna</option><option value="typ">Typ ubrania</option></select><label class="brgr" title="Zamówienia, które w BaseLinkerze mają już zieloną gwiazdkę"><input type="checkbox" id="brGreen"> pokaż też z zieloną ★ <b id="brGrN"></b></label></div>
+  <div class="brhead"><b>BRAK – do weryfikacji</b><span id="brAt" class="mu"></span><span id="brCnt" class="brcnt"></span><button type="button" id="bmOpen" class="brre" hidden title="Etykieta z rzeczą, której nie ma – zamówienie jest już w statusie wysłane">＋ Brak z etykiety</button><input type="search" id="brQ" placeholder="Szukaj: model, SKU, nr zamówienia" aria-label="Szukaj w brakach" autocomplete="off"><select id="brSort" class="hsort" aria-label="Kolejność braków"><option value="">Kolejność domyślna</option><option value="typ">Typ ubrania</option></select><label class="brgr" title="Zamówienia, które w BaseLinkerze mają już zieloną gwiazdkę"><input type="checkbox" id="brGreen"> pokaż też z zieloną ★ <b id="brGrN"></b></label><label class="brgr" title="Pokaż tylko braki dodane z etykiet (zamówienia już wysłane w BaseLinkerze)"><input type="checkbox" id="brManF"> tylko z etykiet <b id="brManN"></b></label></div>
   <div id="brSum"></div>
   <div id="brBar" class="brbar" hidden><span id="brBarN"></span><button type="button" id="brAll" class="e">Zaznacz wszystkie</button><button type="button" id="brNone" class="e">Odznacz</button><span id="brMS" class="brms" title="Daj gwiazdkę wszystkim zaznaczonym"></span></div>
   <div id="brFlt" class="brflt" hidden></div>
@@ -4711,7 +4711,7 @@ function brMan(all) {
   const g = new Map();
   Object.entries(BM || {}).sort((a, b) => (Number(a[1] && a[1].t) || 0) - (Number(b[1] && b[1].t) || 0)).forEach(([k, m]) => {
     const p = m && S.products.find(x => x.id === m.pid); if (!p) return;
-    const id = txt(m.id, 20), z = txt(m.z, 12), o = g.get(id) || { id, shop: 'z etykiety' + (m.by ? ' · ' + cap(m.by) : ''), c: '', p: '', star: '', man: k, keys: [], by: m.by || '' };
+    const id = txt(m.id, 20), z = txt(m.z, 12), o = g.get(id) || { id, shop: m.by ? 'dodał(a): ' + cap(m.by) : '', c: '', p: '', star: '', man: k, keys: [], by: m.by || '' };
     // „1 x MODEL SKU: XXX-S” – rozmiar przy SKU, osobna linijka na każdą rzecz (jak w uwagach z BaseLinkera)
     o.c += (o.c ? '\n' : '') + (Number(m.q) || 1) + ' x ' + p.name + ' SKU: ' + p.sku + (/\s/.test(z) ? ' | Rozmiar: ' + z : '-' + z);
     o.p += (o.p ? ' | ' : '') + p.name; o.keys.push(k);
@@ -4720,6 +4720,7 @@ function brMan(all) {
   return [...g.values()];
 }
 const brManOf = id => brMan(true).find(o => o.id === id);
+let brManOnly = false; try { brManOnly = localStorage.getItem('w11-br-man') === '1'; } catch (e) {}
 let brShowGreen = false; try { brShowGreen = localStorage.getItem('w11-br-green') === '1'; } catch (e) {}
 // produkty do dopasowania: z uwag sprzedawcy, a gdy w uwagach nic nie rozpoznano – z listy produktów zamówienia
 // unsure = brak uwag, a w zamówieniu jest kilka modeli → nie wiadomo, którego brakuje
@@ -4776,7 +4777,8 @@ function renderBraki() {
   $('#brCnt').innerHTML = at ? `<i class="all" title="Zamówienia w statusie BRAK w BaseLinkerze + braki dodane z etykiet">${n + ng} zam.</i><b>=</b><i class="todo" title="Bez zielonej i czerwonej ★ – ta liczba jest przy zakładce Braki">${nb} do zrobienia</i><b>+</b><i class="r" title="Z czerwoną ★ – nie liczą się do zakładki">${nr} ★ czerwona</i>${nx ? `<b>+</b><i class="ext" title="Zamówienia tylko z rzeczami spoza W11 (np. kubek, wafle) – nie liczą się do zakładki">${nx} spoza W11</i>` : ''}<b>+</b><i class="g" title="Z zieloną ★ – już ogarnięte, ukryte (pokaż je zaznaczając „pokaż też z zieloną ★”)">${ng} ★ zielona</i>` : '';
   // zestawienie: model + rozmiar → ile zamówień, ile jest na stanie
   const need = new Map();
-  const per = os.map(o => {
+  $('#brManN').textContent = '(' + brMan().length + ')';
+  const per = (brManOnly ? os.filter(o => o.man) : os).map(o => {
     const { hs, src, unsure } = brHits(o);
     const pt = brPartOf(o.id);
     if (o.star !== 'green' && o.star !== 'red') hs.forEach(h => { const zs = h.sizes.size ? [...h.sizes] : ['']; zs.forEach(z => { const k = h.p.id + '|' + z; if (z && pt[h.p.id + '|' + brZk(z)]) return; /* ten model z zamówienia zbiorczego już zebrany */ const x = need.get(k) || { p: h.p, z, n: 0, u: 0, q: 0 }; if (unsure) x.u++; else { x.n++; x.q += brQ1(h, z); if (o.star === 'orange') x.or = (x.or || 0) + 1; } need.set(k, x); }); });
@@ -4809,7 +4811,7 @@ function renderBraki() {
   { const vis = new Set(shown.map(r => r.o.id)); for (const id of [...brSel]) if (!vis.has(id)) brSel.delete(id); } // zaznaczone, ale ukryte filtrem/wyszukiwarką – nie mogą dostać gwiazdki
   $('#brFlt').hidden = !brFlt;
   if (brFlt) $('#brFlt').innerHTML = `<span>Zamówienia z modelem: <b>${esc(fx.p ? fx.p.name : '?')}${fx.z ? ' ' + esc(fx.z) : ''}</b> (${shown.length})</span><button type="button" id="brFltX" class="e">✕ Pokaż wszystkie</button>`;
-  $('#brList').innerHTML = shown.map(({ o, hs, src, unsure }) => `<div class="brord${o.star === 'green' ? ' gr' : ''}${brSel.has(o.id) ? ' brsl' : ''}${brMoving.has(o.id) ? ' brmv' : ''}">${o.man ? '<span class="brmtag" title="Dodane z etykiety – zniknie samo, gdy model pojedzie na Mszczonowską">🏷</span>' : `<input type="checkbox" class="brsel" data-id="${esc(o.id)}"${brSel.has(o.id) ? ' checked' : ''}${brMoving.has(o.id) ? ' disabled' : ''} title="Zaznacz (gwiazdka dla wielu naraz)"><button type="button" class="brstar ${brPend[o.id] !== undefined ? 'pend ' : ''}${esc(brPend[o.id] !== undefined ? brPend[o.id] : o.star)}" data-id="${esc(o.id)}" title="Gwiazdka w BaseLinkerze">${(brPend[o.id] !== undefined ? brPend[o.id] : o.star) ? '★' : '☆'}</button>`}<a class="no" href="https://panel.baselinker.com/orders.php#order:${encodeURIComponent(o.id)}" target="_blank" rel="noopener">#${esc(o.id)}</a>${o.shop ? ' <small class="mu">(' + esc(o.shop) + ')</small>' : ''}${o.man && (canEdit() || o.by === user) ? `<button type="button" class="brmx" data-man="${esc(o.man)}" title="Usuń brak z etykiety">✕ usuń</button>` : ''}
+  $('#brList').innerHTML = shown.map(({ o, hs, src, unsure }) => `<div class="brord${o.man ? ' man' : ''}${o.star === 'green' ? ' gr' : ''}${brSel.has(o.id) ? ' brsl' : ''}${brMoving.has(o.id) ? ' brmv' : ''}">${o.man ? '<span class="brmtag" title="Dodane z etykiety – zniknie samo, gdy model pojedzie na Mszczonowską">ETYKIETA</span>' : `<input type="checkbox" class="brsel" data-id="${esc(o.id)}"${brSel.has(o.id) ? ' checked' : ''}${brMoving.has(o.id) ? ' disabled' : ''} title="Zaznacz (gwiazdka dla wielu naraz)"><button type="button" class="brstar ${brPend[o.id] !== undefined ? 'pend ' : ''}${esc(brPend[o.id] !== undefined ? brPend[o.id] : o.star)}" data-id="${esc(o.id)}" title="Gwiazdka w BaseLinkerze">${(brPend[o.id] !== undefined ? brPend[o.id] : o.star) ? '★' : '☆'}</button>`}<a class="no" href="https://panel.baselinker.com/orders.php#order:${encodeURIComponent(o.id)}" target="_blank" rel="noopener">#${esc(o.id)}</a>${o.shop ? ' <small class="mu">(' + esc(o.shop) + ')</small>' : ''}${o.man && (canEdit() || o.by === user) ? `<button type="button" class="brmx" data-man="${esc(o.man)}" title="Usuń brak z etykiety">✕ usuń</button>` : ''}
     <div class="cm${o.c ? '' : ' none'}">${o.c ? esc(o.c) : 'brak uwag sprzedawcy'}</div>${o.p && src === o.p && hs.length ? `<div class="pr">${unsure ? '⚠ ' + (o.c ? 'Uwagi bez modelu z W11' : 'Brak uwag') + ' – nie wiadomo, którego modelu brakuje. ' : (o.c ? 'Uwagi bez modelu z W11' : 'Brak uwag') + ' – model wzięty z zamówienia. '}W zamówieniu: ${hs.map(h => esc(h.p.name) + (h.sizes.size ? ' <b>' + esc([...h.sizes].join(', ')) + '</b>' : '')).join(' · ')}</div>` : ''}${hs.length ? brStockHtml(hs, hs.length > 1 ? brPartOf(o.id) : null) : ''}</div>`).join('')
     || (bq ? '<p class="mu">Nic nie pasuje do „' + esc(bq) + '”.</p>' : at ? '<p class="mu">Nie ma teraz zamówień w tym statusie.</p>' : '');
 }
@@ -4817,6 +4819,8 @@ function renderBraki() {
 [['liSort', () => renderLista()], ['brSort', () => renderBraki()]].forEach(([id, f]) => { const el = document.getElementById(id);
   try { const v = localStorage.getItem('w11_' + id); if (v) el.value = v; } catch (e) {}
   el.onchange = () => { try { localStorage.setItem('w11_' + id, el.value); } catch (e) {} f(); }; });
+$('#brManF').checked = brManOnly;
+$('#brManF').onchange = e => { brManOnly = e.target.checked; try { localStorage.setItem('w11-br-man', brManOnly ? '1' : '0'); } catch (x) {} renderBraki(); };
 $('#brGreen').onchange = e => { brShowGreen = e.target.checked; try { localStorage.setItem('w11-br-green', brShowGreen ? '1' : '0'); } catch (x) {} renderBraki(); };
 // --- brak z etykiety: numer zamówienia + model + rozmiar (dodają też brygadziści)
 let bmP = null;
