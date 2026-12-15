@@ -1371,7 +1371,7 @@ details[open]>summary .chev{transform:rotate(90deg)}
 </dialog>
 <dialog id="bmd">
   <h2>Brak z etykiety</h2>
-  <label class="f"><small>Numer zamówienia – kod kreskowy na etykiecie</small><span class="qw"><input id="bmId" inputmode="numeric" maxlength="12" placeholder="np. 874599745" autocomplete="off"><button type="button" class="qsc" id="bmScan" aria-label="Skanuj kod" title="Skanuj kod z etykiety"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3M7 8v8M10 8v8M13 8v8M16 8v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></span></label>
+  <label class="f"><small>Numer zamówienia – kod kreskowy na etykiecie (nieobowiązkowy)</small><span class="qw"><input id="bmId" inputmode="numeric" maxlength="12" placeholder="np. 874599745" autocomplete="off"><button type="button" class="qsc" id="bmScan" aria-label="Skanuj kod" title="Skanuj kod z etykiety"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3M7 8v8M10 8v8M13 8v8M16 8v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></span></label>
   <div id="bmLook" class="bmlook" hidden></div>
   <div class="f liadd"><small>Model</small><input type="search" id="bmQ" placeholder="Szukaj modelu, np. joggers heather" autocomplete="off"><div id="bmSug" class="lisug" hidden></div></div>
   <div id="bmSel" class="lisel" hidden>
@@ -4712,7 +4712,7 @@ function brMan(all) {
   const g = new Map();
   Object.entries(BM || {}).sort((a, b) => (Number(a[1] && a[1].t) || 0) - (Number(b[1] && b[1].t) || 0)).forEach(([k, m]) => {
     const p = m && S.products.find(x => x.id === m.pid); if (!p) return;
-    const id = txt(m.id, 20), z = txt(m.z, 12), o = g.get(id) || { id, shop: m.by ? 'dodał(a): ' + cap(m.by) : '', c: '', p: '', star: '', man: k, keys: [], by: m.by || '' };
+    const nr = /^\d{4,15}$/.test(m.id) ? txt(m.id, 20) : '', id = nr || '99' + (Number(m.t) || 0), z = txt(m.z, 12), o = g.get(id) || { id, nr, shop: m.by ? 'dodał(a): ' + cap(m.by) : '', c: '', p: '', star: '', man: k, keys: [], by: m.by || '' };
     // „1 x MODEL SKU: XXX-S” – rozmiar przy SKU, osobna linijka na każdą rzecz (jak w uwagach z BaseLinkera)
     o.c += (o.c ? '\n' : '') + (Number(m.q) || 1) + ' x ' + p.name + ' SKU: ' + p.sku + (/\s/.test(z) ? ' | Rozmiar: ' + z : '-' + z);
     o.p += (o.p ? ' | ' : '') + p.name; o.keys.push(k);
@@ -4812,7 +4812,7 @@ function renderBraki() {
   { const vis = new Set(shown.map(r => r.o.id)); for (const id of [...brSel]) if (!vis.has(id)) brSel.delete(id); } // zaznaczone, ale ukryte filtrem/wyszukiwarką – nie mogą dostać gwiazdki
   $('#brFlt').hidden = !brFlt;
   if (brFlt) $('#brFlt').innerHTML = `<span>Zamówienia z modelem: <b>${esc(fx.p ? fx.p.name : '?')}${fx.z ? ' ' + esc(fx.z) : ''}</b> (${shown.length})</span><button type="button" id="brFltX" class="e">✕ Pokaż wszystkie</button>`;
-  $('#brList').innerHTML = shown.map(({ o, hs, src, unsure }) => `<div class="brord${o.man ? ' man' : ''}${o.star === 'green' ? ' gr' : ''}${brSel.has(o.id) ? ' brsl' : ''}${brMoving.has(o.id) ? ' brmv' : ''}">${o.man ? '<span class="brmtag" title="Dodane z etykiety – zniknie samo, gdy model pojedzie na Mszczonowską">ETYKIETA</span>' : `<input type="checkbox" class="brsel" data-id="${esc(o.id)}"${brSel.has(o.id) ? ' checked' : ''}${brMoving.has(o.id) ? ' disabled' : ''} title="Zaznacz (gwiazdka dla wielu naraz)"><button type="button" class="brstar ${brPend[o.id] !== undefined ? 'pend ' : ''}${esc(brPend[o.id] !== undefined ? brPend[o.id] : o.star)}" data-id="${esc(o.id)}" title="Gwiazdka w BaseLinkerze">${(brPend[o.id] !== undefined ? brPend[o.id] : o.star) ? '★' : '☆'}</button>`}<a class="no" href="https://panel.baselinker.com/orders.php#order:${encodeURIComponent(o.id)}" target="_blank" rel="noopener">#${esc(o.id)}</a>${o.shop ? ' <small class="mu">(' + esc(o.shop) + ')</small>' : ''}${o.man && (canEdit() || o.by === user) ? `<button type="button" class="brmx" data-man="${esc(o.man)}" title="Usuń brak z etykiety">✕ usuń</button>` : ''}
+  $('#brList').innerHTML = shown.map(({ o, hs, src, unsure }) => `<div class="brord${o.man ? ' man' : ''}${o.star === 'green' ? ' gr' : ''}${brSel.has(o.id) ? ' brsl' : ''}${brMoving.has(o.id) ? ' brmv' : ''}">${o.man ? '<span class="brmtag" title="Dodane z etykiety – zniknie samo, gdy model pojedzie na Mszczonowską">ETYKIETA</span>' : `<input type="checkbox" class="brsel" data-id="${esc(o.id)}"${brSel.has(o.id) ? ' checked' : ''}${brMoving.has(o.id) ? ' disabled' : ''} title="Zaznacz (gwiazdka dla wielu naraz)"><button type="button" class="brstar ${brPend[o.id] !== undefined ? 'pend ' : ''}${esc(brPend[o.id] !== undefined ? brPend[o.id] : o.star)}" data-id="${esc(o.id)}" title="Gwiazdka w BaseLinkerze">${(brPend[o.id] !== undefined ? brPend[o.id] : o.star) ? '★' : '☆'}</button>`}${o.man && !o.nr ? '<span class="no mu">bez numeru zamówienia</span>' : `<a class="no" href="https://panel.baselinker.com/orders.php#order:${encodeURIComponent(o.id)}" target="_blank" rel="noopener">#${esc(o.id)}</a>`}${o.shop ? ' <small class="mu">(' + esc(o.shop) + ')</small>' : ''}${o.man && (canEdit() || o.by === user) ? `<button type="button" class="brmx" data-man="${esc(o.man)}" title="Usuń brak z etykiety">✕ usuń</button>` : ''}
     <div class="cm${o.c ? '' : ' none'}">${o.c ? esc(o.c) : 'brak uwag sprzedawcy'}</div>${o.p && src === o.p && hs.length ? `<div class="pr">${unsure ? '⚠ ' + (o.c ? 'Uwagi bez modelu z W11' : 'Brak uwag') + ' – nie wiadomo, którego modelu brakuje. ' : (o.c ? 'Uwagi bez modelu z W11' : 'Brak uwag') + ' – model wzięty z zamówienia. '}W zamówieniu: ${hs.map(h => esc(h.p.name) + (h.sizes.size ? ' <b>' + esc([...h.sizes].join(', ')) + '</b>' : '')).join(' · ')}</div>` : ''}${hs.length ? brStockHtml(hs, hs.length > 1 ? brPartOf(o.id) : null) : ''}</div>`).join('')
     || (bq ? '<p class="mu">Nic nie pasuje do „' + esc(bq) + '”.</p>' : at ? '<p class="mu">Nie ma teraz zamówień w tym statusie.</p>' : '');
 }
@@ -4900,13 +4900,13 @@ function bmLookup(id) {
 $('#bmd').addEventListener('close', () => { if (bmReq) { bmReq.off(); bmReq = null; } });
 $('#bmOk').onclick = async () => {
   const id = $('#bmId').value.replace(/\D/g, ''), z = ($('#bmZ').querySelector('button.on') || {}).dataset?.z, q = Math.max(1, Math.min(99, parseInt($('#bmN').value) || 1));
-  if (!/^\d{6,12}$/.test(id)) { $('#bmId').focus(); return say('Wpisz albo zeskanuj numer zamówienia z etykiety.'); }
+  if (id && !/^\d{6,12}$/.test(id)) { $('#bmId').focus(); return say('Numer zamówienia ma 6–12 cyfr – popraw albo zostaw puste.'); }
   const multi = bmOn.size > 1 ? [...bmOn].map(i => bmItems[i]).filter(x => x && x.z) : null;
   if (multi && multi.length < bmOn.size) return say('Przy jednej z zaznaczonych rzeczy nie rozpoznałem rozmiaru – zaznacz ją osobno i wybierz rozmiar.');
   if (!multi) { if (!bmP) { $('#bmQ').focus(); return say('Wybierz model.'); } if (!z) return say('Wybierz rozmiar.'); }
   const add = multi ? multi.map(x => ({ p: x.p, z: x.z, q: x.q })) : [{ p: bmP, z, q }];
-  if (brBL(true).some(o => o.id === id && o.star !== 'green') && !await ask('Zamówienie ' + id + ' jest już na brakach z BaseLinkera. Dodać mimo to?')) return;
-  const dup = add.filter(a => Object.values(BM || {}).some(m => m && m.id === id && m.pid === a.p.id && m.z === a.z));
+  if (id && brBL(true).some(o => o.id === id && o.star !== 'green') && !await ask('Zamówienie ' + id + ' jest już na brakach z BaseLinkera. Dodać mimo to?')) return;
+  const dup = id ? add.filter(a => Object.values(BM || {}).some(m => m && m.id === id && m.pid === a.p.id && m.z === a.z)) : [];
   if (dup.length && !await ask('W zamówieniu ' + id + ' jest już brak: ' + dup.map(a => a.p.name + ' ' + a.z).join(', ') + '. Dodać jeszcze raz?')) return;
   // sztuki z wysyłek z ostatnich 1,5 h, których nie zajęły inne braki (zwykłe i z etykiet) – taki model już jedzie
   const cov = [], used = Object.assign({}, BR && BR.used || {}, brUsedLocal), upU = {};
@@ -4933,16 +4933,16 @@ $('#bmOk').onclick = async () => {
   }
   if (!online()) return;
   try {
-    const up = {}; add.forEach(a => { up[db.ref(ROOT + '-brman').push().key] = { id, pid: a.p.id, z: a.z, q: a.q, by: user || '', t: firebase.database.ServerValue.TIMESTAMP }; });
+    const up = {}; add.forEach(a => { up[db.ref(ROOT + '-brman').push().key] = { id: id || '-', pid: a.p.id, z: a.z, q: a.q, by: user || '', t: firebase.database.ServerValue.TIMESTAMP }; });
     await db.ref(ROOT + '-brman').update(up);
-    $('#bmd').close(); toast('Dodano brak z etykiety: #' + id + ' · ' + add.map(a => a.p.name + ' ' + a.z + (a.q > 1 ? ' × ' + a.q : '')).join(', ')); SFX.play('tick');
+    $('#bmd').close(); toast('Dodano brak z etykiety: ' + (id ? '#' + id + ' · ' : '') + add.map(a => a.p.name + ' ' + a.z + (a.q > 1 ? ' × ' + a.q : '')).join(', ')); SFX.play('tick');
   } catch (x) { say('Nie udało się zapisać: ' + (x.message || x)); }
 };
 $('#vBr').addEventListener('click', async e => {
   const b = e.target.closest('.brmx'); if (!b) return;
   const m = BM[b.dataset.man]; if (!m || !(canEdit() || m.by === user)) return;
-  const o = brManOf(txt(m.id, 20)); if (!o) return;
-  if (!await ask('Usunąć brak z etykiety #' + m.id + (o.keys.length > 1 ? ' (' + o.keys.length + ' rzeczy)' : '') + '?')) return;
+  const o = brMan(true).find(x => x.keys.includes(b.dataset.man)); if (!o) return;
+  if (!await ask('Usunąć brak z etykiety ' + (o.nr ? '#' + o.nr : 'bez numeru') + (o.keys.length > 1 ? ' (' + o.keys.length + ' rzeczy)' : '') + '?')) return;
   const up = {}; o.keys.forEach(k => { up[k] = null; });
   db.ref(ROOT + '-brman').update(up).catch(x => say('Nie udało się usunąć: ' + (x.message || x)));
 });
