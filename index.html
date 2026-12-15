@@ -389,7 +389,7 @@ dialog[open]{opacity:1;transform:none}
 .swsec ul{margin:0;padding:0;list-style:none;font-size:13.5px}.swsec li{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px solid color-mix(in srgb,var(--bd) 60%,transparent)}.swsec li:last-child{border:0}.swsec li span:last-child{color:var(--sw);font-weight:700;white-space:nowrap;text-align:right}
 .swsec.now{border-color:color-mix(in srgb,var(--sw) 55%,var(--bd));background:color-mix(in srgb,var(--sw) 7%,transparent)}.swhist{font-size:12.5px;color:var(--mu);margin:0 0 6px}.swhist div{padding:2px 0}
 .swbtns{flex-wrap:wrap}.swbtns button{flex:1 1 180px}.swdrop{margin-top:8px;font-size:12px;padding:5px 10px;color:var(--rd);background:transparent}
-.brre{font-size:12.5px;padding:4px 10px}.brmx{font-size:11px;padding:1px 7px;margin-left:6px}
+.brre{font-size:12.5px;padding:4px 10px}.bmlook{font-size:13px;margin:-4px 0 10px}.bmlook button{margin:4px 6px 0 0;font-size:13px;padding:5px 10px}.bmlook button.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}.brmx{font-size:11px;padding:1px 7px;margin-left:6px}
 .brcnt b{font-size:12px;color:var(--mu);font-weight:600}
 .brsum{border:1px solid var(--bd);border-radius:10px;background:var(--card);margin-bottom:12px;overflow:hidden}
 .brsum h3{margin:0;padding:9px 12px;font-size:14px;border-bottom:1px solid var(--bd)}
@@ -1371,6 +1371,7 @@ details[open]>summary .chev{transform:rotate(90deg)}
 <dialog id="bmd">
   <h2>Brak z etykiety</h2>
   <label class="f"><small>Numer zamówienia – kod kreskowy na etykiecie</small><span class="qw"><input id="bmId" inputmode="numeric" maxlength="12" placeholder="np. 874599745" autocomplete="off"><button type="button" class="qsc" id="bmScan" aria-label="Skanuj kod" title="Skanuj kod z etykiety"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3M7 8v8M10 8v8M13 8v8M16 8v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></span></label>
+  <div id="bmLook" class="bmlook" hidden></div>
   <div class="f liadd"><small>Model</small><input type="search" id="bmQ" placeholder="Szukaj modelu, np. joggers heather" autocomplete="off"><div id="bmSug" class="lisug" hidden></div></div>
   <div id="bmSel" class="lisel" hidden>
     <div class="lipr"><b id="bmName"></b><small id="bmSku" class="mu"></small></div>
@@ -4829,7 +4830,7 @@ $('#bmQ').addEventListener('input', () => {
   $('#bmSug').hidden = false;
 });
 $('#bmSug').onclick = e => { const b = e.target.closest('button[data-id]'); if (b) bmPick(S.products.find(p => p.id === b.dataset.id)); };
-$('#bmOpen').onclick = () => { bmP = null; $('#bmId').value = ''; $('#bmQ').value = ''; $('#bmN').value = 1; $('#bmSel').hidden = true; $('#bmSug').hidden = true; $('#bmd').showModal(); $('#bmId').focus(); };
+$('#bmOpen').onclick = () => { bmP = null; $('#bmLook').hidden = true; $('#bmLook').textContent = ''; $('#bmId').value = ''; $('#bmQ').value = ''; $('#bmN').value = 1; $('#bmSel').hidden = true; $('#bmSug').hidden = true; $('#bmd').showModal(); $('#bmId').focus(); };
 $('#bmX').onclick = () => $('#bmd').close();
 $('#bmScan').onclick = () => { scanTarget = 'bm'; $('#scanSlot').appendChild($('#scanBox')); $('#scanD').showModal(); startCam(); };
 // skan: długi numer = zamówienie z etykiety, kod produktu = model i rozmiar
@@ -4837,9 +4838,44 @@ function bmScanCode(c) {
   stopCam(); beep(); if ($('#scanD').open) $('#scanD').close();
   const r = findCode(c);
   if (r) return bmPick(r.p, r.size && r.size !== '*' ? r.size : '');
-  if (/^\d{6,12}$/.test(c)) { $('#bmId').value = c; $('#bmQ').focus(); return; }
+  if (/^\d{6,12}$/.test(c)) { $('#bmId').value = c; bmLookup(c); return; }
   toast('Nieznany kod ' + c + '.');
 }
+// odczyt zamówienia: prośba w bazie (-brlook), laptop z rozszerzeniem otwiera je w BaseLinkerze i odsyła linijki z SKU
+let bmReq = null;
+function bmParse(lines) {
+  const ps = S.products.flatMap(p => [p.sku, p.oldSku].filter(k => k && k.length >= 4).map(k => ({ p, k: k.toUpperCase() }))).sort((a, b) => b.k.length - a.k.length), out = [];
+  lines.forEach(l => {
+    const u = String(l).toUpperCase(), m = ps.find(x => u.includes(x.k)); if (!m) return;
+    const zs = sizesOf(m.p), al = { XXL: '2XL', '2XL': 'XXL', XXXL: '3XL', '3XL': 'XXXL' }, ok = z => zs.includes(z) ? z : zs.includes(al[z]) ? al[z] : '';
+    const suf = (u.slice(u.indexOf(m.k) + m.k.length).match(/^-([A-Z0-9]{1,5})\b/) || [])[1], at = (u.match(/ROZMIAR:?\s*([A-Z0-9]{1,5})\b/) || [])[1];
+    const z = ok(suf || '') || ok(at || '') || (zs.length === 1 ? zs[0] : '');
+    const q = +((u.match(/(?:^|\s|¦)(\d{1,2})\s*(?:X|SZT)\b/) || [])[1]) || 1;
+    if (!out.some(o => o.p.id === m.p.id && o.z === z)) out.push({ p: m.p, z, q });
+  });
+  return out;
+}
+function bmLookup(id) {
+  if (bmReq) { bmReq.off(); bmReq = null; }
+  const el = $('#bmLook'); el.hidden = false;
+  if (!online()) { el.textContent = 'Brak internetu – wybierz model ręcznie.'; return; }
+  el.textContent = '⏳ Szukam zamówienia ' + id + ' w BaseLinkerze (laptop)…';
+  const ref = db.ref(ROOT + '-brlook').push(), rr = ref.child('res'); bmReq = rr;
+  ref.set({ id, by: user || '', t: firebase.database.ServerValue.TIMESTAMP }).catch(() => { el.textContent = 'Nie udało się wysłać zapytania – wybierz model ręcznie.'; });
+  const to = setTimeout(() => { if (bmReq !== rr) return; rr.off(); bmReq = null; ref.remove().catch(() => {}); el.textContent = 'Laptop z BaseLinkerem nie odpowiedział – wybierz model ręcznie.'; }, 75000);
+  rr.on('value', s => {
+    const r = s.val(); if (!r) return;
+    clearTimeout(to); rr.off(); if (bmReq === rr) bmReq = null; ref.remove().catch(() => {});
+    if ($('#bmId').value.replace(/\D/g, '') !== id) return; // w międzyczasie wpisano inny numer
+    const its = r.ok ? bmParse(Array.isArray(r.items) ? r.items : Object.values(r.items || {})) : [];
+    if (!its.length) { el.textContent = (r.ok ? 'W zamówieniu ' + id + ' nie ma modeli z W11' : 'Nie udało się odczytać: ' + (r.msg || 'błąd')) + ' – wybierz model ręcznie.'; return; }
+    el.innerHTML = 'Z zamówienia ' + esc(id) + (its.length > 1 ? ' – wybierz, czego brakuje:' : ':') + '<br>' + its.map((x, i) => `<button type="button" data-i="${i}">${esc(x.p.name)}${x.z ? ' <b>' + esc(x.z) + '</b>' : ''}${x.q > 1 ? ' × ' + x.q : ''}</button>`).join('');
+    el.onclick = e => { const b = e.target.closest('button[data-i]'); if (!b) return; const x = its[+b.dataset.i]; el.querySelectorAll('button').forEach(k => k.classList.toggle('on', k === b)); bmPick(x.p, x.z); $('#bmN').value = x.q; };
+    if (its.length === 1) el.querySelector('button').click();
+  });
+}
+{ let t = 0; $('#bmId').addEventListener('input', () => { clearTimeout(t); const v = $('#bmId').value.replace(/\D/g, ''); if (/^\d{8,12}$/.test(v)) t = setTimeout(() => bmLookup(v), 900); }); }
+$('#bmd').addEventListener('close', () => { if (bmReq) { bmReq.off(); bmReq = null; } });
 $('#bmOk').onclick = async () => {
   const id = $('#bmId').value.replace(/\D/g, ''), z = ($('#bmZ').querySelector('button.on') || {}).dataset?.z, q = Math.max(1, Math.min(99, parseInt($('#bmN').value) || 1));
   if (!/^\d{6,12}$/.test(id)) { $('#bmId').focus(); return say('Wpisz albo zeskanuj numer zamówienia z etykiety.'); }
@@ -5145,19 +5181,33 @@ function brWatchCmds() {
     brQ.push({ key: s.key, id: String(c.id || ''), star: BR_STARS.includes(c.star) ? c.star : '', act: '', ids: String(c.ids || '').split(',').filter(x => /^\d{4,15}$/.test(x)).slice(0, 100) }); brNext();
   });
 }
+const brCmdPath = k => k[0] === 'L' ? ROOT + '-brlook/' + k.slice(1) : ROOT + '-brcmd/' + k;
+let brLookW = false;
+function brWatchLook() {
+  if (brLookW || !canEdit() || document.documentElement.dataset.w11ext !== '1') return;
+  brLookW = true;
+  db.ref(ROOT + '-brlook').on('child_added', s => {
+    const c = s.val(); if (!c) return;
+    if (c.res || Date.now() - (Number(c.t) || 0) > 2 * 60 * 1000) { if (Date.now() - (Number(c.t) || 0) > 10 * 60 * 1000) s.ref.remove().catch(() => {}); return; }
+    const id = String(c.id || ''); if (!/^\d{4,15}$/.test(id)) return;
+    const skus = [...new Set(S.products.flatMap(p => [p.sku, p.oldSku]).filter(k => k && k.length >= 4))];
+    brQ.push({ key: 'L' + s.key, id, star: '', act: 'look', ids: [], skus }); brNext();
+  });
+}
+setInterval(brWatchLook, 5000);
 function brNext() {
   if (brBusy || !brQ.length) return;
   brBusy = true; const c = brQ.shift();
   window.postMessage({ w11cmd: c }, location.origin);
   brBusy = c.key;
-  setTimeout(() => { if (brBusy === c.key) { brBusy = false; db.ref(ROOT + '-brcmd/' + c.key + '/res').set({ ok: false, msg: 'brak odpowiedzi z karty BaseLinkera' }).catch(() => {}); brNext(); } }, c.act ? 100000 : 60000); // gwiazdka: rozszerzenie czeka na listę i ponawia klik – do ok. 30 s
+  setTimeout(() => { if (brBusy === c.key) { brBusy = false; db.ref(brCmdPath(c.key) + '/res').set({ ok: false, msg: 'brak odpowiedzi z karty BaseLinkera' }).catch(() => {}); brNext(); } }, c.act ? 100000 : 60000); // gwiazdka: rozszerzenie czeka na listę i ponawia klik – do ok. 30 s
 }
 window.addEventListener('message', e => {
   if (e.source !== window || !e.data || !e.data.w11cmdres) return;
   const r = e.data.w11cmdres; if (!r.key || r.key !== brBusy) return;
   brBusy = false;
-  const ref = db.ref(ROOT + '-brcmd/' + r.key);
-  ref.child('res').set({ ok: !!r.ok, msg: String(r.msg || '').slice(0, 200) }).catch(() => {});
+  const ref = db.ref(brCmdPath(r.key));
+  ref.child('res').set(Object.assign({ ok: !!r.ok, msg: String(r.msg || '').slice(0, 200) }, Array.isArray(r.items) ? { items: r.items.slice(0, 20).map(x => String(x).slice(0, 640)) } : {})).catch(() => {});
   setTimeout(() => ref.remove().catch(() => {}), 5 * 60 * 1000); // odpowiedź zostaje 5 min – telefon w tle odczyta ją po wybudzeniu
   brNext();
 });
