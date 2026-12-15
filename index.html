@@ -389,6 +389,7 @@ dialog[open]{opacity:1;transform:none}
 .swsec ul{margin:0;padding:0;list-style:none;font-size:13.5px}.swsec li{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px solid color-mix(in srgb,var(--bd) 60%,transparent)}.swsec li:last-child{border:0}.swsec li span:last-child{color:var(--sw);font-weight:700;white-space:nowrap;text-align:right}
 .swsec.now{border-color:color-mix(in srgb,var(--sw) 55%,var(--bd));background:color-mix(in srgb,var(--sw) 7%,transparent)}.swhist{font-size:12.5px;color:var(--mu);margin:0 0 6px}.swhist div{padding:2px 0}
 .swbtns{flex-wrap:wrap}.swbtns button{flex:1 1 180px}.swdrop{margin-top:8px;font-size:12px;padding:5px 10px;color:var(--rd);background:transparent}
+.brre{font-size:12.5px;padding:4px 10px}.brmx{font-size:11px;padding:1px 7px;margin-left:6px}
 .brcnt b{font-size:12px;color:var(--mu);font-weight:600}
 .brsum{border:1px solid var(--bd);border-radius:10px;background:var(--card);margin-bottom:12px;overflow:hidden}
 .brsum h3{margin:0;padding:9px 12px;font-size:14px;border-bottom:1px solid var(--bd)}
@@ -1059,7 +1060,7 @@ details[open]>summary .chev{transform:rotate(90deg)}
   <div id="liList"></div>
 </section>
 <section id="vBr" hidden>
-  <div class="brhead"><b>BRAK – do weryfikacji</b><span id="brAt" class="mu"></span><span id="brCnt" class="brcnt"></span><input type="search" id="brQ" placeholder="Szukaj: model, SKU, nr zamówienia" aria-label="Szukaj w brakach" autocomplete="off"><select id="brSort" class="hsort" aria-label="Kolejność braków"><option value="">Kolejność domyślna</option><option value="typ">Typ ubrania</option></select><label class="brgr" title="Zamówienia, które w BaseLinkerze mają już zieloną gwiazdkę"><input type="checkbox" id="brGreen"> pokaż też z zieloną ★ <b id="brGrN"></b></label></div>
+  <div class="brhead"><b>BRAK – do weryfikacji</b><span id="brAt" class="mu"></span><span id="brCnt" class="brcnt"></span><button type="button" id="bmOpen" class="brre" hidden title="Etykieta z rzeczą, której nie ma – zamówienie jest już w statusie wysłane">＋ Brak z etykiety</button><input type="search" id="brQ" placeholder="Szukaj: model, SKU, nr zamówienia" aria-label="Szukaj w brakach" autocomplete="off"><select id="brSort" class="hsort" aria-label="Kolejność braków"><option value="">Kolejność domyślna</option><option value="typ">Typ ubrania</option></select><label class="brgr" title="Zamówienia, które w BaseLinkerze mają już zieloną gwiazdkę"><input type="checkbox" id="brGreen"> pokaż też z zieloną ★ <b id="brGrN"></b></label></div>
   <div id="brSum"></div>
   <div id="brBar" class="brbar" hidden><span id="brBarN"></span><button type="button" id="brAll" class="e">Zaznacz wszystkie</button><button type="button" id="brNone" class="e">Odznacz</button><span id="brMS" class="brms" title="Daj gwiazdkę wszystkim zaznaczonym"></span></div>
   <div id="brFlt" class="brflt" hidden></div>
@@ -1366,6 +1367,17 @@ details[open]>summary .chev{transform:rotate(90deg)}
     <div class="bar" style="margin:8px 0 0"><input type="password" id="secPw" placeholder="Nowe hasło (min. 10 znaków)" autocomplete="new-password"><button type="button" id="secPwOk">Ustaw</button></div>
   </details>
   <form method="dialog" class="btns"><button value="x">Zamknij</button></form>
+</dialog>
+<dialog id="bmd">
+  <h2>Brak z etykiety</h2>
+  <label class="f"><small>Numer zamówienia – kod kreskowy na etykiecie</small><span class="qw"><input id="bmId" inputmode="numeric" maxlength="12" placeholder="np. 874599745" autocomplete="off"><button type="button" class="qsc" id="bmScan" aria-label="Skanuj kod" title="Skanuj kod z etykiety"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3M7 8v8M10 8v8M13 8v8M16 8v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></span></label>
+  <div class="f liadd"><small>Model</small><input type="search" id="bmQ" placeholder="Szukaj modelu, np. joggers heather" autocomplete="off"><div id="bmSug" class="lisug" hidden></div></div>
+  <div id="bmSel" class="lisel" hidden>
+    <div class="lipr"><b id="bmName"></b><small id="bmSku" class="mu"></small></div>
+    <div class="f"><small>Rozmiar</small><div class="lizs" id="bmZ"></div></div>
+  </div>
+  <label class="f"><small>Ilość</small><input id="bmN" type="number" inputmode="numeric" min="1" max="99" value="1"></label>
+  <div class="btns"><button type="button" id="bmX">Anuluj</button><button type="button" class="g" id="bmOk">Dodaj brak</button></div>
 </dialog>
 <dialog id="swd">
   <h2>Szwalnia</h2>
@@ -1728,6 +1740,7 @@ function startDb() {
   R.child('badc').on('value', s => { BADC = s.val() || {}; if (unlocked) render(); if (view === 'st' && stRecs) renderStats(); }, () => {});
   R.child('map/zones').on('value', s => { MZ = s.val() || {}; rebuild(); }, () => {});
   // braki: osobna gałąź poza magazynem – czytają ją tylko delma i rudy (reguły bazy)
+  if (brView()) db.ref(ROOT + '-brman').on('value', s => { BM = s.val() || {}; renderBraki(); brSweepSoon(); }, () => {});
   if (brView()) db.ref(ROOT + '-braki').on('value', s => { BR = s.val() || null; brLoaded = true; renderBraki(); brMapUpdate(); brSweepSoon(); }, () => {});
   // lista do dołożenia: osobna gałąź, tylko delma i rudy (reguły bazy)
   if (slUser()) db.ref(ROOT + '-lista').on('value', s => { LI = s.val() || {}; liSweep(); renderLista(); }, () => {});
@@ -2074,7 +2087,7 @@ function onCamCode(c) {
   if (camVote.n < (findCode(c) ? (camSlow ? 1 : 2) : (camSlow ? 2 : 4))) return;
   if (c === lastHit.c && now - lastHit.t < 1300) return; // ten sam kod: najwyżej co 1,3 s
   lastHit = { c, t: now }; camVote = { c: '', n: 0, t: 0 };
-  if (scanTarget === 'search') searchScan(c); else if (scanTarget === 'lista') liScanCode(c); else if (scanTarget === 'code') codeScan(c); else handleScan(c);
+  if (scanTarget === 'search') searchScan(c); else if (scanTarget === 'bm') bmScanCode(c); else if (scanTarget === 'lista') liScanCode(c); else if (scanTarget === 'code') codeScan(c); else handleScan(c);
 }
 function loadZX() {
   if (window.ZXing) return Promise.resolve();
@@ -4687,7 +4700,20 @@ let BR = null;
 const BR_STALE = 10 * 60 * 1000;
 const BR_STARS = ['orange', 'white', 'green', 'blue', 'red'];
 // all = true: także zamówienia z zieloną gwiazdką (domyślnie pomijane – są już ogarnięte)
-function brOrders(all) { return BR && BR.orders ? Object.values(BR.orders).filter(o => o && typeof o === 'object').map(o => ({ id: txt(o.id, 20), shop: txt(o.shop, 20), c: txt(o.c, 600), p: txt(o.p, 600), star: BR_STARS.includes(o.star) ? o.star : '' })).filter(o => all || o.star !== 'green') : []; }
+function brOrders(all) { return brBL(all).concat(brMan(all)); }
+function brBL(all) { return BR && BR.orders ? Object.values(BR.orders).filter(o => o && typeof o === 'object').map(o => ({ id: txt(o.id, 20), shop: txt(o.shop, 20), c: txt(o.c, 600), p: txt(o.p, 600), star: BR_STARS.includes(o.star) ? o.star : '' })).filter(o => all || o.star !== 'green') : []; }
+// braki z etykiet (zamówienie już wysłane w BaseLinkerze): -brman, wyglądają jak zamówienie z uwagą „1 x MODEL SKU: … | Rozmiar: S”
+let BM = {};
+function brMan(all) {
+  const old = Date.now() - 7 * 864e5;
+  return Object.entries(BM || {}).map(([k, m]) => {
+    const p = m && S.products.find(x => x.id === m.pid); if (!p) return null;
+    const star = BR_STARS.includes(m.star) ? m.star : '';
+    if (star === 'green' && (Number(m.gt) || 0) < old) return null;
+    return { id: txt(m.id, 20), shop: 'z etykiety' + (m.by ? ' · ' + cap(m.by) : ''), c: (Number(m.q) || 1) + ' x ' + p.name + ' SKU: ' + p.sku + ' | Rozmiar: ' + txt(m.z, 12), p: p.name, star, man: k, by: m.by || '' };
+  }).filter(o => o && (all || o.star !== 'green'));
+}
+const brManOf = id => brMan(true).find(o => o.id === id);
 let brShowGreen = false; try { brShowGreen = localStorage.getItem('w11-br-green') === '1'; } catch (e) {}
 // produkty do dopasowania: z uwag sprzedawcy, a gdy w uwagach nic nie rozpoznano – z listy produktów zamówienia
 // unsure = brak uwag, a w zamówieniu jest kilka modeli → nie wiadomo, którego brakuje
@@ -4740,7 +4766,8 @@ function renderBraki() {
   $('#brAt').textContent = at ? (old ? '⚠ ' : '') + 'odczyt z BaseLinkera: ' + new Date(at).toLocaleString('pl-PL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + (old ? ' – dane mogą być nieaktualne (laptop / karta BaseLinkera?)' : '') : 'Brak danych – na laptopie musi być otwarty BaseLinker z rozszerzeniem W11.';
   // podział zamówień: wszystkie = do zrobienia + czerwona ★ + zielona ★
   const nr = n - nb - nx;
-  $('#brCnt').innerHTML = at ? `<i class="all" title="Wszystkie zamówienia w statusie BRAK w BaseLinkerze">${n + ng} zam.</i><b>=</b><i class="todo" title="Bez zielonej i czerwonej ★ – ta liczba jest przy zakładce Braki">${nb} do zrobienia</i><b>+</b><i class="r" title="Z czerwoną ★ – nie liczą się do zakładki">${nr} ★ czerwona</i>${nx ? `<b>+</b><i class="ext" title="Zamówienia tylko z rzeczami spoza W11 (np. kubek, wafle) – nie liczą się do zakładki">${nx} spoza W11</i>` : ''}<b>+</b><i class="g" title="Z zieloną ★ – już ogarnięte, ukryte (pokaż je zaznaczając „pokaż też z zieloną ★”)">${ng} ★ zielona</i>` : '';
+  $('#bmOpen').hidden = !brView();
+  $('#brCnt').innerHTML = at ? `<i class="all" title="Zamówienia w statusie BRAK w BaseLinkerze + braki dodane z etykiet">${n + ng} zam.</i><b>=</b><i class="todo" title="Bez zielonej i czerwonej ★ – ta liczba jest przy zakładce Braki">${nb} do zrobienia</i><b>+</b><i class="r" title="Z czerwoną ★ – nie liczą się do zakładki">${nr} ★ czerwona</i>${nx ? `<b>+</b><i class="ext" title="Zamówienia tylko z rzeczami spoza W11 (np. kubek, wafle) – nie liczą się do zakładki">${nx} spoza W11</i>` : ''}<b>+</b><i class="g" title="Z zieloną ★ – już ogarnięte, ukryte (pokaż je zaznaczając „pokaż też z zieloną ★”)">${ng} ★ zielona</i>` : '';
   // zestawienie: model + rozmiar → ile zamówień, ile jest na stanie
   const need = new Map();
   const per = os.map(o => {
@@ -4776,7 +4803,7 @@ function renderBraki() {
   { const vis = new Set(shown.map(r => r.o.id)); for (const id of [...brSel]) if (!vis.has(id)) brSel.delete(id); } // zaznaczone, ale ukryte filtrem/wyszukiwarką – nie mogą dostać gwiazdki
   $('#brFlt').hidden = !brFlt;
   if (brFlt) $('#brFlt').innerHTML = `<span>Zamówienia z modelem: <b>${esc(fx.p ? fx.p.name : '?')}${fx.z ? ' ' + esc(fx.z) : ''}</b> (${shown.length})</span><button type="button" id="brFltX" class="e">✕ Pokaż wszystkie</button>`;
-  $('#brList').innerHTML = shown.map(({ o, hs, src, unsure }) => `<div class="brord${o.star === 'green' ? ' gr' : ''}${brSel.has(o.id) ? ' brsl' : ''}${brMoving.has(o.id) ? ' brmv' : ''}"><input type="checkbox" class="brsel" data-id="${esc(o.id)}"${brSel.has(o.id) ? ' checked' : ''}${brMoving.has(o.id) ? ' disabled' : ''} title="Zaznacz (gwiazdka dla wielu naraz)"><button type="button" class="brstar ${brPend[o.id] !== undefined ? 'pend ' : ''}${esc(brPend[o.id] !== undefined ? brPend[o.id] : o.star)}" data-id="${esc(o.id)}" title="Gwiazdka w BaseLinkerze">${(brPend[o.id] !== undefined ? brPend[o.id] : o.star) ? '★' : '☆'}</button><a class="no" href="https://panel.baselinker.com/orders.php#order:${encodeURIComponent(o.id)}" target="_blank" rel="noopener">#${esc(o.id)}</a>${o.shop ? ' <small class="mu">(' + esc(o.shop) + ')</small>' : ''}
+  $('#brList').innerHTML = shown.map(({ o, hs, src, unsure }) => `<div class="brord${o.star === 'green' ? ' gr' : ''}${brSel.has(o.id) ? ' brsl' : ''}${brMoving.has(o.id) ? ' brmv' : ''}"><input type="checkbox" class="brsel" data-id="${esc(o.id)}"${brSel.has(o.id) ? ' checked' : ''}${brMoving.has(o.id) ? ' disabled' : ''} title="Zaznacz (gwiazdka dla wielu naraz)"><button type="button" class="brstar ${brPend[o.id] !== undefined ? 'pend ' : ''}${esc(brPend[o.id] !== undefined ? brPend[o.id] : o.star)}" data-id="${esc(o.id)}" title="Gwiazdka w BaseLinkerze">${(brPend[o.id] !== undefined ? brPend[o.id] : o.star) ? '★' : '☆'}</button><a class="no" href="https://panel.baselinker.com/orders.php#order:${encodeURIComponent(o.id)}" target="_blank" rel="noopener">#${esc(o.id)}</a>${o.shop ? ' <small class="mu">(' + esc(o.shop) + ')</small>' : ''}${o.man && (canEdit() || o.by === user) ? `<button type="button" class="brmx" data-man="${esc(o.man)}" title="Usuń brak z etykiety">✕ usuń</button>` : ''}
     <div class="cm${o.c ? '' : ' none'}">${o.c ? esc(o.c) : 'brak uwag sprzedawcy'}</div>${o.p && src === o.p && hs.length ? `<div class="pr">${unsure ? '⚠ ' + (o.c ? 'Uwagi bez modelu z W11' : 'Brak uwag') + ' – nie wiadomo, którego modelu brakuje. ' : (o.c ? 'Uwagi bez modelu z W11' : 'Brak uwag') + ' – model wzięty z zamówienia. '}W zamówieniu: ${hs.map(h => esc(h.p.name) + (h.sizes.size ? ' <b>' + esc([...h.sizes].join(', ')) + '</b>' : '')).join(' · ')}</div>` : ''}${hs.length ? brStockHtml(hs, hs.length > 1 ? brPartOf(o.id) : null) : ''}</div>`).join('')
     || (bq ? '<p class="mu">Nic nie pasuje do „' + esc(bq) + '”.</p>' : at ? '<p class="mu">Nie ma teraz zamówień w tym statusie.</p>' : '');
 }
@@ -4785,6 +4812,52 @@ function renderBraki() {
   try { const v = localStorage.getItem('w11_' + id); if (v) el.value = v; } catch (e) {}
   el.onchange = () => { try { localStorage.setItem('w11_' + id, el.value); } catch (e) {} f(); }; });
 $('#brGreen').onchange = e => { brShowGreen = e.target.checked; try { localStorage.setItem('w11-br-green', brShowGreen ? '1' : '0'); } catch (x) {} renderBraki(); };
+// --- brak z etykiety: numer zamówienia + model + rozmiar (dodają też brygadziści)
+let bmP = null;
+function bmPick(p, z) {
+  bmP = p; $('#bmSug').hidden = true; $('#bmQ').value = '';
+  $('#bmName').textContent = p.name; $('#bmSku').textContent = p.sku;
+  const zs = sizesOf(p); if (!z && zs.length === 1) z = zs[0];
+  $('#bmZ').innerHTML = zs.map(k => `<button type="button" data-z="${esc(k)}" class="${k === z ? 'on' : ''}"><b>${esc(k)}</b><small>stan ${p.sizes[k] || 0}</small></button>`).join('');
+  $('#bmSel').hidden = false;
+}
+$('#bmZ').onclick = e => { const b = e.target.closest('button[data-z]'); if (!b) return; $('#bmZ').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
+$('#bmQ').addEventListener('input', () => {
+  const q = $('#bmQ').value.trim().toLowerCase(); if (!q) { $('#bmSug').hidden = true; return; }
+  const hs = S.products.filter(p => pmatch(p, q)).slice(0, 12);
+  $('#bmSug').innerHTML = hs.length ? hs.map(p => `<button type="button" data-id="${esc(p.id)}"><b>${esc(p.name)}</b><small class="mu">${esc(p.sku)}</small></button>`).join('') : '<p class="mu" style="margin:0;padding:10px 12px">Nic nie pasuje.</p>';
+  $('#bmSug').hidden = false;
+});
+$('#bmSug').onclick = e => { const b = e.target.closest('button[data-id]'); if (b) bmPick(S.products.find(p => p.id === b.dataset.id)); };
+$('#bmOpen').onclick = () => { bmP = null; $('#bmId').value = ''; $('#bmQ').value = ''; $('#bmN').value = 1; $('#bmSel').hidden = true; $('#bmSug').hidden = true; $('#bmd').showModal(); $('#bmId').focus(); };
+$('#bmX').onclick = () => $('#bmd').close();
+$('#bmScan').onclick = () => { scanTarget = 'bm'; $('#scanSlot').appendChild($('#scanBox')); $('#scanD').showModal(); startCam(); };
+// skan: długi numer = zamówienie z etykiety, kod produktu = model i rozmiar
+function bmScanCode(c) {
+  stopCam(); beep(); if ($('#scanD').open) $('#scanD').close();
+  const r = findCode(c);
+  if (r) return bmPick(r.p, r.size && r.size !== '*' ? r.size : '');
+  if (/^\d{6,12}$/.test(c)) { $('#bmId').value = c; $('#bmQ').focus(); return; }
+  toast('Nieznany kod ' + c + '.');
+}
+$('#bmOk').onclick = async () => {
+  const id = $('#bmId').value.replace(/\D/g, ''), z = ($('#bmZ').querySelector('button.on') || {}).dataset?.z, q = Math.max(1, Math.min(99, parseInt($('#bmN').value) || 1));
+  if (!/^\d{6,12}$/.test(id)) { $('#bmId').focus(); return say('Wpisz albo zeskanuj numer zamówienia z etykiety.'); }
+  if (!bmP) { $('#bmQ').focus(); return say('Wybierz model.'); }
+  if (!z) return say('Wybierz rozmiar.');
+  if (brOrders(true).some(o => o.id === id && o.star !== 'green') && !await ask('Zamówienie ' + id + ' już jest na brakach. Dodać mimo to?')) return;
+  if (!online()) return;
+  try {
+    await db.ref(ROOT + '-brman').push({ id, pid: bmP.id, z, q, by: user || '', t: firebase.database.ServerValue.TIMESTAMP });
+    $('#bmd').close(); toast('Dodano brak z etykiety: #' + id + ' · ' + bmP.name + ' ' + z + (q > 1 ? ' × ' + q : '')); SFX.play('tick');
+  } catch (x) { say('Nie udało się zapisać: ' + (x.message || x)); }
+};
+$('#vBr').addEventListener('click', async e => {
+  const b = e.target.closest('.brmx'); if (!b) return;
+  const m = BM[b.dataset.man]; if (!m || !(canEdit() || m.by === user)) return;
+  if (!await ask('Usunąć brak z etykiety #' + m.id + '?')) return;
+  db.ref(ROOT + '-brman/' + b.dataset.man).remove().catch(x => say('Nie udało się usunąć: ' + (x.message || x)));
+});
 // --- zaznaczanie zamówień (gwiazdka dla wielu naraz)
 const brSel = new Set(), brMoving = new Set();
 let brFlt = ''; // filtr listy zamówień: „model|rozmiar” z zestawienia potrzebnych modeli
@@ -4835,6 +4908,12 @@ async function brCmdLate(ref, done) {
   return null;
 }
 async function brSetStar(id, star, auto = 0) {
+  const mo = brManOf(id);
+  if (mo && !brBL(true).some(o => o.id === id)) {
+    try { await db.ref(ROOT + '-brman/' + mo.man).update({ star: star || null, gt: star === 'green' ? firebase.database.ServerValue.TIMESTAMP : null }); if (!auto) { toast(star === 'green' ? 'Oznaczono na zielono – brak z etykiety zniknie.' : 'Gwiazdka ustawiona.'); SFX.play('tick'); } }
+    catch (x) { say('Nie udało się zapisać: ' + (x.message || x)); }
+    return;
+  }
   brPend[id] = star; renderBraki();
   try {
     const ref = db.ref(ROOT + '-brcmd').push();
@@ -5094,7 +5173,7 @@ window.addEventListener('message', e => {
   const sig = JSON.stringify(orders);
   const prevAt = BR && Number(BR.at) || 0;
   if (sig === brLastSig && at - prevAt < 2 * 60 * 1000) return; // bez zmian: znacznik czasu odświeżamy co 2 min
-  if ((at <= prevAt || at - prevAt < 2 * 60 * 1000) && sig === JSON.stringify(brOrders(true).map(o => ({ id: o.id, shop: o.shop, c: o.c, p: o.p, star: o.star })))) return;
+  if ((at <= prevAt || at - prevAt < 2 * 60 * 1000) && sig === JSON.stringify(brBL(true).map(o => ({ id: o.id, shop: o.shop, c: o.c, p: o.p, star: o.star })))) return;
   brLastSig = sig;
   // przydzielone sztuki z wysyłek przenosimy dalej – dla wysyłek, które są jeszcze w historii (bez historii nic nie wyrzucamy)
   const keep = loaded && S.log.length ? new Set(S.log.filter(l => l.k && Date.now() - l.t < 2 * BR_SHIP_WIN).map(l => l.k)) : null, used = {};
