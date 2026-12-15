@@ -3548,8 +3548,8 @@ async function stBraki() {
   // najczęściej brakujące modele (z nowych zamówień i braków z etykiet)
   const top = new Map(); nw.concat(ma).forEach(e => String(e.k || '').split(',').filter(Boolean).forEach(k => { const [pid, z] = k.split('|'), p = S.products.find(x => x.id === pid); if (!p) return; const key = p.id + '|' + z, x = top.get(key) || { n: p.name + (z ? ' ' + z : ''), q: 0 }; x.q++; top.set(key, x); }));
   const tl = [...top.values()].sort((a, b) => b.q - a.q).slice(0, 10), tmx = Math.max(1, ...tl.map(x => x.q));
-  const who = new Map(); gr.filter(e => e.src === 'w11').forEach(e => { const n = e.auto ? 'automat (wysyłka)' : cap(e.by || '?'); who.set(n, (who.get(n) || 0) + 1); });
-  const wl = [...who].sort((a, b) => b[1] - a[1]), wmx = Math.max(1, ...wl.map(x => x[1]));
+  const who = new Map(); gr.filter(e => e.src === 'w11').forEach(e => String(e.by || '?').split(',').slice(0, 1).forEach(b => { const x = who.get(b) || { a: 0, r: 0 }; e.auto ? x.a++ : x.r++; who.set(b, x); }));
+  const wl = [...who].map(([b, x]) => [cap(b), x.a + x.r, x]).sort((a, b) => b[1] - a[1]), wmx = Math.max(1, ...wl.map(x => x[1]));
   const panel = (h, sub, body, d) => `<div class="panel stc" style="animation-delay:${d}ms"><div class="stch"><b>${h}</b><small>${sub}</small></div>${body}</div>`;
   const none = t => `<p class="mu" style="margin:4px 0">${t}</p>`;
   el.innerHTML = `<h3 class="sh">Braki <small class="mu">(${rng}${first ? ' · historia od ' + fmtDM(first) : ''})</small></h3>`
@@ -3557,7 +3557,7 @@ async function stBraki() {
     + `<div class="sumrow">${tiles}</div><div class="stg">`
     + panel('Nowe i zielone', '<span class="legend"><span><i class="bout"></i>nowe na brakach</span><span><i class="bin"></i>zielona ★</span></span>', chart, 0)
     + panel('Najczęściej brakuje', rng, tl.length ? tl.map((x, i) => `<div class="hb" title="${esc(x.n)}: ${x.q} zam."><span><span class="rk">${i + 1}</span>${esc(x.n)}</span><span class="tr"><i style="width:${x.q / tmx * 100}%"></i></span><b>${x.q} zam.</b></div>`).join('') : none('Brak danych w tym okresie.'), 60)
-    + panel('Kto daje zielone gwiazdki', 'z W11 – ' + rng, wl.length ? wl.map(([n, q]) => `<div class="hb"><span>${esc(n)}</span><span class="tr"><i class="cin" style="width:${q / wmx * 100}%"></i></span><b>${q}</b></div>`).join('') : none('Brak danych w tym okresie.'), 120)
+    + panel('Kto daje zielone gwiazdki', 'wysyłka na Mszczonowską albo ręcznie – ' + rng, wl.length ? wl.map(([n, q, x]) => `<div class="hb" title="${esc(n)}: ${x.a} przez wysyłkę, ${x.r} ręcznie"><span>${esc(n)} <small>${x.a ? x.a + ' wysyłką' : ''}${x.a && x.r ? ' · ' : ''}${x.r ? x.r + ' ręcznie' : ''}</small></span><span class="tr"><i class="cin" style="width:${q / wmx * 100}%"></i></span><b>${q}</b></div>`).join('') : none('Brak danych w tym okresie.'), 120)
     + '</div>';
 }
 $('#stIns').addEventListener('click', e => {
@@ -4776,6 +4776,7 @@ let brManOnly = false; try { brManOnly = localStorage.getItem('w11-br-man') === 
 // historia braków do statystyk (-brev): nowe zamówienia, gwiazdki, braki z etykiet
 function brEv(a, o) { if (!db || !brView()) return; db.ref(ROOT + '-brev').push(Object.assign({ t: firebase.database.ServerValue.TIMESTAMP, a }, o)).catch(() => {}); }
 const brKs = o => { const { hs } = brHits(o); return hs.filter(h => !h.p.ext).flatMap(h => (h.sizes.size ? [...h.sizes] : ['']).map(z => h.p.id + '|' + z)).join(',').slice(0, 400); };
+const brShipBy = {}; // automat: kto zrobił wysyłkę, która pokryła zamówienie (id → Set)
 const brCmdMeta = {}; // laptop: kto i czy automat zlecił gwiazdkę (id → { by, auto, t })
 let brSeen = {}; try { brSeen = JSON.parse(localStorage.getItem('w11-brseen') || '{}') || {}; } catch (e) {}
 function brSeenSet(k) { brSeen[k] = Date.now(); const old = Date.now() - 40 * 864e5; for (const x in brSeen) if (brSeen[x] < old) delete brSeen[x]; try { localStorage.setItem('w11-brseen', JSON.stringify(brSeen)); } catch (e) {} }
@@ -5061,18 +5062,18 @@ async function brCmdLate(ref, done) {
   try { if (done()) return { ok: true }; } catch (e) {}
   return null;
 }
-async function brSetStar(id, star, auto = 0) {
+async function brSetStar(id, star, auto = 0, sb = '') {
   const mo = brManOf(id);
   if (mo && !brBL(true).some(o => o.id === id)) { // brak z etykiety: bez gwiazdek – „zielona” = usuwamy z braków
     if (star !== 'green') return;
-    try { const up = {}; mo.keys.forEach(k => { up[k] = null; }); await db.ref(ROOT + '-brman').update(up); brEv('mship', { id: mo.nr || '', k: brKs(mo), auto: auto ? 1 : 0, by: user || '' }); if (!auto) { toast('Brak z etykiety usunięty.'); SFX.play('tick'); } }
+    try { const up = {}; mo.keys.forEach(k => { up[k] = null; }); await db.ref(ROOT + '-brman').update(up); brEv('mship', { id: mo.nr || '', k: brKs(mo), auto: auto ? 1 : 0, by: (auto && sb) || user || '' }); if (!auto) { toast('Brak z etykiety usunięty.'); SFX.play('tick'); } }
     catch (x) { say('Nie udało się zapisać: ' + (x.message || x)); }
     return;
   }
   brPend[id] = star; renderBraki();
   try {
     const ref = db.ref(ROOT + '-brcmd').push();
-    await ref.set({ id, star, by: user, at: firebase.database.ServerValue.TIMESTAMP, auto: auto ? 1 : 0 });
+    await ref.set(Object.assign({ id, star, by: user, at: firebase.database.ServerValue.TIMESTAMP, auto: auto ? 1 : 0 }, sb ? { sb: String(sb).slice(0, 60) } : {}));
     let fin = false;
     const to = setTimeout(async () => {
       const r = await brCmdLate(ref, () => { const o = brOrders(true).find(x => x.id === id); return o ? o.star === star : star === 'green'; }); // gwiazdka już jest / zamówienie zeszło z braków
@@ -5252,7 +5253,7 @@ function brSweep() {
   const pidOf = it => it.pid || ((S.products.find(p => it.sku && p.sku === it.sku) || {}).id); // starsze wpisy zbiorcze mogą nie mieć pid
   S.log.filter(l => l.m === 'out' && l.k && !undone.has(l.k) && l.t > 0 && Date.now() - l.t <= BR_SHIP_WIN).sort((a, b) => a.t - b.t).forEach(l => (l.items || [l]).forEach((it, j) => { const pid = pidOf(it); if (pid) Object.entries(it.d || {}).forEach(([z, q]) => {
     const u = l.k + '|' + j + '|' + encodeURIComponent(z).replace(/\./g, '%2E'), n = Math.abs(q) - (Number(used[u]) || 0); if (n <= 0) return; // klucz bazy: bez . / itp.
-    const k = pid + '|' + z; if (!avail.has(k)) avail.set(k, []); avail.get(k).push({ u, n });
+    const k = pid + '|' + z; if (!avail.has(k)) avail.set(k, []); avail.get(k).push({ u, n, by: l.by || '' });
   }); }));
   if (!avail.size) return;
   for (const [id, t] of brGreened) if (now - t > 10 * 60 * 1000) brGreened.delete(id);
@@ -5272,7 +5273,7 @@ function brSweep() {
     let got = 0;
     for (const [k, n0] of todo) {
       if (left(k) < n0) continue;
-      let n = n0; for (const x of avail.get(k)) { const t = Math.min(n, x.n); if (!t) continue; x.n -= t; n -= t; brUsedLocal[x.u] = (Number(used[x.u]) || 0) + t; used[x.u] = brUsedLocal[x.u]; up['used/' + x.u] = used[x.u]; if (!n) break; }
+      let n = n0; for (const x of avail.get(k)) { const t = Math.min(n, x.n); if (!t) continue; if (x.by) (brShipBy[o.id] = brShipBy[o.id] || new Set()).add(x.by); x.n -= t; n -= t; brUsedLocal[x.u] = (Number(used[x.u]) || 0) + t; used[x.u] = brUsedLocal[x.u]; up['used/' + x.u] = used[x.u]; if (!n) break; }
       pt[pk(k)] = true; got++;
       if (multi) { (brPartLocal[o.id] = brPartLocal[o.id] || {})[pk(k)] = true; up['part/' + o.id + '/' + pk(k)] = true; }
     }
@@ -5283,7 +5284,7 @@ function brSweep() {
   if (!done.length && !partN) return;
   db.ref(ROOT + '-braki').update(up).catch(() => {});
   if (!done.length) return;
-  done.forEach((id, i) => brSetStar(id, 'green', i + 1));
+  done.forEach((id, i) => brSetStar(id, 'green', i + 1, [...(brShipBy[id] || [])].join(',')));
   const dm = done.filter(id => brManOf(id) && !brBL(true).some(o => o.id === id));
   if (dm.length) toast('Braki z etykiet: usunięto ' + dm.join(', ') + ' – model pojechał na Mszczonowską');
   if (dm.length === done.length) return;
@@ -5300,7 +5301,7 @@ function brWatchCmds() {
     if (c.res) { if (Date.now() - (Number(c.at) || 0) > 10 * 60 * 1000) s.ref.remove().catch(() => {}); return; } // stare wykonane – sprzątamy
     if (Date.now() - (Number(c.at) || 0) > 2 * 60 * 1000) { s.ref.remove().catch(() => {}); return; }
     if (c.act) { s.ref.remove().catch(() => {}); return; } // obsługujemy tylko gwiazdki, inne polecenia pomijamy
-    brCmdMeta[String(c.id || '')] = { by: String(c.by || ''), auto: c.auto ? 1 : 0, t: Date.now() };
+    brCmdMeta[String(c.id || '')] = { by: String(c.auto && c.sb || c.by || ''), auto: c.auto ? 1 : 0, t: Date.now() }; // automat: zapisujemy tego, kto zrobił wysyłkę
     brQ.push({ key: s.key, id: String(c.id || ''), star: BR_STARS.includes(c.star) ? c.star : '', act: '', ids: String(c.ids || '').split(',').filter(x => /^\d{4,15}$/.test(x)).slice(0, 100) }); brNext();
   });
 }
