@@ -390,6 +390,7 @@ dialog[open]{opacity:1;transform:none}
 .swsec.now{border-color:color-mix(in srgb,var(--sw) 55%,var(--bd));background:color-mix(in srgb,var(--sw) 7%,transparent)}.swhist{font-size:12.5px;color:var(--mu);margin:0 0 6px}.swhist div{padding:2px 0}
 .swbtns{flex-wrap:wrap}.swbtns button{flex:1 1 180px}.swdrop{margin-top:8px;font-size:12px;padding:5px 10px;color:var(--rd);background:transparent}
 .brre{font-size:12.5px;padding:4px 10px}.brord.man{border-left:4px solid #d99a00;background:color-mix(in srgb,#d99a00 6%,var(--card))}#bmSug{position:static;margin-top:6px;max-height:240px}
+.bmdone{margin:0 0 10px;padding:8px 10px;border-radius:8px;font-size:13.5px;font-weight:700;color:var(--in);background:color-mix(in srgb,var(--in) 12%,transparent)}
 .brmtag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.05em;padding:2px 7px;border-radius:5px;background:color-mix(in srgb,#d99a00 22%,transparent);color:#a87400;margin-right:8px;vertical-align:1px}:root[data-theme=dark] .brmtag{color:#f0b429}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .brmtag{color:#f0b429}}.bmlook{font-size:13px;margin:-4px 0 10px}.bmlook button{margin:4px 6px 0 0;font-size:13px;padding:5px 10px}.bmlook button.on{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:700;box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 35%,transparent)}.bmlook button.on b{color:inherit}.brmx{font-size:11px;padding:1px 7px;margin-left:6px}
 .brcnt b{font-size:12px;color:var(--mu);font-weight:600}
 .brsum{border:1px solid var(--bd);border-radius:10px;background:var(--card);margin-bottom:12px;overflow:hidden}
@@ -1373,6 +1374,7 @@ details[open]>summary .chev{transform:rotate(90deg)}
 </dialog>
 <dialog id="bmd">
   <h2>Brak z etykiety</h2>
+  <p id="bmDone" class="bmdone" hidden></p>
   <label class="f"><small>Numer zamówienia – kod kreskowy na etykiecie (nieobowiązkowy)</small><span class="qw"><input id="bmId" inputmode="numeric" maxlength="12" placeholder="np. 874599745" autocomplete="off"><button type="button" class="qsc" id="bmScan" aria-label="Skanuj kod" title="Skanuj kod z etykiety"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3M7 8v8M10 8v8M13 8v8M16 8v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></span></label>
   <div id="bmLook" class="bmlook" hidden></div>
   <div class="f liadd"><small>Model</small><input type="search" id="bmQ" placeholder="Szukaj modelu, np. joggers heather" autocomplete="off"><div id="bmSug" class="lisug" hidden></div></div>
@@ -4895,7 +4897,14 @@ $('#bmQ').addEventListener('input', () => {
   $('#bmSug').hidden = false;
 });
 $('#bmSug').onclick = e => { const b = e.target.closest('button[data-id]'); if (!b) return; bmOn.clear(); $('#bmLook').querySelectorAll('button').forEach(k => k.classList.remove('on')); bmMulti(); bmPick(S.products.find(p => p.id === b.dataset.id)); };
-$('#bmOpen').onclick = () => { bmP = null; bmItems = []; bmOn.clear(); $('#bmN').closest('.f').hidden = false; $('#bmOk').textContent = 'Dodaj brak'; $('#bmLook').hidden = true; $('#bmLook').textContent = ''; $('#bmId').value = ''; $('#bmQ').value = ''; $('#bmN').value = 1; $('#bmSel').hidden = true; $('#bmSug').hidden = true; $('#bmd').showModal(); $('#bmId').focus(); };
+// czyste okno – po dodaniu zostaje otwarte na kolejny brak
+function bmReset(done) {
+  if (bmReq) { bmReq.off(); bmReq = null; }
+  bmP = null; bmItems = []; bmOn.clear(); $('#bmN').closest('.f').hidden = false; $('#bmOk').textContent = 'Dodaj brak'; $('#bmLook').hidden = true; $('#bmLook').textContent = ''; $('#bmId').value = ''; $('#bmQ').value = ''; $('#bmN').value = 1; $('#bmSel').hidden = true; $('#bmSug').hidden = true;
+  $('#bmDone').hidden = !done; $('#bmDone').textContent = done || ''; $('#bmX').textContent = done ? 'Zamknij' : 'Anuluj';
+  $('#bmId').focus();
+}
+$('#bmOpen').onclick = () => { $('#bmd').showModal(); bmReset(''); };
 $('#bmX').onclick = () => $('#bmd').close();
 $('#bmScan').onclick = () => { scanTarget = 'bm'; $('#scanSlot').appendChild($('#scanBox')); $('#scanD').showModal(); startCam(); };
 // skan: długi numer = zamówienie z etykiety, kod produktu = model i rozmiar
@@ -4984,14 +4993,14 @@ $('#bmOk').onclick = async () => {
   if (cov.length) {
     if (slUser()) { Object.entries(upU).forEach(([k, v]) => { brUsedLocal[k.slice(5)] = v; }); db.ref(ROOT + '-braki').update(upU).catch(() => {}); }
     await say('✅ ' + cov.map(c => c.a.p.name + ' ' + c.a.z + (c.a.q > 1 ? ' × ' + c.a.q : '')).join(', ') + ' – już pojechało na Mszczonowską (wysyłka ' + new Date(Math.max(...cov.map(c => c.t))).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) + '), niedługo przyjedzie. Nie dodaję na braki.');
-    if (!add.length) { $('#bmd').close(); return; }
+    if (!add.length) { bmReset('Nic nie dodano – model już jedzie. Możesz dodać kolejny brak.'); return; }
   }
   if (!online()) return;
   try {
     const up = {}; add.forEach(a => { up[db.ref(ROOT + '-brman').push().key] = { id: id || '-', pid: a.p.id, z: a.z, q: a.q, by: user || '', t: firebase.database.ServerValue.TIMESTAMP }; });
     await db.ref(ROOT + '-brman').update(up);
     add.forEach(a => brEv('madd', { id: id || '', k: a.p.id + '|' + a.z, by: user || '' }));
-    $('#bmd').close(); toast('Dodano brak z etykiety: ' + (id ? '#' + id + ' · ' : '') + add.map(a => a.p.name + ' ' + a.z + (a.q > 1 ? ' × ' + a.q : '')).join(', ')); SFX.play('tick');
+    bmReset('✓ Dodano: ' + (id ? '#' + id + ' · ' : '') + add.map(a => a.p.name + ' ' + a.z + (a.q > 1 ? ' × ' + a.q : '')).join(', ') + '. Możesz dodać kolejny.'); SFX.play('tick');
   } catch (x) { say('Nie udało się zapisać: ' + (x.message || x)); }
 };
 $('#vBr').addEventListener('click', async e => {
