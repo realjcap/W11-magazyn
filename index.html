@@ -385,7 +385,11 @@ dialog[open]{opacity:1;transform:none}
 .brcnt .all{color:var(--tx);border-color:var(--bd)}.brcnt .todo{color:var(--acx);background:var(--ac);border-color:var(--ac)}
 .brcnt .r{color:var(--rd);border-color:color-mix(in srgb,var(--rd) 45%,transparent);background:color-mix(in srgb,var(--rd) 10%,transparent)}
 .brcnt .g{color:var(--in);border-color:color-mix(in srgb,var(--in) 45%,transparent);background:color-mix(in srgb,var(--in) 10%,transparent)}
-.brcnt .ext{color:var(--mu);border-color:var(--bd);border-style:dashed}.brcnt b{font-size:12px;color:var(--mu);font-weight:600}
+.brcnt .ext{color:var(--mu);border-color:var(--bd);border-style:dashed}.swsec{border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin:0 0 10px}.swsec h3{margin:0 0 6px;font-size:14px}.swsec h3 small{font-weight:500;color:var(--mu)}
+.swsec ul{margin:0;padding:0;list-style:none;font-size:13.5px}.swsec li{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px solid color-mix(in srgb,var(--bd) 60%,transparent)}.swsec li:last-child{border:0}.swsec li span:last-child{color:var(--sw);font-weight:700;white-space:nowrap;text-align:right}
+.swsec.now{border-color:color-mix(in srgb,var(--sw) 55%,var(--bd));background:color-mix(in srgb,var(--sw) 7%,transparent)}.swhist{font-size:12.5px;color:var(--mu);margin:0 0 6px}.swhist div{padding:2px 0}
+.swbtns{flex-wrap:wrap}.swbtns button{flex:1 1 180px}.swdrop{margin-top:8px;font-size:12px;padding:5px 10px;color:var(--rd);background:transparent}
+.brcnt b{font-size:12px;color:var(--mu);font-weight:600}
 .brsum{border:1px solid var(--bd);border-radius:10px;background:var(--card);margin-bottom:12px;overflow:hidden}
 .brsum h3{margin:0;padding:9px 12px;font-size:14px;border-bottom:1px solid var(--bd)}
 .brgo{padding:4px 10px;font-size:12px;border-radius:7px;white-space:nowrap}
@@ -988,7 +992,7 @@ details[open]>summary .chev{transform:rotate(90deg)}
   <button class="g" id="bIn">Dostawa</button>
   <button class="r" id="bOut">Wysyłka na Mszczonowską</button>
   <button class="b" id="bEv">Event</button>
-  <button class="v" id="bSew">Powrót ze szwalni</button>
+  <button class="v" id="bSew">Szwalnia</button>
 </div>
 
 <div class="bar">
@@ -1002,7 +1006,7 @@ details[open]>summary .chev{transform:rotate(90deg)}
 </div>
 <div class="bar fbar">
   <span class="fsel" id="fBar" hidden>
-  <select id="fFil" aria-label="Filtr"><option value="">Wszystkie</option><option value="in">Na stanie</option><option value="low">Mało (≤ 5 szt.)</option><option value="gap">Brakuje rozmiaru</option><option value="none">Brak na stanie</option><option value="ev">Na evencie</option><option value="sew">W szwalni</option></select>
+  <select id="fFil" aria-label="Filtr"><option value="">Wszystkie</option><option value="in">Na stanie</option><option value="low">Mało (≤ 5 szt.)</option><option value="gap">Brakuje rozmiaru</option><option value="none">Brak na stanie</option><option value="ev">Na evencie</option><option value="sew">Bez naklejki / w szwalni</option></select>
   <select id="fSz" aria-label="Rozmiar"><option value="">Każdy rozmiar</option></select>
   <select id="fSort" aria-label="Sortowanie"><option value="">Nazwa A–Z</option><option value="za">Nazwa Z–A</option><option value="hi">Najwięcej sztuk</option><option value="lo">Najmniej sztuk</option><option value="sku">SKU</option><option value="typ">Typ ubrania</option></select>
   </span>
@@ -1363,6 +1367,14 @@ details[open]>summary .chev{transform:rotate(90deg)}
   </details>
   <form method="dialog" class="btns"><button value="x">Zamknij</button></form>
 </dialog>
+<dialog id="swd">
+  <h2>Szwalnia</h2>
+  <div id="swBody"></div>
+  <div class="btns swbtns"><button type="button" class="v" id="swGo">🚐 Wyjazd do szwalni</button><button type="button" id="swBack">↩ Powrót ze szwalni do W11</button></div>
+  <p class="mu" style="font-size:12.5px;margin:8px 0 0">Wyjazd: zawozimy odłożone rzeczy bez naklejek, a odbieramy partię z poprzedniego wyjazdu (ona jedzie prosto na Mszczonowską). Powrót do W11: liczymy to, co nie weszło na Mszczonowską i wróciło do nas – trafia na stan.</p>
+  <button type="button" id="swDrop" class="swdrop" hidden>Wyczyść odłożone bez wyjazdu</button>
+  <form method="dialog" class="btns"><button value="x">Zamknij</button></form>
+</dialog>
 <dialog id="led">
   <h2>Edytuj wpis historii</h2>
   <p class="mu" style="font-size:13px;margin:-4px 0 10px">Zmiana ilości od razu poprawia stany magazynu o różnicę (np. 5 → 3 przy dostawie zdejmuje 2 szt.). Data, osoba, rodzaj i notatka nie ruszają stanów. Ślad edycji widzi wyłącznie konto delma – nie ma go w historii innych ani w Excelu.</p>
@@ -1536,6 +1548,8 @@ function cleanLogEntry(l) {
   const ol = numMap(l.o); if (Object.keys(ol).length) { o.o = ol; o.osku = txt(l.osku, 60); }
   const sw = numMap(l.s); if (Object.keys(sw).length) o.s = sw;
   if (o.m === 'in' && l.kind === 'cnt') o.kind = 'cnt';
+  if (o.m === 'sewout' && l.kind === 'drop') o.kind = 'drop';
+  if (o.m === 'sewin' && l.free) o.free = 1;
   if (o.m === 'in' && ['ok', 'no', 'none'].includes(l.wz)) { o.wz = l.wz; if (l.wz === 'no') o.wzN = txt(l.wzN, 600); if (l.wzNo) o.wzNo = txt(l.wzNo, 60); }
   if (typeof l.ref === 'string' && okId(l.ref)) o.ref = l.ref;
   if (typeof l.pid === 'string' && okId(l.pid)) o.pid = l.pid;
@@ -1623,7 +1637,7 @@ function rebuild() {
     .map(([id, p]) => ({ id, name: txt(p.name, 120), sku: txt(p.sku, 60), sizes: numMap(p.sizes), ev: numMap(p.ev), photo: safePhoto(PH[id]), ...zsan(p.zones), ...zsanOld(p), ...oldSan(p), sew: posMap(p.sew), codes: codeSan(p.codes) }))
     .sort((a, b) => a.name.localeCompare(b.name, 'pl'));
   S.log = Object.keys(LG).sort().reverse().map(k => ({ ...cleanLogEntry(LG[k] && typeof LG[k] === 'object' ? LG[k] : {}), k: okId(k) ? k : null })).sort((a, b) => (b.t || 0) - (a.t || 0)); // wg czasu – wpis z cofniętą datą trafia na swoje miejsce
-  if (unlocked) { rr(); if (view === 'br') renderBraki(); liSweep(); if (view === 'li') renderLista(); if (typeof brSweepSoon === 'function') brSweepSoon(); }
+  if (unlocked) { rr(); if ($('#swd').open) renderSw(); if (view === 'br') renderBraki(); liSweep(); if (view === 'li') renderLista(); if (typeof brSweepSoon === 'function') brSweepSoon(); }
 }
 function rr() { render(); maybeMigrate(); if (view === 'map') renderMap(); }
 // małe powiadomienia o zmianach zrobionych przez inne osoby
@@ -1753,7 +1767,7 @@ function cardInner(p) {
   return `${p.photo ? `<img class="ph" src="${esc(p.photo)}" alt="${esc(p.name)}">` : '<div class="ph">Brak zdjęcia</div>'}
       <div class="cb">
         <div class="top">
-          <div><div class="nm">${esc(p.name)}</div><div class="sku">SKU ${esc(p.sku)}</div>${p.oldSku ? `<div class="osku">stare SKU ${esc(p.oldSku)}: ${oldSum(p)} szt.</div>` : ''}${sewSum(p) ? `<div class="ssku">w szwalni (bez naklejki): ${sewSum(p)} szt.</div>` : ''}</div>
+          <div><div class="nm">${esc(p.name)}</div><div class="sku">SKU ${esc(p.sku)}</div>${p.oldSku ? `<div class="osku">stare SKU ${esc(p.oldSku)}: ${oldSum(p)} szt.</div>` : ''}${sewSum(p) ? `<div class="ssku">bez naklejki: ${sewSum(p)} szt. – czeka na wyjazd</div>` : ''}${swNow(p) ? `<div class="ssku">w szwalni: ${swNow(p)} szt. – od ${swDate(swLast().t)}</div>` : ''}</div>
           <div class="tot${BADC[p.id] === true ? ' badt' : ''}">${sum(p)}</div>
         </div>
         <div class="sz${BADC[p.id] === true ? ' bads' : ''}">${BADC[p.id] === true ? '<div class="badc">Chujowo policzone – stan może się nie zgadzać 😢</div>' : ''}${chipKeys(p).map(s => {
@@ -1780,7 +1794,7 @@ function fOk(p, fil, fsz) {
     case 'gap': return t > 0 && ks.some(k => !(p.sizes[k] > 0));
     case 'none': return t === 0;
     case 'ev': return evSum(p) > 0;
-    case 'sew': return sewSum(p) > 0;
+    case 'sew': return sewSum(p) > 0 || swNow(p) > 0;
   }
   return true;
 }
@@ -1861,12 +1875,12 @@ const MODES = {
   evout: { t: 'Wyjazd na event', c: 'b', ok: 'Wyślij na event' },
   evin: { t: 'Przyjazd z eventu', c: 'b', ok: 'Przyjmij do magazynu' },
   set: { t: 'Stan początkowy (bez historii)', c: 'p', ok: 'Ustaw stany' },
-  sewin: { t: 'Powrót ze szwalni', c: 'v', ok: 'Przyjmij do magazynu' }
+  sewin: { t: 'Powrót ze szwalni do W11', c: 'v', ok: 'Przyjmij do magazynu' }
 };
-const LOGT = { in: '+ Dostawa', out: '− Wysyłka na Mszczonowską', evout: '→ Wyjazd na event', evin: '← Przyjazd z eventu', add: '＋ Dodano model', del: '✕ Usunięto model', reset: '⟲ Wyzerowano historię i statystyki', merge: '⇄ Połączono SKU', undo: '↶ Cofnięto operację', sewin: '↩ Powrót ze szwalni' };
-const opName = l => l.m === 'in' && l.kind === 'cnt' ? 'Liczenie / korekta' : OPN[l.m] || l.m;
-const logT = l => l.m === 'in' && l.kind === 'cnt' ? '± Liczenie / korekta' : LOGT[l.m] || l.m;
-const LOGC = { in: 'in', out: 'out', evout: 'ev', evin: 'ev', add: 'in', del: 'out', reset: 'out', merge: 'ev', undo: 'out', sewin: 'sw' };
+const LOGT = { in: '+ Dostawa', out: '− Wysyłka na Mszczonowską', evout: '→ Wyjazd na event', evin: '← Przyjazd z eventu', add: '＋ Dodano model', del: '✕ Usunięto model', reset: '⟲ Wyzerowano historię i statystyki', merge: '⇄ Połączono SKU', undo: '↶ Cofnięto operację', sewin: '↩ Powrót ze szwalni', sewout: '🚐 Wyjazd do szwalni' };
+const opName = l => l.m === 'sewout' && l.kind === 'drop' ? 'Wyczyszczono bez naklejki' : l.m === 'in' && l.kind === 'cnt' ? 'Liczenie / korekta' : OPN[l.m] || l.m;
+const logT = l => l.m === 'sewout' && l.kind === 'drop' ? '✕ Wyczyszczono bez naklejki' : l.m === 'in' && l.kind === 'cnt' ? '± Liczenie / korekta' : LOGT[l.m] || l.m;
+const LOGC = { in: 'in', out: 'out', evout: 'ev', evin: 'ev', add: 'in', del: 'out', reset: 'out', merge: 'ev', undo: 'out', sewin: 'sw', sewout: 'sw' };
 let cur = null, mode = 'in', lines = [];
 const sizesOf = p => [...new Set([...Object.keys(p.sizes), ...Object.keys(p.ev || {})])].sort(bySize);
 const plural = n => n + (n === 1 ? ' model' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? ' modele' : ' modeli');
@@ -2322,7 +2336,7 @@ function wzCmpRender(el = $('#opWzCmp'), wzData = window.wzData, got) {
 $('#opF').addEventListener('input', () => { if (!wzData) return; clearTimeout(wzCmpT); wzCmpT = setTimeout(wzCmpRender, 250); });
 function fillList() {
   const q = $('#opQ').value.trim().toLowerCase();
-  const l = S.products.filter(p => (mode !== 'evin' || evSum(p) > 0) && (mode !== 'sewin' || sewSum(p) > 0) && pmatch(p, q));
+  const l = S.products.filter(p => (mode !== 'evin' || evSum(p) > 0) && pmatch(p, q));
   $('#opList').innerHTML = l.map(p => `<button type="button" class="pi" data-id="${esc(p.id)}">
     ${p.photo ? `<img src="${esc(p.photo)}" alt="">` : '<i></i>'}
     <span>${esc(p.name)}<small>SKU ${esc(p.sku)}${p.oldSku ? ' · stare ' + esc(p.oldSku) : ''}</small></span><b${mode === 'sewin' ? ' class="sw"' : ''}>${mode === 'evin' ? evSum(p) : mode === 'sewin' ? sewSum(p) : sum(p)}</b></button>`).join('')
@@ -2350,10 +2364,10 @@ function pickItem(p) {
     return;
   }
   const bn = mode === 'out' ? brNeedOf(p.id) : {};
-  $('#opF').innerHTML = (mode === 'sewin' ? Object.keys(p.sew || {}).sort(bySize) : sizesOf(p)).map(s => {
-    const n = p.sizes[s] || 0, e = (p.ev && p.ev[s]) || 0, w = (p.sew && p.sew[s]) || 0, av = mode === 'evin' ? e : mode === 'sewin' ? w : n;
-    const lim = mode === 'in' || mode === 'set' ? '' : ' max="' + av + '"';
-    return `<label class="row"><span>${esc(s)} <small class="${mode === 'sewin' ? 'sw' : 'mu'}">${mode === 'evin' ? 'na evencie' : mode === 'sewin' ? 'w szwalni' : mode === 'set' ? 'teraz' : 'stan'} ${av}</small>${bn[s] ? ` <small class="opbr" title="Tyle zamówień z braków czeka na ten rozmiar">braki ${bn[s]}</small>` : ''}</span>
+  $('#opF').innerHTML = sizesOf(p).map(s => {
+    const n = p.sizes[s] || 0, e = (p.ev && p.ev[s]) || 0, av = mode === 'evin' ? e : n;
+    const lim = mode === 'in' || mode === 'set' || mode === 'sewin' ? '' : ' max="' + av + '"';
+    return `<label class="row"><span>${esc(s)} <small class="mu">${mode === 'evin' ? 'na evencie' : mode === 'set' ? 'teraz' : 'stan'} ${av}</small>${bn[s] ? ` <small class="opbr" title="Tyle zamówień z braków czeka na ten rozmiar">braki ${bn[s]}</small>` : ''}</span>
       <input type="number" inputmode="numeric" min="0"${lim} placeholder="${mode === 'set' ? av : 0}" data-s="${esc(s)}"></label>`;
   }).join('') + (mode === 'in' && !opKind ? sewHtml(p) : '');
 }
@@ -2456,13 +2470,8 @@ async function applyBatch(m, items, note, opt = {}) {
         for (const k in L.d) { p.sizes[k] = Math.max(0, Math.floor(L.d[k]) || 0); if (hasOld) p.old[k] = Math.min(p.sizes[k], L.o && L.o[k] !== undefined ? Math.max(0, Math.floor(L.o[k]) || 0) : (p.old[k] || 0)); }
         tidy(); continue;
       }
-      if (m === 'sewin') {
-        p.sew = toObj(p.sew);
-        for (const k in L.d) if (L.d[k] > (Number(p.sew[k]) || 0)) { err = L.name + ': w szwalni jest tylko ' + (Number(p.sew[k]) || 0) + ' szt. w rozmiarze ' + k + '.'; return; }
-        for (const k in L.d) { p.sew[k] -= L.d[k]; p.sizes[k] = (Number(p.sizes[k]) || 0) + L.d[k]; }
-        if (opt.clearSew) { const lost = {}; for (const k in p.sew) if (p.sew[k] > 0) lost[k] = p.sew[k]; if (Object.keys(lost).length) lostBy[L.id] = lost; p.sew = {}; }
-        for (const k in p.sew) if (!(p.sew[k] > 0)) delete p.sew[k];
-        if (!Object.keys(p.sew).length) delete p.sew;
+      if (m === 'sewin') { // powrót ze szwalni: to, co wróciło do W11, idzie na stan (bez sprawdzania partii)
+        for (const k in L.d) p.sizes[k] = (Number(p.sizes[k]) || 0) + L.d[k];
         tidy(); continue;
       }
       if (m === 'in' && L.s) { p.sew = toObj(p.sew); for (const k in L.s) p.sew[k] = (Number(p.sew[k]) || 0) + L.s[k]; }
@@ -2495,6 +2504,7 @@ async function applyBatch(m, items, note, opt = {}) {
   if (its.length === 1 && its[0].o) { entry.o = its[0].o; entry.osku = its[0].osku; }
   if (its.length === 1) entry.pid = its[0].pid;
   if (m === 'in' && opKind === 'cnt') entry.kind = 'cnt';
+  if (m === 'sewin') entry.free = 1;
   if (user) entry.by = user;
   if (note) entry.note = note;
   if (opt.wz) { entry.wz = opt.wz; if (opt.wzN) entry.wzN = opt.wzN; if (opt.wzNo) entry.wzNo = opt.wzNo; }
@@ -2536,15 +2546,6 @@ $('#opOk').onclick = async e => {
   if (mode === 'in' && user === 'delma' && $('#opWhen').value) { // delma: dostawa z inną datą/godziną
     const tt = new Date($('#opWhen').value).getTime(); if (!(tt > 0)) return say('Nieprawidłowa data.');
     if (tt > Date.now() + 60000 && !await ask('Ta data jest w przyszłości. Zapisać mimo to?')) return; opt.t = tt;
-  }
-  if (mode === 'sewin') {
-    const miss = [];
-    todo.forEach(l => {
-      const p = S.products.find(x => x.id === l.id); if (!p) return;
-      const r = Object.entries(p.sew || {}).map(([k, n]) => [k, n - (l.d[k] || 0)]).filter(x => x[1] > 0);
-      if (r.length) miss.push(l.name + ': ' + r.map(x => x[0] + ' × ' + x[1]).join(', '));
-    });
-    if (miss.length) opt.clearSew = await dlg('W szwalni zostaje: ' + miss.join('; ') + '. Wrócą jeszcze do nas, czy poszły na główny magazyn?', true, 'Nie wrócą – wyczyść', 'Jeszcze wrócą');
   }
   if (!online()) return;
   busy = true; $('#opOk').disabled = true; $('#opMore').disabled = true;
@@ -2771,7 +2772,62 @@ $('#inCnt').onclick = () => { $('#inm').close(); openOp('in', null, 'cnt'); };
 const SET_USERS = ['delma', 'rudy']; // konta, które mogą zmieniać stany w „Edytuj” bez zapisu w historii
 $('#bOut').onclick = () => openOp('out');
 $('#bEv').onclick = () => $('#evm').showModal();
-$('#bSew').onclick = () => openOp('sewin');
+// szwalnia: partie = wpisy „Wyjazd do szwalni”; ostatnia jest w szwalni, wcześniejsze odebrano przy kolejnym wyjeździe
+function swBatches() {
+  const und = new Set(S.log.filter(l => l.m === 'undo' && l.ref).map(l => l.ref));
+  return S.log.filter(l => l.m === 'sewout' && l.kind !== 'drop' && !(l.k && und.has(l.k))).sort((a, b) => a.t - b.t);
+}
+const swLast = () => { const b = swBatches(); return b[b.length - 1] || null; };
+const swItems = l => l.items && l.items.length ? l.items : l.d && Object.keys(l.d).length ? [{ name: l.name, sku: l.sku, pid: l.pid, d: l.d }] : [];
+function swNow(p) {
+  const b = swLast(); if (!b) return 0;
+  const it = swItems(b).find(x => x.pid === p.id || (!x.pid && x.sku === p.sku));
+  return it ? Object.values(it.d || {}).reduce((a, c) => a + c, 0) : 0;
+}
+function swDate(t) {
+  const d = new Date(t), a = new Date(d.getFullYear(), d.getMonth(), d.getDate()), n = new Date(), b = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+  const k = Math.round((b - a) / 864e5);
+  return ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'][d.getDay()] + ' ' + pad2(d.getDate()) + '.' + pad2(d.getMonth() + 1) + ' (' + (k <= 0 ? 'dziś' : k === 1 ? 'wczoraj' : k + ' dni temu') + ')';
+}
+const swList = rows => rows.length ? '<ul>' + rows.map(r => `<li><span>${esc(r.name)} <small class="mu">${esc(r.sku)}</small></span><span>${esc(fmtD(r.d))}</span></li>`).join('') + '</ul>' : '<p class="mu" style="margin:0;font-size:13px">Nic.</p>';
+const swQty = rows => rows.reduce((a, r) => a + Object.values(r.d || {}).reduce((x, y) => x + y, 0), 0);
+function renderSw() {
+  const wait = S.products.filter(p => sewSum(p) > 0).map(p => ({ name: p.name, sku: p.sku, d: p.sew })).sort((a, b) => a.name.localeCompare(b.name, 'pl'));
+  const bs = swBatches(), last = bs[bs.length - 1], prev = bs.slice(-4, -1).reverse();
+  $('#swBody').innerHTML = `<div class="swsec"><h3>Odłożone na W11 – bez naklejki <small>· ${swQty(wait)} szt. · pojadą przy najbliższym wyjeździe</small></h3>${swList(wait)}</div>`
+    + (last ? `<div class="swsec now"><h3>W szwalni od ${swDate(last.t)} <small>· ${swQty(swItems(last))} szt.${last.by ? ' · ' + esc(cap(last.by)) : ''} · odbierzemy przy następnym wyjeździe</small></h3>${swList(swItems(last))}</div>` : '<div class="swsec now"><h3>W szwalni</h3><p class="mu" style="margin:0;font-size:13px">Nie było jeszcze wyjazdu.</p></div>')
+    + (prev.length ? '<div class="swhist"><b>Wcześniejsze partie</b>' + prev.map((b, i) => { const nx = bs[bs.length - 1 - i - 1 + 1]; return `<div>${swDate(b.t).replace(/ \(.*/, '')} · ${swQty(swItems(b))} szt. → odebrana ${swDate(nx.t).replace(/ \(.*/, '')}, pojechała na Mszczonowską</div>`; }).join('') + '</div>' : '');
+  $('#swGo').disabled = !canEdit(); $('#swBack').disabled = !canEdit();
+  $('#swDrop').hidden = user !== 'delma' || !wait.length;
+}
+$('#bSew').onclick = () => { renderSw(); $('#swd').showModal(); };
+$('#swBack').onclick = () => { $('#swd').close(); openOp('sewin'); };
+// wyjazd: odłożone zdejmujemy z modeli i zapisujemy jako partię; drop – czyszczenie bez wyjazdu (tylko delma)
+async function swSend(drop) {
+  if (!canEdit() || !online() || (drop && user !== 'delma')) return;
+  const wait = S.products.filter(p => sewSum(p) > 0), q = wait.reduce((a, p) => a + sewSum(p), 0), last = swLast();
+  const msg = drop ? 'Wyczyścić ' + q + ' szt. odłożonych bez naklejki? Nie trafią do żadnej partii.'
+    : (q ? 'Zawozimy do szwalni ' + q + ' szt. bez naklejki.' : 'Nie ma nic odłożonego – zapisać sam odbiór partii?') + (last ? ' Partia z ' + swDate(last.t).replace(/ \(.*/, '') + ' zostaje oznaczona jako odebrana.' : '');
+  if (!await ask(msg)) return;
+  let got = [];
+  const res = await R.child('products').transaction(all => {
+    got = [];
+    if (!all) return all;
+    all = JSON.parse(JSON.stringify(all));
+    for (const id in all) { const p = all[id]; if (!p || !p.sew) continue; const d = posMap(p.sew); if (Object.keys(d).length) got.push({ name: txt(p.name, 120), sku: txt(p.sku, 60), pid: id, d }); delete p.sew; }
+    return all;
+  });
+  if (!res.committed) return say('Nie udało się zapisać. Spróbuj ponownie.');
+  const e = { t: firebase.database.ServerValue.TIMESTAMP, m: 'sewout', name: drop ? 'Odłożone bez naklejki' : got.length ? plural(got.length) : 'Odbiór partii (nic nie zawieźliśmy)', sku: '' };
+  if (got.length === 1) { e.name = got[0].name; e.sku = got[0].sku; e.pid = got[0].pid; e.d = got[0].d; } else if (got.length) e.items = got;
+  if (drop) e.kind = 'drop';
+  if (user) e.by = user;
+  await R.child('log').push(e);
+  toast(drop ? 'Wyczyszczono odłożone' : 'Zapisano wyjazd do szwalni');
+  renderSw();
+}
+$('#swGo').onclick = () => swSend(false);
+$('#swDrop').onclick = () => swSend(true);
 $('#evOut').onclick = () => { $('#evm').close(); openOp('evout'); };
 $('#evIn').onclick = () => { $('#evm').close(); openOp('evin'); };
 $('#q').oninput = render;
@@ -2829,7 +2885,7 @@ wzPick('#leWzLoad', '#leWzFile', '#leWzInfo', d => { leWzData = d; if (d && d.no
 $('#leQ').addEventListener('input', () => { if (leWzData) { clearTimeout(wzCmpT); wzCmpT = setTimeout(leWzShow, 250); } });
 function leBlock(it, m, attr, p) {
   p = p || (it.pid && S.products.find(x => x.id === it.pid)) || S.products.find(x => x.sku === it.sku) || S.products.find(x => x.oldSku && x.oldSku === it.sku);
-  const base = m === 'sewin' && p ? Object.keys(p.sew || {}) : p ? sizesOf(p) : [];
+  const base = p ? sizesOf(p) : [];
   const sizes = [...new Set([...Object.keys(it.d || {}), ...Object.keys(it.s || {}), ...base])].sort(bySize);
   const inp = (z, v, t) => `<label>${esc(z)} <input type="number" min="0" inputmode="numeric" data-s="${esc(z)}"${t ? ' data-t="' + t + '"' : ''} value="${v || 0}"></label>`;
   if (p && !attr.includes('data-pid')) attr += ' data-pid="' + esc(p.id) + '"';
@@ -2840,7 +2896,7 @@ function leBlock(it, m, attr, p) {
 function leAddList() {
   const q = $('#leAddQ').value.trim().toLowerCase();
   const have = new Set([...$('#leQ').querySelectorAll('.it[data-pid]')].map(b => b.dataset.pid));
-  const l = S.products.filter(p => !have.has(p.id) && (leM !== 'evin' || evSum(p) > 0) && (leM !== 'sewin' || sewSum(p) > 0) && pmatch(p, q)).slice(0, 40);
+  const l = S.products.filter(p => !have.has(p.id) && (leM !== 'evin' || evSum(p) > 0) && pmatch(p, q)).slice(0, 40);
   $('#leAddL').innerHTML = l.map(p => `<button type="button" data-id="${esc(p.id)}"><span>${esc(p.name)} <small>${esc(p.sku)}</small></span><small>${leM === 'evin' ? 'event ' + evSum(p) : leM === 'sewin' ? 'szwalnia ' + sewSum(p) : 'stan ' + sum(p)}</small></button>`).join('')
     || '<p class="mu" style="padding:10px;margin:0">Brak pasujących modeli.</p>';
 }
@@ -2946,8 +3002,8 @@ $('#leOk').onclick = async () => {
           if (hasOld) { p.old[k] = Math.max(0, (p.old[k] || 0) + EF[2] * dold); p.evOld[k] = Math.max(0, (p.evOld[k] || 0) + EF[3] * dold); }
           if (p.sizes[k] < 0) { err = (b.sku || '') + ', rozmiar ' + k + ': w magazynie zabrakłoby ' + (-p.sizes[k]) + ' szt.'; return; }
           if (p.ev[k] < 0) { err = (b.sku || '') + ', rozmiar ' + k + ': na evencie zabrakłoby ' + (-p.ev[k]) + ' szt.'; return; }
-          if (raw.m === 'in') { const ds = (a.s[k] || 0) - (b.s[k] || 0); if (ds) { p.sew[k] = (Number(p.sew[k]) || 0) + ds; if (p.sew[k] < 0) { err = (b.sku || '') + ', rozmiar ' + k + ': w szwalni zabrakłoby ' + (-p.sew[k]) + ' szt. (część już wróciła)'; return; } } }
-          if (raw.m === 'sewin') { p.sew[k] = (Number(p.sew[k]) || 0) - dn; if (p.sew[k] < 0) { err = (b.sku || '') + ', rozmiar ' + k + ': w szwalni zabrakłoby ' + (-p.sew[k]) + ' szt.'; return; } }
+          if (raw.m === 'in') { const ds = (a.s[k] || 0) - (b.s[k] || 0); if (ds) { p.sew[k] = Math.max(0, (Number(p.sew[k]) || 0) + ds); /* część mogła już pojechać do szwalni */ if (p.sew[k] < 0) { err = (b.sku || '') + ', rozmiar ' + k + ': w szwalni zabrakłoby ' + (-p.sew[k]) + ' szt. (część już wróciła)'; return; } } }
+          if (raw.m === 'sewin' && !raw.free) { p.sew[k] = (Number(p.sew[k]) || 0) - dn; if (p.sew[k] < 0) { err = (b.sku || '') + ', rozmiar ' + k + ': w szwalni zabrakłoby ' + (-p.sew[k]) + ' szt.'; return; } }
         }
         for (const k in p.sew) if (!(p.sew[k] > 0)) delete p.sew[k];
         if (!Object.keys(p.sew).length) delete p.sew;
@@ -2981,7 +3037,7 @@ function renderLog() {
   // filtr rodzaju operacji i wyszukiwanie
   const f = $('#logF').value, q = $('#logS').value.trim().toLowerCase();
   $('#logF').querySelector('.dlo').hidden = !canDel;
-  const G = { stock: ['stock'], in: ['in', 'sewin'], out: ['out'], ev: ['evout', 'evin'], model: ['add', 'del', 'merge'], undo: ['undo'] };
+  const G = { stock: ['stock'], in: ['in', 'sewin', 'sewout'], out: ['out'], ev: ['evout', 'evin'], model: ['add', 'del', 'merge'], undo: ['undo'] };
   const src = canDel ? S.log.concat(stockEntries()).sort((a, b) => b.t - a.t) : S.log;
   const list = src.filter(l => {
     if (f === 'other' ? Object.values(G).flat().includes(l.m) : f && !G[f].includes(l.m)) return false;
@@ -2995,7 +3051,7 @@ function renderLog() {
   $('#logL').innerHTML = list.slice(0, logShow).map((l, i) => {
     const parts = [fmtD(l.d), l.s ? '<span class="sw">bez naklejki (do szwalni): ' + fmtD(l.s) + '</span>' : '', l.o ? 'w tym stare SKU ' + esc(l.osku) + ': ' + fmtD(l.o) : '', l.lost ? (l.m === 'sewin' ? 'zostało na głównym magazynie: ' : 'nie wróciło: ') + fmtD(l.lost) : '', l.note ? esc(l.note) : ''].filter(Boolean).map((x, i) => (i ? ', ' : ': ') + x).join('');
     const its = l.items && l.items.length ? '<ul class="its">' + l.items.map(it => '<li><b>' + esc(it.sku) + '</b> ' + esc(it.name) + ': ' + fmtD(it.d) + (it.o ? ', w tym stare SKU ' + esc(it.osku) + ': ' + fmtD(it.o) : '') + (it.s ? (Object.keys(it.d || {}).length ? ', ' : '') + '<span class="sw">bez naklejki: ' + fmtD(it.s) + '</span>' : '') + (it.lost ? (l.m === 'sewin' ? ', zostało na głównym magazynie: ' : ', nie wróciło: ') + fmtD(it.lost) : '') + '</li>').join('') + '</ul>' : '';
-    return `<div class="lg${i < 15 ? ' an' : ''}${l.k && undone.has(l.k) ? ' undone' : ''}" style="--i:${Math.min(i, 12)}">${canDel && l.k ? `<button type="button" class="lgx" data-k="${esc(l.k)}" aria-label="Usuń wpis" title="Usuń wpis z historii">✕</button>` : ''}${canDel && l.k && UNM.includes(l.m) ? `<button type="button" class="lge" data-k="${esc(l.k)}" aria-label="Edytuj wpis" title="Edytuj wpis (widoczne tylko dla delmy)">✎</button>` : ''}${canEdit() && l.k && UNM.includes(l.m) && !undone.has(l.k) ? `<button type="button" class="lgu" data-k="${esc(l.k)}" title="Cofnij tę operację (stany wrócą do poprzednich)">↶ Cofnij</button>` : ''}<b class="${l.m === 'stock' ? 'stk' : LOGC[l.m] || 'out'}">${l.m === 'stock' ? '✎ Korekta stanu' : logT(l)}</b> ${esc(l.sku)} ${esc(l.name)}${l.priv ? ' <span class="lgpv" title="Nie ma tego w historii innych osób ani w eksporcie">tylko delma</span>' : ''}${l.k && undone.has(l.k) ? ' <span class="lgud">cofnięte</span>' : ''}${canDel && l.k && AUD[l.k] ? ` <button type="button" class="lged" data-k="${esc(l.k)}" title="Pokaż, co zmieniono">edytowano</button>` : ''}<br>
+    return `<div class="lg${i < 15 ? ' an' : ''}${l.k && undone.has(l.k) ? ' undone' : ''}" style="--i:${Math.min(i, 12)}">${canDel && l.k ? `<button type="button" class="lgx" data-k="${esc(l.k)}" aria-label="Usuń wpis" title="Usuń wpis z historii">✕</button>` : ''}${canDel && l.k && UNM.includes(l.m) ? `<button type="button" class="lge" data-k="${esc(l.k)}" aria-label="Edytuj wpis" title="Edytuj wpis (widoczne tylko dla delmy)">✎</button>` : ''}${canEdit() && l.k && (UNM.includes(l.m) || l.m === 'sewout') && !undone.has(l.k) ? `<button type="button" class="lgu" data-k="${esc(l.k)}" title="Cofnij tę operację (stany wrócą do poprzednich)">↶ Cofnij</button>` : ''}<b class="${l.m === 'stock' ? 'stk' : LOGC[l.m] || 'out'}">${l.m === 'stock' ? '✎ Korekta stanu' : logT(l)}</b> ${esc(l.sku)} ${esc(l.name)}${l.priv ? ' <span class="lgpv" title="Nie ma tego w historii innych osób ani w eksporcie">tylko delma</span>' : ''}${l.k && undone.has(l.k) ? ' <span class="lgud">cofnięte</span>' : ''}${canDel && l.k && AUD[l.k] ? ` <button type="button" class="lged" data-k="${esc(l.k)}" title="Pokaż, co zmieniono">edytowano</button>` : ''}<br>
     <small class="mu">${new Date(l.t).toLocaleString('pl-PL')}${l.by ? ' · <b>' + esc(cap(l.by)) + '</b>' : ''}${parts}</small>${l.wz === 'ok' ? '<span class="wzt ok">✓ zgodne z WZ' + (l.wzNo ? ' ' + esc(l.wzNo) : '') + '</span>' : l.wz === 'no' ? '<span class="wzt no">✗ niezgodne z WZ' + (l.wzNo ? ' ' + esc(l.wzNo) : '') + (l.wzN ? ': ' + esc(l.wzN) : '') + '</span>' : l.wz === 'none' ? '<span class="wzt">bez WZ</span>' : ''}${its}${canDel && l.k && AUD[l.k] && audOpen.has(l.k) ? audHtml(l.k) : ''}</div>`;
   }).join('') + (more > 0 ? `<button type="button" id="logMore" class="logmore">Pokaż kolejne ${Math.min(LOG_STEP, more)} (zostało ${more})</button>` : '') || '<p class="mu">' + (f || q ? 'Nic nie pasuje.' : 'Brak zapisanych zmian.') + '</p>';
   if (q) markText($('#logL'), q);
@@ -3050,12 +3106,13 @@ async function undoOp(l) {
         if (l.m === 'in') { if (!need(p.sizes, k, n, 'w magazynie')) return; p.sizes[k] -= n; p.old[k] = Math.max(0, (p.old[k] || 0) - on); }
         else if (l.m === 'out') { p.sizes[k] = (Number(p.sizes[k]) || 0) + n; if (on) p.old[k] = (p.old[k] || 0) + on; }
         else if (l.m === 'evout') { if (!need(p.ev, k, n, 'na evencie')) return; p.ev[k] -= n; p.sizes[k] = (Number(p.sizes[k]) || 0) + n; if (on) { p.evOld[k] = Math.max(0, (p.evOld[k] || 0) - on); p.old[k] = (p.old[k] || 0) + on; } }
-        else if (l.m === 'sewin') { if (!need(p.sizes, k, n, 'w magazynie')) return; p.sizes[k] -= n; p.sew[k] = (Number(p.sew[k]) || 0) + n; }
+        else if (l.m === 'sewin') { if (!need(p.sizes, k, n, 'w magazynie')) return; p.sizes[k] -= n; if (!l.free) p.sew[k] = (Number(p.sew[k]) || 0) + n; }
+        else if (l.m === 'sewout') p.sew[k] = (Number(p.sew[k]) || 0) + n; // partia wraca do odłożonych
         else if (l.m === 'evin') { if (!need(p.sizes, k, n, 'w magazynie')) return; p.sizes[k] -= n; p.ev[k] = (Number(p.ev[k]) || 0) + n; if (on) { p.old[k] = Math.max(0, (p.old[k] || 0) - on); p.evOld[k] = (p.evOld[k] || 0) + on; } }
       }
       if (l.m === 'evin') for (const k in lost) p.ev[k] = (Number(p.ev[k]) || 0) + lost[k]; // niezwrócone sztuki wracają na event
       if (l.m === 'sewin') for (const k in lost) p.sew[k] = (Number(p.sew[k]) || 0) + lost[k]; // wyczyszczona reszta wraca do szwalni
-      if (l.m === 'in') for (const k in it.s || {}) { if (!need(p.sew, k, it.s[k], 'w szwalni')) return; p.sew[k] -= it.s[k]; }
+      if (l.m === 'in') for (const k in it.s || {}) p.sew[k] = Math.max(0, (Number(p.sew[k]) || 0) - it.s[k]); // część mogła już pojechać do szwalni
       for (const k in p.sew) if (!(p.sew[k] > 0)) delete p.sew[k];
       if (!Object.keys(p.sew).length) delete p.sew;
       for (const m of ['ev', 'old', 'evOld']) { for (const k in p[m]) if (!(p[m][k] > 0)) delete p[m][k]; if (!Object.keys(p[m]).length || (m !== 'ev' && !hasOld)) delete p[m]; }
@@ -3172,7 +3229,7 @@ function sheetXml(rows, widths, filterRows) {
     + (filterRows > 1 ? '<autoFilter ref="A1:' + col(widths.length - 1) + filterRows + '"/>' : '')
     + '<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>';
 }
-const OPN = { in: 'Dostawa', out: 'Wysyłka na Mszczonowską', evout: 'Wyjazd na event', evin: 'Przyjazd z eventu', add: 'Dodano model', del: 'Usunięto model', reset: 'Wyzerowano historię i statystyki', merge: 'Połączono SKU', undo: 'Cofnięto operację', sewin: 'Powrót ze szwalni' };
+const OPN = { in: 'Dostawa', out: 'Wysyłka na Mszczonowską', evout: 'Wyjazd na event', evin: 'Przyjazd z eventu', add: 'Dodano model', del: 'Usunięto model', reset: 'Wyzerowano historię i statystyki', merge: 'Połączono SKU', undo: 'Cofnięto operację', sewin: 'Powrót ze szwalni' , sewout: 'Wyjazd do szwalni'};
 const fmtP = d => Object.entries(d || {}).map(([k, n]) => k + ' × ' + n).join(', ');
 const pad2 = n => String(n).padStart(2, '0');
 const fmtT = t => { const d = new Date(t); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
