@@ -4865,10 +4865,12 @@ function bmLookup(id) {
   el.textContent = '⏳ Szukam zamówienia ' + id + ' w BaseLinkerze (laptop)…';
   const ref = db.ref(ROOT + '-brlook').push(), rr = ref.child('res'); bmReq = rr;
   ref.set({ id, by: user || '', t: firebase.database.ServerValue.TIMESTAMP }).catch(() => { el.textContent = 'Nie udało się wysłać zapytania – wybierz model ręcznie.'; });
-  const to = setTimeout(() => { if (bmReq !== rr) return; rr.off(); bmReq = null; ref.remove().catch(() => {}); el.textContent = 'Laptop z BaseLinkerem nie odpowiedział – wybierz model ręcznie.'; }, 75000);
+  const seenT = setTimeout(() => { if (bmReq === rr) el.textContent = '⏳ Laptop jeszcze nie odebrał zapytania. Na laptopie musi być otwarta strona W11 (delma/rudy, odświeżona) i karta BaseLinkera z rozszerzeniem 1.17.'; }, 12000);
+  ref.child('seen').on('value', s => { if (s.val() && bmReq === rr) { clearTimeout(seenT); ref.child('seen').off(); el.textContent = '⏳ Laptop otwiera zamówienie ' + id + ' w BaseLinkerze…'; } });
+  const to = setTimeout(() => { if (bmReq !== rr) return; ref.child('seen').off(); rr.off(); bmReq = null; ref.remove().catch(() => {}); el.textContent = 'Laptop z BaseLinkerem nie odpowiedział – wybierz model ręcznie.'; }, 75000);
   rr.on('value', s => {
     const r = s.val(); if (!r) return;
-    clearTimeout(to); rr.off(); if (bmReq === rr) bmReq = null; ref.remove().catch(() => {});
+    clearTimeout(to); clearTimeout(seenT); ref.child('seen').off(); rr.off(); if (bmReq === rr) bmReq = null; ref.remove().catch(() => {});
     if ($('#bmId').value.replace(/\D/g, '') !== id) return; // w międzyczasie wpisano inny numer
     const its = r.ok ? bmParse(Array.isArray(r.items) ? r.items : Object.values(r.items || {})) : [];
     if (!its.length) { el.textContent = (r.ok ? 'W zamówieniu ' + id + ' nie ma modeli z W11' : 'Nie udało się odczytać: ' + (r.msg || 'błąd')) + ' – wybierz model ręcznie.'; return; }
@@ -5194,6 +5196,7 @@ function brWatchLook() {
     if (c.res || Date.now() - (Number(c.t) || 0) > 2 * 60 * 1000) { if (Date.now() - (Number(c.t) || 0) > 10 * 60 * 1000) s.ref.remove().catch(() => {}); return; }
     const id = String(c.id || ''); if (!/^\d{4,15}$/.test(id)) return;
     const skus = [...new Set(S.products.flatMap(p => [p.sku, p.oldSku]).filter(k => k && k.length >= 4))];
+    s.ref.child('seen').set(true).catch(() => {}); // telefon widzi, że laptop odebrał zapytanie
     brQ.push({ key: 'L' + s.key, id, star: '', act: 'look', ids: [], skus }); brNext();
   });
 }
