@@ -389,7 +389,6 @@ dialog[open]{opacity:1;transform:none}
 .swsec ul{margin:0;padding:0;list-style:none;font-size:13.5px}.swsec li{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px solid color-mix(in srgb,var(--bd) 60%,transparent)}.swsec li:last-child{border:0}.swsec li span:last-child{color:var(--sw);font-weight:700;white-space:nowrap;text-align:right}
 .swsec.now{border-color:color-mix(in srgb,var(--sw) 55%,var(--bd));background:color-mix(in srgb,var(--sw) 7%,transparent)}.swhist{font-size:12.5px;color:var(--mu);margin:0 0 6px}.swhist div{padding:2px 0}
 .swbtns{flex-wrap:wrap}.swbtns button{flex:1 1 180px}.swdrop{margin-top:8px;font-size:12px;padding:5px 10px;color:var(--rd);background:transparent}
-.brre{font-size:12.5px;padding:4px 10px}
 .brcnt b{font-size:12px;color:var(--mu);font-weight:600}
 .brsum{border:1px solid var(--bd);border-radius:10px;background:var(--card);margin-bottom:12px;overflow:hidden}
 .brsum h3{margin:0;padding:9px 12px;font-size:14px;border-bottom:1px solid var(--bd)}
@@ -1060,7 +1059,7 @@ details[open]>summary .chev{transform:rotate(90deg)}
   <div id="liList"></div>
 </section>
 <section id="vBr" hidden>
-  <div class="brhead"><b>BRAK – do weryfikacji</b><span id="brAt" class="mu"></span><span id="brCnt" class="brcnt"></span><button type="button" id="brRe" class="brre" hidden title="Daj zielone gwiazdki na podstawie wszystkich dzisiejszych wysyłek na Mszczonowską">⟳ Przelicz z dzisiejszych wysyłek</button><input type="search" id="brQ" placeholder="Szukaj: model, SKU, nr zamówienia" aria-label="Szukaj w brakach" autocomplete="off"><select id="brSort" class="hsort" aria-label="Kolejność braków"><option value="">Kolejność domyślna</option><option value="typ">Typ ubrania</option></select><label class="brgr" title="Zamówienia, które w BaseLinkerze mają już zieloną gwiazdkę"><input type="checkbox" id="brGreen"> pokaż też z zieloną ★ <b id="brGrN"></b></label></div>
+  <div class="brhead"><b>BRAK – do weryfikacji</b><span id="brAt" class="mu"></span><span id="brCnt" class="brcnt"></span><input type="search" id="brQ" placeholder="Szukaj: model, SKU, nr zamówienia" aria-label="Szukaj w brakach" autocomplete="off"><select id="brSort" class="hsort" aria-label="Kolejność braków"><option value="">Kolejność domyślna</option><option value="typ">Typ ubrania</option></select><label class="brgr" title="Zamówienia, które w BaseLinkerze mają już zieloną gwiazdkę"><input type="checkbox" id="brGreen"> pokaż też z zieloną ★ <b id="brGrN"></b></label></div>
   <div id="brSum"></div>
   <div id="brBar" class="brbar" hidden><span id="brBarN"></span><button type="button" id="brAll" class="e">Zaznacz wszystkie</button><button type="button" id="brNone" class="e">Odznacz</button><span id="brMS" class="brms" title="Daj gwiazdkę wszystkim zaznaczonym"></span></div>
   <div id="brFlt" class="brflt" hidden></div>
@@ -4741,7 +4740,6 @@ function renderBraki() {
   $('#brAt').textContent = at ? (old ? '⚠ ' : '') + 'odczyt z BaseLinkera: ' + new Date(at).toLocaleString('pl-PL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + (old ? ' – dane mogą być nieaktualne (laptop / karta BaseLinkera?)' : '') : 'Brak danych – na laptopie musi być otwarty BaseLinker z rozszerzeniem W11.';
   // podział zamówień: wszystkie = do zrobienia + czerwona ★ + zielona ★
   const nr = n - nb - nx;
-  $('#brRe').hidden = !brExtOn() || !at;
   $('#brCnt').innerHTML = at ? `<i class="all" title="Wszystkie zamówienia w statusie BRAK w BaseLinkerze">${n + ng} zam.</i><b>=</b><i class="todo" title="Bez zielonej i czerwonej ★ – ta liczba jest przy zakładce Braki">${nb} do zrobienia</i><b>+</b><i class="r" title="Z czerwoną ★ – nie liczą się do zakładki">${nr} ★ czerwona</i>${nx ? `<b>+</b><i class="ext" title="Zamówienia tylko z rzeczami spoza W11 (np. kubek, wafle) – nie liczą się do zakładki">${nx} spoza W11</i>` : ''}<b>+</b><i class="g" title="Z zieloną ★ – już ogarnięte, ukryte (pokaż je zaznaczając „pokaż też z zieloną ★”)">${ng} ★ zielona</i>` : '';
   // zestawienie: model + rozmiar → ile zamówień, ile jest na stanie
   const need = new Map();
@@ -5012,27 +5010,17 @@ function liSweep() {
 const BR_SHIP_WIN = 90 * 60 * 1000, brPartLocal = {}, brUsedLocal = {}, brGreened = new Map(); // zamówienie → kiedy przydzielone (żeby nie liczyć go drugi raz, zanim BaseLinker pokaże gwiazdkę)
 let brLoaded = false, brSwT = 0;
 const brSweepSoon = () => { clearTimeout(brSwT); brSwT = setTimeout(brSweep, 3000); };
-// ręczne przeliczenie: wysyłki od północy (gdy nikt nie miał otwartej karty BaseLinkera)
-const brExtOn = () => slUser() && document.documentElement.dataset.w11ext === '1';
-$('#brRe').onclick = async () => {
-  if (!brExtOn()) return say('Przeliczenie działa tylko na komputerze z rozszerzeniem W11 i otwartą kartą BaseLinkera.');
-  const d = new Date(); d.setHours(0, 0, 0, 0);
-  if (!await ask('Przeliczyć braki z wszystkich dzisiejszych wysyłek na Mszczonowską? Sztuki już raz przydzielone nie liczą się drugi raz.')) return;
-  brSweep(Math.max(BR_SHIP_WIN, Date.now() - d.getTime()), true);
-};
-function brSweep(win, man) {
-  win = win || BR_SHIP_WIN;
-  const nothing = () => { if (man) say('Nic do odznaczenia – dzisiejsze wysyłki nie pokrywają żadnego zamówienia z braków (albo już je pokryły).'); };
+function brSweep() {
   if (!slUser() || !brLoaded || !BR || !db || document.documentElement.dataset.w11ext !== '1' || !S.log.length) return;
   const now = Date.now(), undone = new Set(S.log.filter(l => l.m === 'undo' && l.ref).map(l => l.ref));
   const used = Object.assign({}, BR.used && typeof BR.used === 'object' ? BR.used : {}, brUsedLocal);
   const avail = new Map(); // model|rozmiar → [{ u: wpis|pozycja|rozmiar, n: ile zostało }] (najstarsze wysyłki najpierw)
   const pidOf = it => it.pid || ((S.products.find(p => it.sku && p.sku === it.sku) || {}).id); // starsze wpisy zbiorcze mogą nie mieć pid
-  S.log.filter(l => l.m === 'out' && l.k && !undone.has(l.k) && l.t > 0 && Date.now() - l.t <= win).sort((a, b) => a.t - b.t).forEach(l => (l.items || [l]).forEach((it, j) => { const pid = pidOf(it); if (pid) Object.entries(it.d || {}).forEach(([z, q]) => {
+  S.log.filter(l => l.m === 'out' && l.k && !undone.has(l.k) && l.t > 0 && Date.now() - l.t <= BR_SHIP_WIN).sort((a, b) => a.t - b.t).forEach(l => (l.items || [l]).forEach((it, j) => { const pid = pidOf(it); if (pid) Object.entries(it.d || {}).forEach(([z, q]) => {
     const u = l.k + '|' + j + '|' + encodeURIComponent(z).replace(/\./g, '%2E'), n = Math.abs(q) - (Number(used[u]) || 0); if (n <= 0) return; // klucz bazy: bez . / itp.
     const k = pid + '|' + z; if (!avail.has(k)) avail.set(k, []); avail.get(k).push({ u, n });
   }); }));
-  if (!avail.size) return nothing();
+  if (!avail.size) return;
   for (const [id, t] of brGreened) if (now - t > 10 * 60 * 1000) brGreened.delete(id);
   const left = k => (avail.get(k) || []).reduce((a, x) => a + x.n, 0), done = [], up = {}; let partN = 0;
   brOrders(true).filter(o => o.star !== 'green' && o.star !== 'red' && brPend[o.id] === undefined && !brGreened.has(o.id) && (o.c || o.p)).sort((a, b) => Number(a.id) - Number(b.id)).forEach(o => {
@@ -5058,11 +5046,11 @@ function brSweep(win, man) {
     if ([...need].some(([k]) => !pt[pk(k)])) return; // jeszcze brakuje innych modeli z tego zamówienia
     brGreened.set(o.id, now); done.push(o.id);
   });
-  if (!done.length && !partN) return nothing();
+  if (!done.length && !partN) return;
   db.ref(ROOT + '-braki').update(up).catch(() => {});
-  if (!done.length) { if (man) say('Odznaczono części ' + partN + ' zamówień zbiorczych – reszta modeli z nich jeszcze nie poszła.'); return; }
+  if (!done.length) return;
   done.forEach((id, i) => brSetStar(id, 'green', i + 1));
-  toast('Braki: zielona gwiazdka dla ' + done.length + ' zam. – ten model i rozmiar poszedł na wysyłkę ' + (man ? 'dzisiaj' : 'w ciągu ostatnich 1,5 h') + ' (' + done.join(', ') + ')');
+  toast('Braki: zielona gwiazdka dla ' + done.length + ' zam. – ten model i rozmiar poszedł na wysyłkę w ciągu ostatnich 1,5 h (' + done.join(', ') + ')');
 }
 document.addEventListener('pointerdown', e => { if (!$('#brPick').hidden && !e.target.closest('#brPick, .brstar')) $('#brPick').hidden = true; });
 // wykonawca: tylko strona na komputerze z rozszerzeniem (konto z prawem edycji); kolejka po jednym poleceniu
