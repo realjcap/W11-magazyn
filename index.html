@@ -385,7 +385,7 @@ dialog[open]{opacity:1;transform:none}
 .brcnt .all{color:var(--tx);border-color:var(--bd)}.brcnt .todo{color:var(--acx);background:var(--ac);border-color:var(--ac)}
 .brcnt .r{color:var(--rd);border-color:color-mix(in srgb,var(--rd) 45%,transparent);background:color-mix(in srgb,var(--rd) 10%,transparent)}
 .brcnt .g{color:var(--in);border-color:color-mix(in srgb,var(--in) 45%,transparent);background:color-mix(in srgb,var(--in) 10%,transparent)}
-.brcnt b{font-size:12px;color:var(--mu);font-weight:600}
+.brcnt .ext{color:var(--mu);border-color:var(--bd);border-style:dashed}.brcnt b{font-size:12px;color:var(--mu);font-weight:600}
 .brsum{border:1px solid var(--bd);border-radius:10px;background:var(--card);margin-bottom:12px;overflow:hidden}
 .brsum h3{margin:0;padding:9px 12px;font-size:14px;border-bottom:1px solid var(--bd)}
 .brgo{padding:4px 10px;font-size:12px;border-radius:7px;white-space:nowrap}
@@ -4670,7 +4670,10 @@ function brChip(pid, z) {
 }
 function renderBraki() {
   const n = brOrders().length, os = brOrders(brShowGreen);
-  const nb = brOrders().filter(o => o.star !== 'red').length; // licznik przy zakładce: bez zielonych i czerwonych gwiazdek
+  // zamówienie tylko z rzeczami spoza W11 (np. kubek, wafle) – nie liczy się do licznika
+  const brOut = o => { const { hs } = brHits(o); return hs.length > 0 && hs.every(h => h.p.ext); };
+  const nx = brOrders().filter(o => o.star !== 'red' && brOut(o)).length;
+  const nb = brOrders().filter(o => o.star !== 'red').length - nx; // licznik przy zakładce: bez zielonych i czerwonych gwiazdek i bez zamówień spoza W11
   $('#brBadge').hidden = !nb; nBump($('#brBadge'), nb);
   if (view !== 'br') return;
   $('#brGreen').checked = brShowGreen;
@@ -4679,8 +4682,8 @@ function renderBraki() {
   $('#brAt').className = old ? 'old' : 'mu';
   $('#brAt').textContent = at ? (old ? '⚠ ' : '') + 'odczyt z BaseLinkera: ' + new Date(at).toLocaleString('pl-PL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + (old ? ' – dane mogą być nieaktualne (laptop / karta BaseLinkera?)' : '') : 'Brak danych – na laptopie musi być otwarty BaseLinker z rozszerzeniem W11.';
   // podział zamówień: wszystkie = do zrobienia + czerwona ★ + zielona ★
-  const nr = n - nb;
-  $('#brCnt').innerHTML = at ? `<i class="all" title="Wszystkie zamówienia w statusie BRAK w BaseLinkerze">${n + ng} zam.</i><b>=</b><i class="todo" title="Bez zielonej i czerwonej ★ – ta liczba jest przy zakładce Braki">${nb} do zrobienia</i><b>+</b><i class="r" title="Z czerwoną ★ – nie liczą się do zakładki">${nr} ★ czerwona</i><b>+</b><i class="g" title="Z zieloną ★ – już ogarnięte, ukryte (pokaż je zaznaczając „pokaż też z zieloną ★”)">${ng} ★ zielona</i>` : '';
+  const nr = n - nb - nx;
+  $('#brCnt').innerHTML = at ? `<i class="all" title="Wszystkie zamówienia w statusie BRAK w BaseLinkerze">${n + ng} zam.</i><b>=</b><i class="todo" title="Bez zielonej i czerwonej ★ – ta liczba jest przy zakładce Braki">${nb} do zrobienia</i><b>+</b><i class="r" title="Z czerwoną ★ – nie liczą się do zakładki">${nr} ★ czerwona</i>${nx ? `<b>+</b><i class="ext" title="Zamówienia tylko z rzeczami spoza W11 (np. kubek, wafle) – nie liczą się do zakładki">${nx} spoza W11</i>` : ''}<b>+</b><i class="g" title="Z zieloną ★ – już ogarnięte, ukryte (pokaż je zaznaczając „pokaż też z zieloną ★”)">${ng} ★ zielona</i>` : '';
   // zestawienie: model + rozmiar → ile zamówień, ile jest na stanie
   const need = new Map();
   const per = os.map(o => {
@@ -4698,7 +4701,7 @@ function renderBraki() {
   if (bq) rows = rows.filter(x => bqm(x.p));
   // jeden wiersz na model, rozmiary obok siebie (kolejność modeli wg pierwszego/najpilniejszego rozmiaru)
   const mods = new Map(); rows.forEach(x => { if (!mods.has(x.p.id)) mods.set(x.p.id, []); mods.get(x.p.id).push(x); });
-  $('#brSum').innerHTML = rows.length ? `<div class="brsum"><h3>Potrzebne modele (${mods.size}) · rozmiary: ${rows.length}</h3>${[...mods.values()].map(xs => {
+  $('#brSum').innerHTML = rows.length ? `<div class="brsum"><h3>Potrzebne modele (${[...mods.values()].filter(xs => !xs[0].p.ext).length}) · rozmiary: ${rows.filter(x => !x.p.ext).length}</h3>${[...mods.values()].map(xs => {
     const p = xs[0].p, nz = xs.reduce((a, x) => a + x.n, 0), nu = xs.reduce((a, x) => a + x.u, 0);
     xs.sort((a, b) => bySize(a.z, b.z));
     if (p.ext) return `<div class="brrow brmod"><span>${esc(p.name)}<br><small>SKU ${esc(p.sku)} · spoza W11</small></span><span class="need">${nz ? nz + ' zam.' : ''}</span><span class="brzs"><button type="button" class="brgo brz${brFlt === p.id + '|' ? ' on' : ''}" data-k="${esc(p.id + '|')}" title="Pokaż zamówienia z tym produktem"><b>razem</b><span>${nz} zam.</span><i>brak w W11</i></button></span></div>`;
