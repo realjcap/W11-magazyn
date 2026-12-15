@@ -3350,7 +3350,7 @@ function toRecs(log) {
     const its = l.items && l.items.length ? l.items : [{ name: l.name, sku: l.sku, d: l.d }];
     its.forEach(it => {
       const q = Object.values(it.d || {}).reduce((a, b) => a + b, 0);
-      if (q > 0) out.push({ id: i, t: l.t, m: l.m, sku: it.sku || it.name, name: it.name, q, d: it.d || {} });
+      if (q > 0) out.push({ id: i, t: l.t, m: l.m, sku: it.sku || it.name, name: it.name, q, d: it.d || {}, by: l.by || '' });
     });
   });
   return out;
@@ -3548,7 +3548,15 @@ async function stBraki() {
   // najczęściej brakujące modele (z nowych zamówień i braków z etykiet)
   const top = new Map(); nw.concat(ma).forEach(e => String(e.k || '').split(',').filter(Boolean).forEach(k => { const [pid, z] = k.split('|'), p = S.products.find(x => x.id === pid); if (!p) return; const key = p.id + '|' + z, x = top.get(key) || { n: p.name + (z ? ' ' + z : ''), q: 0 }; x.q++; top.set(key, x); }));
   const tl = [...top.values()].sort((a, b) => b.q - a.q).slice(0, 10), tmx = Math.max(1, ...tl.map(x => x.q));
-  const who = new Map(); gr.filter(e => e.src === 'w11').forEach(e => String(e.by || '?').split(',').slice(0, 1).forEach(b => { const x = who.get(b) || { a: 0, r: 0 }; e.auto ? x.a++ : x.r++; who.set(b, x); }));
+  // starsze gwiazdki automatu zapisały się na konto laptopa – osoba z najbliższej wcześniejszej wysyłki tego modelu i rozmiaru (do 1,5 h)
+  const outs = (stRecs || []).filter(r => r.m === 'out' && r.by);
+  const shipper = e => {
+    const ks = String(e.k || '').split(',').filter(Boolean).map(k => { const [pid, z] = k.split('|'), p = S.products.find(x => x.id === pid); return p ? [p.sku, p.oldSku, z] : null; }).filter(Boolean);
+    let best = null;
+    outs.forEach(r => { if (r.t > e.t || e.t - r.t > BR_SHIP_WIN) return; if (!ks.some(([a, b, z]) => (r.sku === a || (b && r.sku === b)) && (!z || r.d[z] > 0))) return; if (!best || r.t > best.t) best = r; });
+    return best ? best.by : '';
+  };
+  const who = new Map(); gr.filter(e => e.src === 'w11').forEach(e => String((e.auto && !e.bs && shipper(e)) || e.by || '?').split(',').slice(0, 1).forEach(b => { const x = who.get(b) || { a: 0, r: 0 }; e.auto ? x.a++ : x.r++; who.set(b, x); }));
   const wl = [...who].map(([b, x]) => [cap(b), x.a + x.r, x]).sort((a, b) => b[1] - a[1]), wmx = Math.max(1, ...wl.map(x => x[1]));
   const panel = (h, sub, body, d) => `<div class="panel stc" style="animation-delay:${d}ms"><div class="stch"><b>${h}</b><small>${sub}</small></div>${body}</div>`;
   const none = t => `<p class="mu" style="margin:4px 0">${t}</p>`;
@@ -5066,7 +5074,7 @@ async function brSetStar(id, star, auto = 0, sb = '') {
   const mo = brManOf(id);
   if (mo && !brBL(true).some(o => o.id === id)) { // brak z etykiety: bez gwiazdek – „zielona” = usuwamy z braków
     if (star !== 'green') return;
-    try { const up = {}; mo.keys.forEach(k => { up[k] = null; }); await db.ref(ROOT + '-brman').update(up); brEv('mship', { id: mo.nr || '', k: brKs(mo), auto: auto ? 1 : 0, by: (auto && sb) || user || '' }); if (!auto) { toast('Brak z etykiety usunięty.'); SFX.play('tick'); } }
+    try { const up = {}; mo.keys.forEach(k => { up[k] = null; }); await db.ref(ROOT + '-brman').update(up); brEv('mship', { id: mo.nr || '', k: brKs(mo), auto: auto ? 1 : 0, by: (auto && sb) || user || '', bs: auto && sb ? 1 : 0 }); if (!auto) { toast('Brak z etykiety usunięty.'); SFX.play('tick'); } }
     catch (x) { say('Nie udało się zapisać: ' + (x.message || x)); }
     return;
   }
@@ -5301,7 +5309,7 @@ function brWatchCmds() {
     if (c.res) { if (Date.now() - (Number(c.at) || 0) > 10 * 60 * 1000) s.ref.remove().catch(() => {}); return; } // stare wykonane – sprzątamy
     if (Date.now() - (Number(c.at) || 0) > 2 * 60 * 1000) { s.ref.remove().catch(() => {}); return; }
     if (c.act) { s.ref.remove().catch(() => {}); return; } // obsługujemy tylko gwiazdki, inne polecenia pomijamy
-    brCmdMeta[String(c.id || '')] = { by: String(c.auto && c.sb || c.by || ''), auto: c.auto ? 1 : 0, t: Date.now() }; // automat: zapisujemy tego, kto zrobił wysyłkę
+    brCmdMeta[String(c.id || '')] = { by: String(c.auto && c.sb || c.by || ''), auto: c.auto ? 1 : 0, bs: c.auto && c.sb ? 1 : 0, t: Date.now() }; // automat: zapisujemy tego, kto zrobił wysyłkę
     brQ.push({ key: s.key, id: String(c.id || ''), star: BR_STARS.includes(c.star) ? c.star : '', act: '', ids: String(c.ids || '').split(',').filter(x => /^\d{4,15}$/.test(x)).slice(0, 100) }); brNext();
   });
 }
@@ -5364,7 +5372,7 @@ window.addEventListener('message', e => {
       if (o.star && o.star !== (p ? p.star : '') && !brSeen['s' + o.id + o.star]) {
         brSeenSet('s' + o.id + o.star);
         const m = brCmdMeta[o.id] && Date.now() - brCmdMeta[o.id].t < 15 * 60 * 1000 ? brCmdMeta[o.id] : null;
-        brEv('star', Object.assign({ id: o.id, s: o.star, src: m ? 'w11' : 'bl', k: brKs(o) }, m ? { by: m.by, auto: m.auto } : {}));
+        brEv('star', Object.assign({ id: o.id, s: o.star, src: m ? 'w11' : 'bl', k: brKs(o) }, m ? { by: m.by, auto: m.auto, bs: m.bs } : {}));
       }
     });
   }
