@@ -389,7 +389,7 @@ dialog[open]{opacity:1;transform:none}
 .swsec ul{margin:0;padding:0;list-style:none;font-size:13.5px}.swsec li{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px solid color-mix(in srgb,var(--bd) 60%,transparent)}.swsec li:last-child{border:0}.swsec li span:last-child{color:var(--sw);font-weight:700;white-space:nowrap;text-align:right}
 .swsec.now{border-color:color-mix(in srgb,var(--sw) 55%,var(--bd));background:color-mix(in srgb,var(--sw) 7%,transparent)}.swhist{font-size:12.5px;color:var(--mu);margin:0 0 6px}.swhist div{padding:2px 0}
 .swbtns{flex-wrap:wrap}.swbtns button{flex:1 1 180px}.swdrop{margin-top:8px;font-size:12px;padding:5px 10px;color:var(--rd);background:transparent}
-.brre{font-size:12.5px;padding:4px 10px}.bmlook{font-size:13px;margin:-4px 0 10px}.bmlook button{margin:4px 6px 0 0;font-size:13px;padding:5px 10px}.bmlook button.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}.brmx{font-size:11px;padding:1px 7px;margin-left:6px}
+.brre{font-size:12.5px;padding:4px 10px}.brmtag{display:inline-block;width:46px;text-align:center}.bmlook{font-size:13px;margin:-4px 0 10px}.bmlook button{margin:4px 6px 0 0;font-size:13px;padding:5px 10px}.bmlook button.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}.brmx{font-size:11px;padding:1px 7px;margin-left:6px}
 .brcnt b{font-size:12px;color:var(--mu);font-weight:600}
 .brsum{border:1px solid var(--bd);border-radius:10px;background:var(--card);margin-bottom:12px;overflow:hidden}
 .brsum h3{margin:0;padding:9px 12px;font-size:14px;border-bottom:1px solid var(--bd)}
@@ -4708,13 +4708,16 @@ function brBL(all) { return BR && BR.orders ? Object.values(BR.orders).filter(o 
 // braki z etykiet (zamówienie już wysłane w BaseLinkerze): -brman, wyglądają jak zamówienie z uwagą „1 x MODEL SKU: … | Rozmiar: S”
 let BM = {};
 function brMan(all) {
-  const old = Date.now() - 7 * 864e5;
-  return Object.entries(BM || {}).map(([k, m]) => {
-    const p = m && S.products.find(x => x.id === m.pid); if (!p) return null;
-    const star = BR_STARS.includes(m.star) ? m.star : '';
-    if (star === 'green' && (Number(m.gt) || 0) < old) return null;
-    return { id: txt(m.id, 20), shop: 'z etykiety' + (m.by ? ' · ' + cap(m.by) : ''), c: (Number(m.q) || 1) + ' x ' + p.name + ' SKU: ' + p.sku + ' | Rozmiar: ' + txt(m.z, 12), p: p.name, star, man: k, by: m.by || '' };
-  }).filter(o => o && (all || o.star !== 'green'));
+  const g = new Map();
+  Object.entries(BM || {}).sort((a, b) => (Number(a[1] && a[1].t) || 0) - (Number(b[1] && b[1].t) || 0)).forEach(([k, m]) => {
+    const p = m && S.products.find(x => x.id === m.pid); if (!p) return;
+    const id = txt(m.id, 20), z = txt(m.z, 12), o = g.get(id) || { id, shop: 'z etykiety' + (m.by ? ' · ' + cap(m.by) : ''), c: '', p: '', star: '', man: k, keys: [], by: m.by || '' };
+    // „1 x MODEL SKU: XXX-S” – rozmiar przy SKU, osobna linijka na każdą rzecz (jak w uwagach z BaseLinkera)
+    o.c += (o.c ? '\n' : '') + (Number(m.q) || 1) + ' x ' + p.name + ' SKU: ' + p.sku + (/\s/.test(z) ? ' | Rozmiar: ' + z : '-' + z);
+    o.p += (o.p ? ' | ' : '') + p.name; o.keys.push(k);
+    g.set(id, o);
+  });
+  return [...g.values()];
 }
 const brManOf = id => brMan(true).find(o => o.id === id);
 let brShowGreen = false; try { brShowGreen = localStorage.getItem('w11-br-green') === '1'; } catch (e) {}
@@ -4806,7 +4809,7 @@ function renderBraki() {
   { const vis = new Set(shown.map(r => r.o.id)); for (const id of [...brSel]) if (!vis.has(id)) brSel.delete(id); } // zaznaczone, ale ukryte filtrem/wyszukiwarką – nie mogą dostać gwiazdki
   $('#brFlt').hidden = !brFlt;
   if (brFlt) $('#brFlt').innerHTML = `<span>Zamówienia z modelem: <b>${esc(fx.p ? fx.p.name : '?')}${fx.z ? ' ' + esc(fx.z) : ''}</b> (${shown.length})</span><button type="button" id="brFltX" class="e">✕ Pokaż wszystkie</button>`;
-  $('#brList').innerHTML = shown.map(({ o, hs, src, unsure }) => `<div class="brord${o.star === 'green' ? ' gr' : ''}${brSel.has(o.id) ? ' brsl' : ''}${brMoving.has(o.id) ? ' brmv' : ''}"><input type="checkbox" class="brsel" data-id="${esc(o.id)}"${brSel.has(o.id) ? ' checked' : ''}${brMoving.has(o.id) ? ' disabled' : ''} title="Zaznacz (gwiazdka dla wielu naraz)"><button type="button" class="brstar ${brPend[o.id] !== undefined ? 'pend ' : ''}${esc(brPend[o.id] !== undefined ? brPend[o.id] : o.star)}" data-id="${esc(o.id)}" title="Gwiazdka w BaseLinkerze">${(brPend[o.id] !== undefined ? brPend[o.id] : o.star) ? '★' : '☆'}</button><a class="no" href="https://panel.baselinker.com/orders.php#order:${encodeURIComponent(o.id)}" target="_blank" rel="noopener">#${esc(o.id)}</a>${o.shop ? ' <small class="mu">(' + esc(o.shop) + ')</small>' : ''}${o.man && (canEdit() || o.by === user) ? `<button type="button" class="brmx" data-man="${esc(o.man)}" title="Usuń brak z etykiety">✕ usuń</button>` : ''}
+  $('#brList').innerHTML = shown.map(({ o, hs, src, unsure }) => `<div class="brord${o.star === 'green' ? ' gr' : ''}${brSel.has(o.id) ? ' brsl' : ''}${brMoving.has(o.id) ? ' brmv' : ''}">${o.man ? '<span class="brmtag" title="Dodane z etykiety – zniknie samo, gdy model pojedzie na Mszczonowską">🏷</span>' : `<input type="checkbox" class="brsel" data-id="${esc(o.id)}"${brSel.has(o.id) ? ' checked' : ''}${brMoving.has(o.id) ? ' disabled' : ''} title="Zaznacz (gwiazdka dla wielu naraz)"><button type="button" class="brstar ${brPend[o.id] !== undefined ? 'pend ' : ''}${esc(brPend[o.id] !== undefined ? brPend[o.id] : o.star)}" data-id="${esc(o.id)}" title="Gwiazdka w BaseLinkerze">${(brPend[o.id] !== undefined ? brPend[o.id] : o.star) ? '★' : '☆'}</button>`}<a class="no" href="https://panel.baselinker.com/orders.php#order:${encodeURIComponent(o.id)}" target="_blank" rel="noopener">#${esc(o.id)}</a>${o.shop ? ' <small class="mu">(' + esc(o.shop) + ')</small>' : ''}${o.man && (canEdit() || o.by === user) ? `<button type="button" class="brmx" data-man="${esc(o.man)}" title="Usuń brak z etykiety">✕ usuń</button>` : ''}
     <div class="cm${o.c ? '' : ' none'}">${o.c ? esc(o.c) : 'brak uwag sprzedawcy'}</div>${o.p && src === o.p && hs.length ? `<div class="pr">${unsure ? '⚠ ' + (o.c ? 'Uwagi bez modelu z W11' : 'Brak uwag') + ' – nie wiadomo, którego modelu brakuje. ' : (o.c ? 'Uwagi bez modelu z W11' : 'Brak uwag') + ' – model wzięty z zamówienia. '}W zamówieniu: ${hs.map(h => esc(h.p.name) + (h.sizes.size ? ' <b>' + esc([...h.sizes].join(', ')) + '</b>' : '')).join(' · ')}</div>` : ''}${hs.length ? brStockHtml(hs, hs.length > 1 ? brPartOf(o.id) : null) : ''}</div>`).join('')
     || (bq ? '<p class="mu">Nic nie pasuje do „' + esc(bq) + '”.</p>' : at ? '<p class="mu">Nie ma teraz zamówień w tym statusie.</p>' : '');
 }
@@ -4831,8 +4834,8 @@ $('#bmQ').addEventListener('input', () => {
   $('#bmSug').innerHTML = hs.length ? hs.map(p => `<button type="button" data-id="${esc(p.id)}"><b>${esc(p.name)}</b><small class="mu">${esc(p.sku)}</small></button>`).join('') : '<p class="mu" style="margin:0;padding:10px 12px">Nic nie pasuje.</p>';
   $('#bmSug').hidden = false;
 });
-$('#bmSug').onclick = e => { const b = e.target.closest('button[data-id]'); if (b) bmPick(S.products.find(p => p.id === b.dataset.id)); };
-$('#bmOpen').onclick = () => { bmP = null; $('#bmLook').hidden = true; $('#bmLook').textContent = ''; $('#bmId').value = ''; $('#bmQ').value = ''; $('#bmN').value = 1; $('#bmSel').hidden = true; $('#bmSug').hidden = true; $('#bmd').showModal(); $('#bmId').focus(); };
+$('#bmSug').onclick = e => { const b = e.target.closest('button[data-id]'); if (!b) return; bmOn.clear(); $('#bmLook').querySelectorAll('button').forEach(k => k.classList.remove('on')); bmMulti(); bmPick(S.products.find(p => p.id === b.dataset.id)); };
+$('#bmOpen').onclick = () => { bmP = null; bmItems = []; bmOn.clear(); $('#bmN').closest('.f').hidden = false; $('#bmOk').textContent = 'Dodaj brak'; $('#bmLook').hidden = true; $('#bmLook').textContent = ''; $('#bmId').value = ''; $('#bmQ').value = ''; $('#bmN').value = 1; $('#bmSel').hidden = true; $('#bmSug').hidden = true; $('#bmd').showModal(); $('#bmId').focus(); };
 $('#bmX').onclick = () => $('#bmd').close();
 $('#bmScan').onclick = () => { scanTarget = 'bm'; $('#scanSlot').appendChild($('#scanBox')); $('#scanD').showModal(); startCam(); };
 // skan: długi numer = zamówienie z etykiety, kod produktu = model i rozmiar
@@ -4845,7 +4848,15 @@ function bmScanCode(c) {
   toast('Nieznany kod ' + c + '.');
 }
 // odczyt zamówienia: prośba w bazie (-brlook), laptop z rozszerzeniem otwiera je w BaseLinkerze i odsyła linijki z SKU
-let bmReq = null;
+let bmReq = null, bmItems = [];
+const bmOn = new Set();
+// jedna zaznaczona rzecz – pokazujemy model i rozmiar (do poprawki); kilka – dodajemy wszystkie
+function bmMulti() {
+  const sel = [...bmOn].map(i => bmItems[i]).filter(Boolean);
+  if (sel.length === 1) { bmPick(sel[0].p, sel[0].z); $('#bmN').value = sel[0].q; $('#bmN').closest('.f').hidden = false; $('#bmOk').textContent = 'Dodaj brak'; return; }
+  bmP = null; $('#bmSel').hidden = true; $('#bmN').closest('.f').hidden = sel.length > 1;
+  $('#bmOk').textContent = sel.length > 1 ? 'Dodaj ' + sel.length + ' braki' : 'Dodaj brak';
+}
 function bmParse(lines) {
   const ps = S.products.flatMap(p => [p.sku, p.oldSku].filter(k => k && k.length >= 4).map(k => ({ p, k: k.toUpperCase() }))).sort((a, b) => b.k.length - a.k.length), out = [];
   lines.forEach(l => {
@@ -4874,8 +4885,9 @@ function bmLookup(id) {
     if ($('#bmId').value.replace(/\D/g, '') !== id) return; // w międzyczasie wpisano inny numer
     const its = r.ok ? bmParse(Array.isArray(r.items) ? r.items : Object.values(r.items || {})) : [];
     if (!its.length) { el.textContent = (r.ok ? 'W zamówieniu ' + id + ' nie ma modeli z W11' : 'Nie udało się odczytać: ' + (r.msg || 'błąd')) + ' – wybierz model ręcznie.'; return; }
-    el.innerHTML = 'Z zamówienia ' + esc(id) + (its.length > 1 ? ' – wybierz, czego brakuje:' : ':') + '<br>' + its.map((x, i) => `<button type="button" data-i="${i}">${esc(x.p.name)}${x.z ? ' <b>' + esc(x.z) + '</b>' : ''}${x.q > 1 ? ' × ' + x.q : ''}</button>`).join('');
-    el.onclick = e => { const b = e.target.closest('button[data-i]'); if (!b) return; const x = its[+b.dataset.i]; el.querySelectorAll('button').forEach(k => k.classList.toggle('on', k === b)); bmPick(x.p, x.z); $('#bmN').value = x.q; };
+    el.innerHTML = 'Z zamówienia ' + esc(id) + (its.length > 1 ? ' – zaznacz, czego brakuje (można kilka):' : ':') + '<br>' + its.map((x, i) => `<button type="button" data-i="${i}">${esc(x.p.name)}${x.z ? ' <b>' + esc(x.z) + '</b>' : ''}${x.q > 1 ? ' × ' + x.q : ''}</button>`).join('');
+    bmItems = its; bmOn.clear();
+    el.onclick = e => { const b = e.target.closest('button[data-i]'); if (!b) return; const i = +b.dataset.i; bmOn.has(i) ? bmOn.delete(i) : bmOn.add(i); b.classList.toggle('on', bmOn.has(i)); bmMulti(); };
     if (its.length === 1) el.querySelector('button').click();
   });
 }
@@ -4884,20 +4896,50 @@ $('#bmd').addEventListener('close', () => { if (bmReq) { bmReq.off(); bmReq = nu
 $('#bmOk').onclick = async () => {
   const id = $('#bmId').value.replace(/\D/g, ''), z = ($('#bmZ').querySelector('button.on') || {}).dataset?.z, q = Math.max(1, Math.min(99, parseInt($('#bmN').value) || 1));
   if (!/^\d{6,12}$/.test(id)) { $('#bmId').focus(); return say('Wpisz albo zeskanuj numer zamówienia z etykiety.'); }
-  if (!bmP) { $('#bmQ').focus(); return say('Wybierz model.'); }
-  if (!z) return say('Wybierz rozmiar.');
-  if (brOrders(true).some(o => o.id === id && o.star !== 'green') && !await ask('Zamówienie ' + id + ' już jest na brakach. Dodać mimo to?')) return;
+  const multi = bmOn.size > 1 ? [...bmOn].map(i => bmItems[i]).filter(x => x && x.z) : null;
+  if (multi && multi.length < bmOn.size) return say('Przy jednej z zaznaczonych rzeczy nie rozpoznałem rozmiaru – zaznacz ją osobno i wybierz rozmiar.');
+  if (!multi) { if (!bmP) { $('#bmQ').focus(); return say('Wybierz model.'); } if (!z) return say('Wybierz rozmiar.'); }
+  const add = multi ? multi.map(x => ({ p: x.p, z: x.z, q: x.q })) : [{ p: bmP, z, q }];
+  if (brBL(true).some(o => o.id === id && o.star !== 'green') && !await ask('Zamówienie ' + id + ' jest już na brakach z BaseLinkera. Dodać mimo to?')) return;
+  const dup = add.filter(a => Object.values(BM || {}).some(m => m && m.id === id && m.pid === a.p.id && m.z === a.z));
+  if (dup.length && !await ask('W zamówieniu ' + id + ' jest już brak: ' + dup.map(a => a.p.name + ' ' + a.z).join(', ') + '. Dodać jeszcze raz?')) return;
+  // sztuki z wysyłek z ostatnich 1,5 h, których nie zajęły inne braki (zwykłe i z etykiet) – taki model już jedzie
+  const cov = [], used = Object.assign({}, BR && BR.used || {}, brUsedLocal), upU = {};
+  const undone = new Set(S.log.filter(l => l.m === 'undo' && l.ref).map(l => l.ref));
+  const need = new Map(); brOrders().filter(o => o.star !== 'red').forEach(o => { const { hs, unsure } = brHits(o); if (unsure) return; const pt = brPartOf(o.id); hs.forEach(h => (h.sizes.size ? [...h.sizes] : []).forEach(zz => { if (pt[h.p.id + '|' + brZk(zz)]) return; const k = h.p.id + '|' + zz; need.set(k, (need.get(k) || 0) + brQ1(h, zz)); })); });
+  for (const a of add.slice()) {
+    const k = a.p.id + '|' + a.z, src = [];
+    S.log.filter(l => l.m === 'out' && l.k && !undone.has(l.k) && l.t > 0 && Date.now() - l.t <= BR_SHIP_WIN).sort((x, y) => x.t - y.t).forEach(l => (l.items || [l]).forEach((it, j) => {
+      const pid = it.pid || ((S.products.find(p => it.sku && p.sku === it.sku) || {}).id); if (pid !== a.p.id) return;
+      const q = Math.abs((it.d || {})[a.z] || 0); if (!q) return;
+      const u = l.k + '|' + j + '|' + brZk(a.z), n = q - (Number(used[u]) || 0); if (n > 0) src.push({ u, n, t: l.t });
+    }));
+    let free = src.reduce((x, y) => x + y.n, 0) - (need.get(k) || 0);
+    if (free < a.q) continue;
+    // zajmujemy te sztuki (od najstarszej wysyłki, po tych dla innych braków), żeby nie poszły drugi raz
+    let skip = need.get(k) || 0, left = a.q;
+    for (const x of src) { const sk = Math.min(skip, x.n); skip -= sk; const av = x.n - sk; const t = Math.min(av, left); if (t > 0) { used[x.u] = (Number(used[x.u]) || 0) + t; upU['used/' + x.u] = used[x.u]; left -= t; } if (!left) break; }
+    cov.push({ a, t: src[src.length - 1].t }); add.splice(add.indexOf(a), 1);
+  }
+  if (cov.length) {
+    if (slUser()) { Object.entries(upU).forEach(([k, v]) => { brUsedLocal[k.slice(5)] = v; }); db.ref(ROOT + '-braki').update(upU).catch(() => {}); }
+    await say('✅ ' + cov.map(c => c.a.p.name + ' ' + c.a.z + (c.a.q > 1 ? ' × ' + c.a.q : '')).join(', ') + ' – już pojechało na Mszczonowską (wysyłka ' + new Date(Math.max(...cov.map(c => c.t))).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) + '), niedługo przyjedzie. Nie dodaję na braki.');
+    if (!add.length) { $('#bmd').close(); return; }
+  }
   if (!online()) return;
   try {
-    await db.ref(ROOT + '-brman').push({ id, pid: bmP.id, z, q, by: user || '', t: firebase.database.ServerValue.TIMESTAMP });
-    $('#bmd').close(); toast('Dodano brak z etykiety: #' + id + ' · ' + bmP.name + ' ' + z + (q > 1 ? ' × ' + q : '')); SFX.play('tick');
+    const up = {}; add.forEach(a => { up[db.ref(ROOT + '-brman').push().key] = { id, pid: a.p.id, z: a.z, q: a.q, by: user || '', t: firebase.database.ServerValue.TIMESTAMP }; });
+    await db.ref(ROOT + '-brman').update(up);
+    $('#bmd').close(); toast('Dodano brak z etykiety: #' + id + ' · ' + add.map(a => a.p.name + ' ' + a.z + (a.q > 1 ? ' × ' + a.q : '')).join(', ')); SFX.play('tick');
   } catch (x) { say('Nie udało się zapisać: ' + (x.message || x)); }
 };
 $('#vBr').addEventListener('click', async e => {
   const b = e.target.closest('.brmx'); if (!b) return;
   const m = BM[b.dataset.man]; if (!m || !(canEdit() || m.by === user)) return;
-  if (!await ask('Usunąć brak z etykiety #' + m.id + '?')) return;
-  db.ref(ROOT + '-brman/' + b.dataset.man).remove().catch(x => say('Nie udało się usunąć: ' + (x.message || x)));
+  const o = brManOf(txt(m.id, 20)); if (!o) return;
+  if (!await ask('Usunąć brak z etykiety #' + m.id + (o.keys.length > 1 ? ' (' + o.keys.length + ' rzeczy)' : '') + '?')) return;
+  const up = {}; o.keys.forEach(k => { up[k] = null; });
+  db.ref(ROOT + '-brman').update(up).catch(x => say('Nie udało się usunąć: ' + (x.message || x)));
 });
 // --- zaznaczanie zamówień (gwiazdka dla wielu naraz)
 const brSel = new Set(), brMoving = new Set();
@@ -4950,8 +4992,9 @@ async function brCmdLate(ref, done) {
 }
 async function brSetStar(id, star, auto = 0) {
   const mo = brManOf(id);
-  if (mo && !brBL(true).some(o => o.id === id)) {
-    try { await db.ref(ROOT + '-brman/' + mo.man).update({ star: star || null, gt: star === 'green' ? firebase.database.ServerValue.TIMESTAMP : null }); if (!auto) { toast(star === 'green' ? 'Oznaczono na zielono – brak z etykiety zniknie.' : 'Gwiazdka ustawiona.'); SFX.play('tick'); } }
+  if (mo && !brBL(true).some(o => o.id === id)) { // brak z etykiety: bez gwiazdek – „zielona” = usuwamy z braków
+    if (star !== 'green') return;
+    try { const up = {}; mo.keys.forEach(k => { up[k] = null; }); await db.ref(ROOT + '-brman').update(up); if (!auto) { toast('Brak z etykiety usunięty.'); SFX.play('tick'); } }
     catch (x) { say('Nie udało się zapisać: ' + (x.message || x)); }
     return;
   }
@@ -5170,6 +5213,9 @@ function brSweep() {
   db.ref(ROOT + '-braki').update(up).catch(() => {});
   if (!done.length) return;
   done.forEach((id, i) => brSetStar(id, 'green', i + 1));
+  const dm = done.filter(id => brManOf(id) && !brBL(true).some(o => o.id === id));
+  if (dm.length) toast('Braki z etykiet: usunięto ' + dm.join(', ') + ' – model pojechał na Mszczonowską');
+  if (dm.length === done.length) return;
   toast('Braki: zielona gwiazdka dla ' + done.length + ' zam. – ten model i rozmiar poszedł na wysyłkę w ciągu ostatnich 1,5 h (' + done.join(', ') + ')');
 }
 document.addEventListener('pointerdown', e => { if (!$('#brPick').hidden && !e.target.closest('#brPick, .brstar')) $('#brPick').hidden = true; });
@@ -5234,7 +5280,7 @@ window.addEventListener('message', e => {
   // przydzielone sztuki z wysyłek przenosimy dalej – dla wysyłek, które są jeszcze w historii (bez historii nic nie wyrzucamy)
   const keep = loaded && S.log.length ? new Set(S.log.filter(l => l.k && Date.now() - l.t < 2 * BR_SHIP_WIN).map(l => l.k)) : null, used = {};
   Object.entries(Object.assign({}, BR && BR.used || {}, brUsedLocal)).forEach(([u, n]) => { if ((!keep || keep.has(u.split('|')[0])) && Number(n) > 0) used[u] = Number(n); });
-  const ids = new Set(orders.map(o => o.id)), part = {}; // odznaczone modele zamówień zbiorczych – tylko dla zamówień, które są dalej na liście
+  const ids = new Set(orders.map(o => o.id).concat(brMan(true).map(o => o.id))), part = {}; // odznaczone modele zamówień zbiorczych – tylko dla zamówień, które są dalej na liście
   [BR && BR.part || {}, brPartLocal].forEach(src => Object.entries(src).forEach(([id, v]) => { if (ids.has(id) && v && typeof v === 'object') part[id] = Object.assign(part[id] || {}, v); }));
   db.ref(ROOT + '-braki').set({ at, by: user, orders, used, part }).catch(() => {});
 });
