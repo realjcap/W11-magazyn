@@ -2083,6 +2083,7 @@ function onCamCode(c) {
   c = String(c || '').trim();
   const now = Date.now();
   if (!c || !eanOk(c)) return;
+  if (scanTarget === 'bm' && !findCode(c) && !/^\d{6,12}$/.test(c.replace(/^[A-Z*]+|[A-Z*]+$/gi, ''))) return; // etykieta: liczy się tylko numer zamówienia
   if (c === camVote.c && now - camVote.t < (camSlow ? 2500 : 1200)) camVote.n++; else camVote = { c, n: 1, t: now };
   camVote.t = now;
   if (camVote.n < (findCode(c) ? (camSlow ? 1 : 2) : (camSlow ? 2 : 4))) return;
@@ -2109,6 +2110,7 @@ async function startCam() {
   $('#opUnk').hidden = true; $('#scanBox').hidden = false; scanMsg('Uruchamiam aparat…'); lastHit = { c: '', t: 0 }; camVote = { c: '', n: 0, t: 0 }; camSlow = false;
   const v = $('#scanV');
   const fmts = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'qr_code']; // bez ITF i Code 39 – często dają fałszywe odczyty
+  if (scanTarget === 'bm') fmts.push('code_39', 'code_93', 'itf', 'codabar'); // etykieta z numerem zamówienia – przyjmujemy tylko same cyfry (bmScanCode)
   try {
     camStream = await navigator.mediaDevices.getUserMedia({ video: CAMV, audio: false });
     try { const tr = camStream.getVideoTracks()[0], cap = tr.getCapabilities ? tr.getCapabilities() : {}; if (cap.focusMode && cap.focusMode.includes('continuous')) await tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (x) {}
@@ -2134,7 +2136,7 @@ async function startCam() {
     scanMsg('Uruchamiam zapasowy czytnik…');
     try { await loadZX(); } catch (x) { const e = new Error('reader'); e.name = 'ReaderLoad'; throw e; }
     const hints = new Map(), F = ZXing.BarcodeFormat;
-    hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.QR_CODE]);
+    hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.QR_CODE].concat(scanTarget === 'bm' ? [F.CODE_39, F.CODE_93, F.ITF, F.CODABAR] : []));
     zxReader = new ZXing.BrowserMultiFormatReader(hints, 100);
     camSlow = true;
     await zxReader.decodeFromConstraints({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } }, v, res => { if (res) onCamCode(res.getText()); });
@@ -4838,6 +4840,7 @@ function bmScanCode(c) {
   stopCam(); beep(); if ($('#scanD').open) $('#scanD').close();
   const r = findCode(c);
   if (r) return bmPick(r.p, r.size && r.size !== '*' ? r.size : '');
+  c = c.replace(/^[A-Z*]+|[A-Z*]+$/gi, ''); // Codabar / Code 39 potrafią dodać znaki start/stop
   if (/^\d{6,12}$/.test(c)) { $('#bmId').value = c; bmLookup(c); return; }
   toast('Nieznany kod ' + c + '.');
 }
