@@ -974,6 +974,35 @@ details[open]>summary .chev{transform:rotate(90deg)}
 .zl input{width:auto}
 .mapic{display:block}
 .tabs button{padding:10px 4px;font-size:14px;white-space:nowrap}
+
+/* święta */
+:root{--xr:#d62839;--xg:#1f8a4c;--xgold:#f4c542}
+body.xmas header{position:relative;overflow:visible;background:
+  radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--xg) 28%,transparent),transparent 55%),
+  radial-gradient(120% 140% at 100% 0%,color-mix(in srgb,var(--xr) 26%,transparent),transparent 55%),#0d0d0d}
+/* girlanda lampek pod nagłówkiem */
+.xg-garland{position:absolute;left:14px;right:14px;bottom:-10px;height:26px;pointer-events:none;z-index:3}
+.xg-garland svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.xg-bulb{position:absolute;top:8px;width:10px;height:15px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;transform:translateX(-50%);animation:xgBlink 2.4s ease-in-out infinite}
+.xg-bulb::before{content:"";position:absolute;top:-4px;left:2px;width:6px;height:5px;border-radius:2px;background:#5b636e}
+@keyframes xgBlink{0%,100%{opacity:1;filter:drop-shadow(0 0 6px currentColor) drop-shadow(0 0 12px currentColor)}50%{opacity:.35;filter:none}}
+/* czapka mikołaja na logo */
+body.xmas h1{position:relative}
+.xg-hat{position:absolute;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45));z-index:2;transform-origin:60% 90%;transform:rotate(8deg)}
+/* przełącznik i odliczanie */
+.xg-bar{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:6px}
+.xg-chip{font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:99px;background:color-mix(in srgb,var(--xr) 18%,transparent);color:#ffd7db;border:1px solid color-mix(in srgb,var(--xr) 50%,transparent)}
+.xg-tog{font-size:12.5px;padding:3px 10px;border-radius:8px;background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25)}
+/* zakładki: aktywna z laską cukrową */
+body.xmas .tabs button{position:relative;overflow:hidden}
+body.xmas .tabs button.on::after{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:repeating-linear-gradient(-45deg,#fff 0 7px,var(--xr) 7px 14px);animation:xgCane 1.6s linear infinite}
+@keyframes xgCane{to{background-position:28px 0}}
+body.xmas .tabs button:not(.on):hover{box-shadow:inset 0 -3px 0 var(--xg)}
+/* karty: tylko złota poświata po najechaniu */
+body.xmas .card:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--xgold) 45%,transparent),0 8px 24px rgba(0,0,0,.35)}
+/* śnieg */
+#xgSnow{position:fixed;inset:0;z-index:-1;pointer-events:none} /* śnieg w tle – za nagłówkiem i kartami */
+@media (prefers-reduced-motion:reduce){.xg-bulb,body.xmas .tabs button.on::after{animation:none}#xgSnow{display:none}}
 </style>
 <script>try{var t=localStorage.getItem('w11-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
@@ -5435,6 +5464,62 @@ window.addEventListener('message', e => {
   const noauto = {}; Object.entries(BR && BR.noauto || {}).forEach(([id, t]) => { if (Date.now() - t < 6 * 3600e3) noauto[id] = t; });
   db.ref(ROOT + '-braki').set({ at, by: user, orders, used, part, noauto }).catch(() => {});
 });
+
+// --- wystrój świąteczny
+(() => {
+  // wystrój świąteczny: od 1 grudnia do Trzech Króli
+  const t = new Date(), on0 = t.getMonth() === 11 || (t.getMonth() === 0 && t.getDate() <= 6);
+  if (!on0) return;
+  document.body.classList.add('xmas');
+  document.body.insertAdjacentHTML('afterbegin', '<div id="xgSnow"></div>');
+  const lib = src => new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.async = true; e.onload = ok; e.onerror = no; document.head.appendChild(e); });
+  const h = document.querySelector('header'), h1 = document.querySelector('header h1');
+  // girlanda: przewód (SVG) + żarówki w kolorach
+  const g = document.createElement('div'); g.className = 'xg-garland';
+  const N = Math.max(10, Math.min(30, Math.round(h.clientWidth / 44))), cols = ['#ff4d5e', '#ffd23f', '#3ddc84', '#4dabf7', '#ff9f1c'];
+  let path = 'M0 6'; for (let i = 1; i <= N; i++) path += ` Q ${(i - .5) / N * 100} 16 ${i / N * 100} 6`;
+  g.innerHTML = `<svg viewBox="0 0 100 20" preserveAspectRatio="none"><path d="${path}" fill="none" stroke="#2c3440" stroke-width=".6" vector-effect="non-scaling-stroke"/></svg>` +
+    Array.from({ length: N }, (_, i) => `<i class="xg-bulb" style="left:${(i + .5) / N * 100}%;background:${cols[i % cols.length]};color:${cols[i % cols.length]};animation-delay:${(i % 5) * .45}s"></i>`).join('');
+  h.appendChild(g);
+  // czapka na dziku
+  // czapka na głowie dzika (logo 1500×154: głowa ok. x 190–235, góra głowy y ≈ 13) – liczone z wysokości logo
+  h1.insertAdjacentHTML('afterbegin', `<svg class="xg-hat" viewBox="0 0 64 56"><path d="M54 46 C 52 28, 40 8, 16 7 C 9 7, 6 12, 9 16 C 16 23, 16 34, 12 46 Z" fill="#d62839"/><path d="M48 44 C 46 30, 38 16, 24 12" stroke="#a51d2b" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"/><circle cx="10" cy="11" r="7" fill="#fff"/><rect x="6" y="40" width="54" height="13" rx="6.5" fill="#fff"/><rect x="8" y="49" width="50" height="3" rx="1.5" fill="#dfe7f0"/></svg>`);
+  const hat = h1.querySelector('.xg-hat'), logo = h1.querySelector('.logo');
+  const fitHat = () => { const lr = logo.getBoundingClientRect(), hr = h1.getBoundingClientRect(), k = lr.height / 154, w = 84 * k;
+    Object.assign(hat.style, { width: w + 'px', left: (lr.left - hr.left + 226 * k - w * 0.55) + 'px', top: (lr.top - hr.top + 26 * k - w * 0.8) + 'px' }); };
+  (logo.complete ? fitHat() : logo.addEventListener('load', fitHat)); addEventListener('resize', fitHat); if (window.ResizeObserver) new ResizeObserver(fitHat).observe(logo);
+  // pasek: odliczanie do Wigilii + włącz/wyłącz
+  const now = new Date(), w = new Date(now.getFullYear(), 11, 24), d = now.getMonth() === 11 ? Math.ceil((w - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5) : 0;
+  const bar = document.createElement('div'); bar.className = 'xg-bar';
+  bar.innerHTML = `<span class="xg-chip">🎄 ${d > 0 ? 'Do Wigilii: ' + d + ' ' + (d === 1 ? 'dzień' : 'dni') : now.getMonth() === 0 ? 'Szczęśliwego Nowego Roku!' : 'Wesołych Świąt!'}</span><button type="button" class="xg-tog">❄ Śnieg: wł.</button>`;
+  (document.querySelector('header .hr') || h.lastElementChild).appendChild(bar);
+  // śnieg (tsParticles)
+  let on = true; try { on = localStorage.getItem('w11-snow') !== '0'; } catch (e) {}
+  // płatki: białe na ciemnym tle, szaroniebieskie na jasnym
+  const flakeCol = () => { const m = getComputedStyle(document.body).backgroundColor.match(/\d+/g) || [0, 0, 0]; return (+m[0] + +m[1] + +m[2]) / 3 > 128 ? '#9fb7d3' : '#ffffff'; };
+  const snow = () => window.tsParticles && loadSlim(tsParticles).then(() => tsParticles.load({ id: 'xgSnow', options: {
+    fullScreen: { enable: false }, fpsLimit: 40, detectRetina: true,
+    particles: { number: { value: 70, density: { enable: true } }, color: { value: flakeCol() }, shape: { type: 'circle' },
+      opacity: { value: { min: .25, max: .8 } }, size: { value: { min: 1, max: 3.6 } },
+      move: { enable: true, direction: 'bottom', speed: { min: .4, max: 1.4 }, straight: false, outModes: 'out' },
+      wobble: { enable: true, distance: 8, speed: 6 } } } }));
+  let started = false;
+  const go = () => { if (started || !on) return; started = true; lib('https://cdn.jsdelivr.net/npm/@tsparticles/slim@3.5.0/tsparticles.slim.bundle.min.js').then(snow).catch(() => {}); };
+  const tog = bar.querySelector('.xg-tog'); tog.textContent = '❄ Śnieg: ' + (on ? 'wł.' : 'wył.');
+  tog.onclick = () => { on = !on; try { localStorage.setItem('w11-snow', on ? '1' : '0'); } catch (e) {} tog.textContent = '❄ Śnieg: ' + (on ? 'wł.' : 'wył.'); document.getElementById('xgSnow').style.display = on ? '' : 'none'; const c = window.tsParticles && tsParticles.domItem(0); on ? (c ? c.play() : go()) : c && c.pause(); };
+  if (!on) document.getElementById('xgSnow').style.display = 'none';
+  setTimeout(go, 1500); // po wczytaniu strony
+  // klik w logo – płatki i gwiazdki (canvas-confetti)
+  h1.style.cursor = 'pointer';
+  h1.addEventListener('click', async () => {
+    if (!window.confetti) await lib('https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js').catch(() => {});
+    if (!window.confetti) return;
+    const flake = confetti.shapeFromText ? confetti.shapeFromText({ text: '❄', scalar: 2 }) : 'circle';
+    const r = h1.getBoundingClientRect(), o = { x: (r.left + 60) / innerWidth, y: (r.top + 30) / innerHeight };
+    confetti({ particleCount: 60, spread: 80, origin: o, shapes: [flake], scalar: 2, colors: ['#ffffff', '#cfe8ff'] });
+    confetti({ particleCount: 40, spread: 100, origin: o, shapes: ['star'], colors: ['#f4c542', '#d62839', '#1f8a4c'] });
+  });
+})();
 </script>
 </body>
 </html>
