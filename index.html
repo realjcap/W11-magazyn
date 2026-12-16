@@ -392,6 +392,7 @@ dialog[open]{opacity:1;transform:none}
 .brre{font-size:12.5px;padding:4px 10px}.brord.man{border-left:4px solid #d99a00;background:color-mix(in srgb,#d99a00 6%,var(--card))}#bmSug{position:static;margin-top:6px;max-height:240px}
 .bmdone{margin:0 0 10px;padding:8px 10px;border-radius:8px;font-size:13.5px;font-weight:700;color:var(--in);background:color-mix(in srgb,var(--in) 12%,transparent)}
 #brStarF.on{font-weight:700;border-width:2px}#brStarF.st-orange{border-color:#f59f00}#brStarF.st-white{border-color:#adb5bd}#brStarF.st-blue{border-color:#4dabf7}#brStarF.st-red{border-color:var(--rd)}#brStarF.st-green{border-color:var(--in)}#brStarF.st-none{border-color:var(--ac)}
+.lgnb{font-size:11.5px;padding:2px 8px;margin-left:4px}
 .brmtag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.05em;padding:2px 7px;border-radius:5px;background:color-mix(in srgb,#d99a00 22%,transparent);color:#a87400;margin-right:8px;vertical-align:1px}:root[data-theme=dark] .brmtag{color:#f0b429}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .brmtag{color:#f0b429}}.bmlook{font-size:13px;margin:-4px 0 10px}.bmlook button{margin:4px 6px 0 0;font-size:13px;padding:5px 10px}.bmlook button.on{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:700;box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 35%,transparent)}.bmlook button.on b{color:inherit}.brmx{font-size:11px;padding:1px 7px;margin-left:6px}
 .brcnt b{font-size:12px;color:var(--mu);font-weight:600}
 .brsum{border:1px solid var(--bd);border-radius:10px;background:var(--card);margin-bottom:12px;overflow:hidden}
@@ -2580,7 +2581,7 @@ $('#opOk').onclick = async e => {
   try { ok = await applyBatch(mode, todo, $('#opNote').value.trim(), opt); }
   catch (x) { await say('Nie udało się zapisać w bazie.'); }
   busy = false; $('#opOk').disabled = false; $('#opMore').disabled = false;
-  if (ok) { lines = []; SFX.play(mode === 'in' ? (opKind === 'cnt' ? 'cnt' : 'in') : mode === 'out' ? 'out' : mode === 'evout' ? 'ev' : mode === 'evin' ? 'evin' : mode === 'sewin' ? 'sew' : 'in'); $('#op').close(); if (shipped) brAutoGreen(shipped); }
+  if (ok) { lines = []; SFX.play(mode === 'in' ? (opKind === 'cnt' ? 'cnt' : 'in') : mode === 'out' ? 'out' : mode === 'evout' ? 'ev' : mode === 'evin' ? 'evin' : mode === 'sewin' ? 'sew' : 'in'); $('#op').close(); if (shipped) (opt.nb ? 0 : brAutoGreen(shipped)); }
 };
 
 // --- dodawanie / edycja modelu
@@ -3078,7 +3079,7 @@ function renderLog() {
     const parts = [fmtD(l.d), l.s ? '<span class="sw">bez naklejki (do szwalni): ' + fmtD(l.s) + '</span>' : '', l.o ? 'w tym stare SKU ' + esc(l.osku) + ': ' + fmtD(l.o) : '', l.lost ? (l.m === 'sewin' ? 'zostało na głównym magazynie: ' : 'nie wróciło: ') + fmtD(l.lost) : '', l.note ? esc(l.note) : ''].filter(Boolean).map((x, i) => (i ? ', ' : ': ') + x).join('');
     const its = l.items && l.items.length ? '<ul class="its">' + l.items.map(it => '<li><b>' + esc(it.sku) + '</b> ' + esc(it.name) + ': ' + fmtD(it.d) + (it.o ? ', w tym stare SKU ' + esc(it.osku) + ': ' + fmtD(it.o) : '') + (it.s ? (Object.keys(it.d || {}).length ? ', ' : '') + '<span class="sw">bez naklejki: ' + fmtD(it.s) + '</span>' : '') + (it.lost ? (l.m === 'sewin' ? ', zostało na głównym magazynie: ' : ', nie wróciło: ') + fmtD(it.lost) : '') + '</li>').join('') + '</ul>' : '';
     return `<div class="lg${i < 15 ? ' an' : ''}${l.k && undone.has(l.k) ? ' undone' : ''}" style="--i:${Math.min(i, 12)}">${canDel && l.k ? `<button type="button" class="lgx" data-k="${esc(l.k)}" aria-label="Usuń wpis" title="Usuń wpis z historii">✕</button>` : ''}${canDel && l.k && UNM.includes(l.m) ? `<button type="button" class="lge" data-k="${esc(l.k)}" aria-label="Edytuj wpis" title="Edytuj wpis (widoczne tylko dla delmy)">✎</button>` : ''}${canEdit() && l.k && (UNM.includes(l.m) || l.m === 'sewout') && !undone.has(l.k) ? `<button type="button" class="lgu" data-k="${esc(l.k)}" title="Cofnij tę operację (stany wrócą do poprzednich)">↶ Cofnij</button>` : ''}<b class="${l.m === 'stock' ? 'stk' : LOGC[l.m] || 'out'}">${l.m === 'stock' ? '✎ Korekta stanu' : logT(l)}</b> ${esc(l.sku)} ${esc(l.name)}${l.priv ? ' <span class="lgpv" title="Nie ma tego w historii innych osób ani w eksporcie">tylko delma</span>' : ''}${l.k && undone.has(l.k) ? ' <span class="lgud">cofnięte</span>' : ''}${canDel && l.k && AUD[l.k] ? ` <button type="button" class="lged" data-k="${esc(l.k)}" title="Pokaż, co zmieniono">edytowano</button>` : ''}<br>
-    <small class="mu">${new Date(l.t).toLocaleString('pl-PL')}${l.by ? ' · <b>' + esc(cap(l.by)) + '</b>' : ''}${parts}</small>${l.wz === 'ok' ? '<span class="wzt ok">✓ zgodne z WZ' + (l.wzNo ? ' ' + esc(l.wzNo) : '') + '</span>' : l.wz === 'no' ? '<span class="wzt no">✗ niezgodne z WZ' + (l.wzNo ? ' ' + esc(l.wzNo) : '') + (l.wzN ? ': ' + esc(l.wzN) : '') + '</span>' : l.wz === 'none' ? '<span class="wzt">bez WZ</span>' : ''}${l.nb && user === 'delma' ? '<span class="wzt">nie rusza braków</span>' : ''}${its}${canDel && l.k && AUD[l.k] && audOpen.has(l.k) ? audHtml(l.k) : ''}</div>`;
+    <small class="mu">${new Date(l.t).toLocaleString('pl-PL')}${l.by ? ' · <b>' + esc(cap(l.by)) + '</b>' : ''}${parts}</small>${l.wz === 'ok' ? '<span class="wzt ok">✓ zgodne z WZ' + (l.wzNo ? ' ' + esc(l.wzNo) : '') + '</span>' : l.wz === 'no' ? '<span class="wzt no">✗ niezgodne z WZ' + (l.wzNo ? ' ' + esc(l.wzNo) : '') + (l.wzN ? ': ' + esc(l.wzN) : '') + '</span>' : l.wz === 'none' ? '<span class="wzt">bez WZ</span>' : ''}${l.nb && user === 'delma' ? '<span class="wzt">nie rusza braków</span> <button type="button" class="lgnb" data-k="' + esc(l.k || '') + '">↺ cofnij gwiazdki / braki z tej wysyłki</button>' : ''}${its}${canDel && l.k && AUD[l.k] && audOpen.has(l.k) ? audHtml(l.k) : ''}</div>`;
   }).join('') + (more > 0 ? `<button type="button" id="logMore" class="logmore">Pokaż kolejne ${Math.min(LOG_STEP, more)} (zostało ${more})</button>` : '') || '<p class="mu">' + (f || q ? 'Nic nie pasuje.' : 'Brak zapisanych zmian.') + '</p>';
   if (q) markText($('#logL'), q);
 }
@@ -3158,6 +3159,7 @@ $('#logL').onclick = async e => {
   if (e.target.id === 'logMore') { logShow += LOG_STEP; renderLog(); return; }
   const ee = e.target.closest('.lge'); if (ee) return openLogEdit(ee.dataset.k);
   const ea = e.target.closest('.lged'); if (ea) { const k = ea.dataset.k; if (audOpen.has(k)) audOpen.delete(k); else audOpen.add(k); renderLog(); return; }
+  const nbB = e.target.closest('.lgnb'); if (nbB) return nbFix(nbB.dataset.k);
   const u = e.target.closest('.lgu');
   if (u) {
     if (!canEdit()) return roDeny();
@@ -5084,6 +5086,7 @@ async function brCmdLate(ref, done) {
   return null;
 }
 async function brSetStar(id, star, auto = 0, sb = '') {
+  if (!auto && star !== 'green' && db) { const o = brBL(true).find(x => x.id === id); if (o && o.star === 'green') db.ref(ROOT + '-braki/noauto/' + id).set(Date.now()).catch(() => {}); }
   const mo = brManOf(id);
   if (mo && !brBL(true).some(o => o.id === id)) { // brak z etykiety: bez gwiazdek – „zielona” = usuwamy z braków
     if (star !== 'green') return;
@@ -5141,6 +5144,36 @@ function brAutoGreen(lines) {
     const ok = await ask('Zamówienia bez uwag sprzedawcy, z kilkoma modelami (w tym wysłanym teraz): ' + maybe.join(', ') + '. Nie wiadomo, którego modelu brakowało. Dać im zieloną gwiazdkę?');
     if (ok) maybe.forEach((id, i) => brSetStar(id, 'green', done.length + i + 1));
   }, done.length ? 600 : 0);
+}
+// naprawa: wysyłka „nie rusza braków” dała gwiazdki (np. laptop ze starą wersją strony) – zdejmujemy je i przywracamy braki z etykiet
+async function nbFix(k) {
+  if (user !== 'delma') return;
+  const l = S.log.find(x => x.k === k); if (!l) return;
+  await brevLoad(); BREV = null; await brevLoad();
+  const ks = new Set(); (l.items && l.items.length ? l.items : [l]).forEach(it => { const pid = it.pid || ((S.products.find(p => it.sku && p.sku === it.sku) || {}).id); Object.keys(it.d || {}).forEach(z => ks.add(pid + '|' + z)); });
+  const hit = e => String(e.k || '').split(',').some(x => ks.has(x)), t0 = l.t - 60000, t1 = l.t + BR_SHIP_WIN + 30 * 60000;
+  const ev = (BREV || []).filter(e => e.t >= t0 && e.t <= t1 && hit(e));
+  const gIds = new Set(ev.filter(e => e.a === 'star' && e.s === 'green').map(e => e.id));
+  // zielone teraz w BaseLinkerze z tym modelem i rozmiarem; zaznaczone – te, które zzieleniały po tej wysyłce
+  const green = brBL(true).filter(o => o.star === 'green' && hit({ k: brKs(o) })).map(o => ({ id: o.id, on: gIds.has(o.id), p: o.p }));
+  const ms = ev.filter(e => e.a === 'mship');
+  if (!green.length && !ms.length) return say('Nie znalazłem zielonych zamówień ani usuniętych braków z etykiet z tym modelem i rozmiarem.');
+  const box = document.createElement('div');
+  box.innerHTML = `<p style="margin:0 0 8px">Wysyłka ${esc(new Date(l.t).toLocaleString('pl-PL'))} · ${esc(l.items && l.items.length ? l.items.map(it => it.name + ' ' + fmtP(it.d)).join('; ') : l.name + ' ' + fmtP(l.d))}</p>`
+    + (green.length ? `<b>Zdjąć zieloną gwiazdkę</b> <small class="mu">(zaznaczone: zzieleniały po tej wysyłce)</small><div style="max-height:220px;overflow:auto;margin:6px 0 10px">${green.map(g => `<label class="chk" style="margin:3px 0"><input type="checkbox" data-g="${esc(g.id)}"${g.on ? ' checked' : ''}> #${esc(g.id)} <small class="mu">${esc(String(g.p || '').slice(0, 60))}</small></label>`).join('')}</div>` : '')
+    + (ms.length ? `<b>Przywrócić braki z etykiet</b><div style="margin:6px 0">${ms.map((e, i) => { const [pid, z] = String(e.k || '').split(',')[0].split('|'), p = S.products.find(x => x.id === pid); return `<label class="chk" style="margin:3px 0"><input type="checkbox" data-m="${i}" checked> ${e.id ? '#' + esc(e.id) + ' · ' : ''}${esc(p ? p.name : pid)} ${esc(z || '')}</label>`; }).join('')}</div>` : '');
+  const d = document.createElement('dialog'); d.innerHTML = '<h2>Cofnij skutki wysyłki</h2>'; d.appendChild(box);
+  d.insertAdjacentHTML('beforeend', '<div class="btns"><button type="button" data-x>Anuluj</button><button type="button" class="g" data-ok>Cofnij zaznaczone</button></div>');
+  document.body.appendChild(d); d.showModal();
+  const ok = await new Promise(r => { d.querySelector('[data-x]').onclick = () => r(false); d.querySelector('[data-ok]').onclick = () => r(true); d.addEventListener('close', () => r(false)); });
+  const gs = [...d.querySelectorAll('input[data-g]:checked')].map(x => x.dataset.g), mm = [...d.querySelectorAll('input[data-m]:checked')].map(x => ms[+x.dataset.m]);
+  d.close(); d.remove(); if (!ok) return;
+  gs.forEach((id, i) => setTimeout(() => brSetStar(id, '', i + 1), i * 150));
+  if (mm.length) {
+    const up = {}; mm.forEach(e => String(e.k || '').split(',').filter(Boolean).forEach(x => { const [pid, z] = x.split('|'); up[db.ref(ROOT + '-brman').push().key] = { id: e.id || '-', pid, z: z || '', q: 1, by: e.by || 'delma', t: firebase.database.ServerValue.TIMESTAMP }; }));
+    await db.ref(ROOT + '-brman').update(up).catch(x => say('Nie udało się przywrócić braków z etykiet: ' + (x.message || x)));
+  }
+  toast('Cofam: ' + gs.length + ' gwiazdek' + (mm.length ? ', przywrócono ' + mm.length + ' braków z etykiet' : '') + '. Gwiazdki zdejmie laptop z BaseLinkerem.');
 }
 // --- dostawy przyjęte, jeszcze niepoliczone (delma i rudy): liczba w bazie (dleft), widoczna na głównej i w arkuszu
 let DL = null;
@@ -5279,7 +5312,7 @@ function brSweep() {
   if (!avail.size) return;
   for (const [id, t] of brGreened) if (now - t > 10 * 60 * 1000) brGreened.delete(id);
   const left = k => (avail.get(k) || []).reduce((a, x) => a + x.n, 0), done = [], up = {}; let partN = 0;
-  brOrders(true).filter(o => o.star !== 'green' && o.star !== 'red' && brPend[o.id] === undefined && !brGreened.has(o.id) && (o.c || o.p)).sort((a, b) => Number(a.id) - Number(b.id)).forEach(o => {
+  brOrders(true).filter(o => o.star !== 'green' && o.star !== 'red' && brPend[o.id] === undefined && !brGreened.has(o.id) && !(BR.noauto && Date.now() - (BR.noauto[o.id] || 0) < 6 * 3600e3) && (o.c || o.p)).sort((a, b) => Number(a.id) - Number(b.id)).forEach(o => {
     const { hs, unsure } = brHits(o); if (!hs.length || unsure) return;
     const need = new Map();
     for (const h of hs) {
@@ -5389,7 +5422,8 @@ window.addEventListener('message', e => {
       }
     });
   }
-  db.ref(ROOT + '-braki').set({ at, by: user, orders, used, part }).catch(() => {});
+  const noauto = {}; Object.entries(BR && BR.noauto || {}).forEach(([id, t]) => { if (Date.now() - t < 6 * 3600e3) noauto[id] = t; });
+  db.ref(ROOT + '-braki').set({ at, by: user, orders, used, part, noauto }).catch(() => {});
 });
 </script>
 </body>
