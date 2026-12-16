@@ -391,6 +391,7 @@ dialog[open]{opacity:1;transform:none}
 .swbtns{flex-wrap:wrap}.swbtns button{flex:1 1 180px}.swdrop{margin-top:8px;font-size:12px;padding:5px 10px;color:var(--rd);background:transparent}
 .brre{font-size:12.5px;padding:4px 10px}.brord.man{border-left:4px solid #d99a00;background:color-mix(in srgb,#d99a00 6%,var(--card))}#bmSug{position:static;margin-top:6px;max-height:240px}
 .bmdone{margin:0 0 10px;padding:8px 10px;border-radius:8px;font-size:13.5px;font-weight:700;color:var(--in);background:color-mix(in srgb,var(--in) 12%,transparent)}
+#brStarF.on{font-weight:700;border-width:2px}#brStarF.st-orange{border-color:#f59f00}#brStarF.st-white{border-color:#adb5bd}#brStarF.st-blue{border-color:#4dabf7}#brStarF.st-red{border-color:var(--rd)}#brStarF.st-green{border-color:var(--in)}#brStarF.st-none{border-color:var(--ac)}
 .brmtag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.05em;padding:2px 7px;border-radius:5px;background:color-mix(in srgb,#d99a00 22%,transparent);color:#a87400;margin-right:8px;vertical-align:1px}:root[data-theme=dark] .brmtag{color:#f0b429}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .brmtag{color:#f0b429}}.bmlook{font-size:13px;margin:-4px 0 10px}.bmlook button{margin:4px 6px 0 0;font-size:13px;padding:5px 10px}.bmlook button.on{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:700;box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 35%,transparent)}.bmlook button.on b{color:inherit}.brmx{font-size:11px;padding:1px 7px;margin-left:6px}
 .brcnt b{font-size:12px;color:var(--mu);font-weight:600}
 .brsum{border:1px solid var(--bd);border-radius:10px;background:var(--card);margin-bottom:12px;overflow:hidden}
@@ -1064,7 +1065,7 @@ details[open]>summary .chev{transform:rotate(90deg)}
   <div id="liList"></div>
 </section>
 <section id="vBr" hidden>
-  <div class="brhead"><b>BRAK – do weryfikacji</b><span id="brAt" class="mu"></span><span id="brCnt" class="brcnt"></span><button type="button" id="bmOpen" class="brre" hidden title="Etykieta z rzeczą, której nie ma – zamówienie jest już w statusie wysłane">＋ Brak z etykiety</button><input type="search" id="brQ" placeholder="Szukaj: model, SKU, nr zamówienia" aria-label="Szukaj w brakach" autocomplete="off"><select id="brSort" class="hsort" aria-label="Kolejność braków"><option value="">Kolejność domyślna</option><option value="typ">Typ ubrania</option></select><label class="brgr" title="Zamówienia, które w BaseLinkerze mają już zieloną gwiazdkę"><input type="checkbox" id="brGreen"> pokaż też z zieloną ★ <b id="brGrN"></b></label><label class="brgr" title="Pokaż tylko braki dodane z etykiet (zamówienia już wysłane w BaseLinkerze)"><input type="checkbox" id="brManF"> tylko z etykiet <b id="brManN"></b></label></div>
+  <div class="brhead"><b>BRAK – do weryfikacji</b><span id="brAt" class="mu"></span><span id="brCnt" class="brcnt"></span><button type="button" id="bmOpen" class="brre" hidden title="Etykieta z rzeczą, której nie ma – zamówienie jest już w statusie wysłane">＋ Brak z etykiety</button><input type="search" id="brQ" placeholder="Szukaj: model, SKU, nr zamówienia" aria-label="Szukaj w brakach" autocomplete="off"><select id="brSort" class="hsort" aria-label="Kolejność braków"><option value="">Kolejność domyślna</option><option value="typ">Typ ubrania</option></select><select id="brStarF" class="hsort" aria-label="Filtr gwiazdek"><option value="">Wszystkie gwiazdki</option></select><label class="brgr" title="Zamówienia, które w BaseLinkerze mają już zieloną gwiazdkę"><input type="checkbox" id="brGreen"> pokaż też z zieloną ★ <b id="brGrN"></b></label><label class="brgr" title="Pokaż tylko braki dodane z etykiet (zamówienia już wysłane w BaseLinkerze)"><input type="checkbox" id="brManF"> tylko z etykiet <b id="brManN"></b></label></div>
   <div id="brSum"></div>
   <div id="brBar" class="brbar" hidden><span id="brBarN"></span><button type="button" id="brAll" class="e">Zaznacz wszystkie</button><button type="button" id="brNone" class="e">Odznacz</button><span id="brMS" class="brms" title="Daj gwiazdkę wszystkim zaznaczonym"></span></div>
   <div id="brFlt" class="brflt" hidden></div>
@@ -4784,6 +4785,7 @@ function brMan(all) {
   return [...g.values()];
 }
 const brManOf = id => brMan(true).find(o => o.id === id);
+let brStarF = ''; try { brStarF = localStorage.getItem('w11-br-star') || ''; } catch (e) {}
 let brManOnly = false; try { brManOnly = localStorage.getItem('w11-br-man') === '1'; } catch (e) {}
 // historia braków do statystyk (-brev): nowe zamówienia, gwiazdki, braki z etykiet
 function brEv(a, o) { if (!db || !brView()) return; db.ref(ROOT + '-brev').push(Object.assign({ t: firebase.database.ServerValue.TIMESTAMP, a }, o)).catch(() => {}); }
@@ -4830,7 +4832,13 @@ function brChip(pid, z) {
   return `<i class="bk" title="Na brakach w BaseLinkerze: ${x.n ? x.n + ' zam.' : ''}${x.u ? (x.n ? ' + ' : '') + x.u + ' bez uwag (niepewne)' : ''}">${x.n || '?'}</i>`;
 }
 function renderBraki() {
-  const n = brOrders().length, os = brOrders(brShowGreen);
+  const n = brOrders().length;
+  // filtr gwiazdki: „-” = bez gwiazdki; zielona pokazuje też ukryte zielone
+  const sf = brStarF, all = brOrders(true), sc = k => all.filter(o => (o.star || '-') === k).length;
+  if (document.activeElement !== $('#brStarF')) $('#brStarF').innerHTML = [['', 'Wszystkie gwiazdki', all.filter(o => o.star !== 'green').length], ['-', '☆ bez gwiazdki', sc('-')], ['orange', '★ pomarańczowa', sc('orange')], ['white', '★ biała', sc('white')], ['blue', '★ niebieska', sc('blue')], ['red', '★ czerwona', sc('red')], ['green', '★ zielona', sc('green')]]
+    .map(([v, l, c]) => `<option value="${v}"${v === sf ? ' selected' : ''}>${l} (${c})</option>`).join('');
+  $('#brStarF').className = 'hsort' + (sf ? ' on st-' + (sf === '-' ? 'none' : sf) : '');
+  const os = sf ? all.filter(o => (o.star || '-') === sf) : brOrders(brShowGreen);
   // zamówienie tylko z rzeczami spoza W11 (np. kubek, wafle) – nie liczy się do licznika
   const brOut = o => { const { hs } = brHits(o); return hs.length > 0 && hs.every(h => h.p.ext); };
   const nx = brOrders().filter(o => o.star !== 'red' && brOut(o)).length;
@@ -4890,6 +4898,7 @@ function renderBraki() {
 [['liSort', () => renderLista()], ['brSort', () => renderBraki()]].forEach(([id, f]) => { const el = document.getElementById(id);
   try { const v = localStorage.getItem('w11_' + id); if (v) el.value = v; } catch (e) {}
   el.onchange = () => { try { localStorage.setItem('w11_' + id, el.value); } catch (e) {} f(); }; });
+$('#brStarF').onchange = e => { brStarF = e.target.value; try { localStorage.setItem('w11-br-star', brStarF); } catch (x) {} renderBraki(); };
 $('#brManF').checked = brManOnly;
 $('#brManF').onchange = e => { brManOnly = e.target.checked; try { localStorage.setItem('w11-br-man', brManOnly ? '1' : '0'); } catch (x) {} renderBraki(); };
 $('#brGreen').onchange = e => { brShowGreen = e.target.checked; try { localStorage.setItem('w11-br-green', brShowGreen ? '1' : '0'); } catch (x) {} renderBraki(); };
