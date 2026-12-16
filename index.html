@@ -1068,7 +1068,7 @@ details[open]>summary .chev{transform:rotate(90deg)}
 <section id="vBr" hidden>
   <div class="brhead"><b>BRAK – do weryfikacji</b><span id="brAt" class="mu"></span><span id="brCnt" class="brcnt"></span><button type="button" id="bmOpen" class="brre" hidden title="Etykieta z rzeczą, której nie ma – zamówienie jest już w statusie wysłane">＋ Brak z etykiety</button><input type="search" id="brQ" placeholder="Szukaj: model, SKU, nr zamówienia" aria-label="Szukaj w brakach" autocomplete="off"><select id="brSort" class="hsort" aria-label="Kolejność braków"><option value="">Kolejność domyślna</option><option value="typ">Typ ubrania</option></select><select id="brStarF" class="hsort" aria-label="Filtr gwiazdek"><option value="">Wszystkie gwiazdki</option></select><label class="brgr" title="Zamówienia, które w BaseLinkerze mają już zieloną gwiazdkę"><input type="checkbox" id="brGreen"> pokaż też z zieloną ★ <b id="brGrN"></b></label><label class="brgr" title="Pokaż tylko braki dodane z etykiet (zamówienia już wysłane w BaseLinkerze)"><input type="checkbox" id="brManF"> tylko z etykiet <b id="brManN"></b></label></div>
   <div id="brSum"></div>
-  <div id="brBar" class="brbar" hidden><span id="brBarN"></span><button type="button" id="brAll" class="e">Zaznacz wszystkie</button><button type="button" id="brNone" class="e">Odznacz</button><span id="brMS" class="brms" title="Daj gwiazdkę wszystkim zaznaczonym"></span></div>
+  <div id="brBar" class="brbar" hidden><span id="brBarN"></span><button type="button" id="brAll" class="e">Zaznacz wszystkie</button><button type="button" id="brNone" class="e">Odznacz</button><span id="brMS" class="brms" title="Daj gwiazdkę wszystkim zaznaczonym"></span><button type="button" id="brMDel" class="e" hidden>✕ Usuń zaznaczone z etykiet</button></div>
   <div id="brFlt" class="brflt" hidden></div>
   <div id="brList"></div>
 </section>
@@ -4892,7 +4892,7 @@ function renderBraki() {
   { const vis = new Set(shown.map(r => r.o.id)); for (const id of [...brSel]) if (!vis.has(id)) brSel.delete(id); } // zaznaczone, ale ukryte filtrem/wyszukiwarką – nie mogą dostać gwiazdki
   $('#brFlt').hidden = !brFlt;
   if (brFlt) $('#brFlt').innerHTML = `<span>Zamówienia z modelem: <b>${esc(fx.p ? fx.p.name : '?')}${fx.z ? ' ' + esc(fx.z) : ''}</b> (${shown.length})</span><button type="button" id="brFltX" class="e">✕ Pokaż wszystkie</button>`;
-  $('#brList').innerHTML = shown.map(({ o, hs, src, unsure }) => `<div class="brord${o.man ? ' man' : ''}${o.star === 'green' ? ' gr' : ''}${brSel.has(o.id) ? ' brsl' : ''}${brMoving.has(o.id) ? ' brmv' : ''}">${o.man ? '<span class="brmtag" title="Dodane z etykiety – zniknie samo, gdy model pojedzie na Mszczonowską">ETYKIETA</span>' : `<input type="checkbox" class="brsel" data-id="${esc(o.id)}"${brSel.has(o.id) ? ' checked' : ''}${brMoving.has(o.id) ? ' disabled' : ''} title="Zaznacz (gwiazdka dla wielu naraz)"><button type="button" class="brstar ${brPend[o.id] !== undefined ? 'pend ' : ''}${esc(brPend[o.id] !== undefined ? brPend[o.id] : o.star)}" data-id="${esc(o.id)}" title="Gwiazdka w BaseLinkerze">${(brPend[o.id] !== undefined ? brPend[o.id] : o.star) ? '★' : '☆'}</button>`}${o.man && !o.nr ? '<span class="no mu">bez numeru zamówienia</span>' : `<a class="no" href="https://panel.baselinker.com/orders.php#order:${encodeURIComponent(o.id)}" target="_blank" rel="noopener">#${esc(o.id)}</a>`}${o.shop ? ' <small class="mu">(' + esc(o.shop) + ')</small>' : ''}${o.man && (canEdit() || o.by === user) ? `<button type="button" class="brmx" data-man="${esc(o.man)}" title="Usuń brak z etykiety">✕ usuń</button>` : ''}
+  $('#brList').innerHTML = shown.map(({ o, hs, src, unsure }) => `<div class="brord${o.man ? ' man' : ''}${o.star === 'green' ? ' gr' : ''}${brSel.has(o.id) ? ' brsl' : ''}${brMoving.has(o.id) ? ' brmv' : ''}">${o.man ? `<input type="checkbox" class="brsel" data-id="${esc(o.id)}"${brSel.has(o.id) ? ' checked' : ''} title="Zaznacz"><span class="brmtag" title="Dodane z etykiety – zniknie samo, gdy model pojedzie na Mszczonowską">ETYKIETA</span>` : `<input type="checkbox" class="brsel" data-id="${esc(o.id)}"${brSel.has(o.id) ? ' checked' : ''}${brMoving.has(o.id) ? ' disabled' : ''} title="Zaznacz (gwiazdka dla wielu naraz)"><button type="button" class="brstar ${brPend[o.id] !== undefined ? 'pend ' : ''}${esc(brPend[o.id] !== undefined ? brPend[o.id] : o.star)}" data-id="${esc(o.id)}" title="Gwiazdka w BaseLinkerze">${(brPend[o.id] !== undefined ? brPend[o.id] : o.star) ? '★' : '☆'}</button>`}${o.man && !o.nr ? '<span class="no mu">bez numeru zamówienia</span>' : `<a class="no" href="https://panel.baselinker.com/orders.php#order:${encodeURIComponent(o.id)}" target="_blank" rel="noopener">#${esc(o.id)}</a>`}${o.shop ? ' <small class="mu">(' + esc(o.shop) + ')</small>' : ''}${o.man && (canEdit() || o.by === user) ? `<button type="button" class="brmx" data-man="${esc(o.man)}" title="Usuń brak z etykiety">✕ usuń</button>` : ''}
     <div class="cm${o.c ? '' : ' none'}">${o.c ? esc(o.c) : 'brak uwag sprzedawcy'}</div>${o.p && src === o.p && hs.length ? `<div class="pr">${unsure ? '⚠ ' + (o.c ? 'Uwagi bez modelu z W11' : 'Brak uwag') + ' – nie wiadomo, którego modelu brakuje. ' : (o.c ? 'Uwagi bez modelu z W11' : 'Brak uwag') + ' – model wzięty z zamówienia. '}W zamówieniu: ${hs.map(h => esc(h.p.name) + (h.sizes.size ? ' <b>' + esc([...h.sizes].join(', ')) + '</b>' : '')).join(' · ')}</div>` : ''}${hs.length ? brStockHtml(hs, hs.length > 1 ? brPartOf(o.id) : null) : ''}</div>`).join('')
     || (bq ? '<p class="mu">Nic nie pasuje do „' + esc(bq) + '”.</p>' : at ? '<p class="mu">Nie ma teraz zamówień w tym statusie.</p>' : '');
 }
@@ -5041,7 +5041,9 @@ const brSel = new Set(), brMoving = new Set();
 let brFlt = ''; // filtr listy zamówień: „model|rozmiar” z zestawienia potrzebnych modeli
 function brBarRender() {
   const n = brSel.size; $('#brBar').hidden = !n;
-  $('#brBarN').textContent = 'Zaznaczono: ' + n;
+  const man = new Set(brMan(true).map(o => o.id)), nm = [...brSel].filter(id => man.has(id)).length;
+  $('#brBarN').textContent = 'Zaznaczono: ' + n + (nm ? ' (w tym ' + nm + ' z etykiet)' : '');
+  $('#brMDel').hidden = !nm; $('#brMS').hidden = nm === n;
 }
 $('#vBr').addEventListener('change', e => {
   const c = e.target.closest('.brsel'); if (!c) return;
@@ -5052,13 +5054,21 @@ $('#brMS').innerHTML = ['', ...BR_STARS].map(c => `<button type="button" data-mc
 $('#brMS').addEventListener('click', async e => {
   e.stopPropagation();
   const b = e.target.closest('[data-mc]'); if (!b || !canEdit()) return;
-  const ids = [...brSel].filter(id => !brMoving.has(id)); if (!ids.length) return;
+  const man = new Set(brMan(true).map(o => o.id)), ids = [...brSel].filter(id => !brMoving.has(id) && !man.has(id)); if (!ids.length) return; // braki z etykiet nie mają gwiazdek
   const c = b.dataset.mc;
   if (ids.length > 1 && !await ask((c ? 'Dać gwiazdkę „' + c + '”' : 'Usunąć gwiazdkę') + ' dla ' + ids.length + ' zam.?\n\n' + ids.join(', '))) return;
   brSel.clear();
   ids.forEach((id, i) => brSetStar(id, c, i + 1)); // polecenia idą w kolejce, rozszerzenie wykonuje je po kolei
   toast((c ? 'Gwiazdka ' + c : 'Usuwanie gwiazdki') + ' – ' + ids.length + ' zam. w kolejce do BaseLinkera');
 });
+$('#brMDel').onclick = async () => {
+  if (!canEdit()) return roDeny();
+  const ms = brMan(true).filter(o => brSel.has(o.id)); if (!ms.length) return;
+  if (!await ask('Usunąć ' + ms.length + ' ' + (ms.length === 1 ? 'brak' : 'braki') + ' z etykiet?\n\n' + ms.map(o => (o.nr ? '#' + o.nr + ' ' : '') + o.p).join('\n'))) return;
+  const up = {}; ms.forEach(o => { o.keys.forEach(k => { up[k] = null; }); brSel.delete(o.id); brEv('mdel', { id: o.nr || '', k: brKs(o), by: user || '' }); });
+  db.ref(ROOT + '-brman').update(up).then(() => toast('Usunięto braki z etykiet: ' + ms.length)).catch(x => say('Nie udało się usunąć: ' + (x.message || x)));
+  brBarRender();
+};
 $('#brAll').onclick = () => { document.querySelectorAll('#brList .brsel').forEach(c => { if (!brMoving.has(c.dataset.id)) brSel.add(c.dataset.id); }); renderBraki(); }; // tylko widoczne (po filtrze modelu i wyszukiwarce)
 $('#brNone').onclick = () => { brSel.clear(); renderBraki(); };
 $('#vBr').addEventListener('click', e => {
