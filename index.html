@@ -400,7 +400,7 @@ dialog[open]{opacity:1;transform:none}
 .sfmenu{position:absolute;z-index:40;top:calc(100% + 4px);left:0;min-width:240px;padding:6px;border:1px solid var(--bd);border-radius:12px;background:var(--card);box-shadow:0 12px 32px rgba(0,0,0,.28);display:grid;gap:2px}
 .sfmenu button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:transparent;padding:7px 10px;border-radius:8px;font-size:14px;cursor:pointer;color:var(--tx)}
 .sfmenu button span:not(.sfi){flex:1}.sfmenu button b{color:var(--mu);font-weight:700}.sfmenu button:hover:not(:disabled){background:color-mix(in srgb,var(--ac) 12%,transparent)}.sfmenu button.on{background:color-mix(in srgb,var(--ac) 18%,transparent);font-weight:700}.sfmenu button:disabled{opacity:.4;cursor:default}
-.sfi{display:inline-block;width:22px;text-align:center;font-size:19px;line-height:1}.sfi.all{background:linear-gradient(90deg,#f39c12,#2196f3,#2ecc71,#9b59b6);-webkit-background-clip:text;background-clip:text;color:transparent}.sfi.none{color:var(--mu)}.sfmenu .sfi,.sfbtn .sfi{font-size:20px;padding:0;margin:0;border:0;background-color:transparent;width:22px;height:auto;min-width:0;box-shadow:none}
+.sfi{display:inline-block;width:22px;text-align:center;font-size:19px;line-height:1}.sfi.all{background:linear-gradient(90deg,#f39c12,#2196f3,#2ecc71,#9b59b6);-webkit-background-clip:text;background-clip:text;color:transparent}.sfi.none{color:var(--mu)}.sfi.s-orange{color:#f39c12}.sfi.s-white{color:#fff;text-shadow:0 0 1px #000,0 0 1px #000,0 0 2px #000}.sfi.s-green{color:#2ecc71}.sfi.s-blue{color:#2196f3}.sfi.s-red{color:#e74c3c}.sfi.s-purple{color:#9b59b6}.sfmenu .sfi,.sfbtn .sfi{font-size:20px;padding:0;margin:0;border:0;background-color:transparent;width:22px;height:auto;min-width:0;box-shadow:none}
 .brz.ndz{border-color:#9b59b6;background:color-mix(in srgb,#9b59b6 15%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,#9b59b6 40%,transparent)}.brz.ndz>b::before{content:'★ ';color:#9b59b6}.brpsep{display:inline-block;width:1px;height:20px;background:var(--bd);margin:0 4px;vertical-align:middle}.brndm{color:#9b59b6;font-size:17px;margin-left:-4px;margin-right:4px;cursor:default}.brord.nd{box-shadow:inset 3px 0 0 #9b59b6}
 .lgnb{font-size:11.5px;padding:2px 8px;margin-left:4px}
 .brmtag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.05em;padding:2px 7px;border-radius:5px;background:color-mix(in srgb,#d99a00 22%,transparent);color:#a87400;margin-right:8px;vertical-align:1px}:root[data-theme=dark] .brmtag{color:#f0b429}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .brmtag{color:#f0b429}}.bmlook{font-size:13px;margin:-4px 0 10px}.bmlook button{margin:4px 6px 0 0;font-size:13px;padding:5px 10px}.bmlook button.on{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:700;box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 35%,transparent)}.bmlook button.on b{color:inherit}.brmx{font-size:11px;padding:1px 7px;margin-left:6px}
@@ -4915,7 +4915,7 @@ function renderBraki() {
   // „bez gwiazdki” = bez gwiazdki w BaseLinkerze i bez fioletowej
   const sf = brStarF, all = brOrders(true), sc = k => all.filter(o => (o.star || '-') === k && !(k === '-' && brNd(o.id))).length;
   const SFO = [['', 'Wszystkie', all.filter(o => o.star !== 'green').length], ['-', 'Bez gwiazdki', sc('-')], ['orange', 'Pomarańczowa', sc('orange')], ['white', 'Biała', sc('white')], ['blue', 'Niebieska', sc('blue')], ['red', 'Czerwona', sc('red')], ['green', 'Zielona', sc('green')], ['nd', 'Fioletowa – Nadarzyn', all.filter(o => brNd(o.id)).length]];
-  const sfIco = v => v === '' ? '<span class="sfi all">★</span>' : v === '-' ? '<span class="sfi none">☆</span>' : `<span class="sfi brstar ${v === 'nd' ? 'purple' : v}">★</span>`;
+  const sfIco = v => v === '' ? '<span class="sfi all">★</span>' : v === '-' ? '<span class="sfi none">☆</span>' : `<span class="sfi s-${v === 'nd' ? 'purple' : v}">★</span>`;
   const cur = SFO.find(x => x[0] === sf) || SFO[0];
   $('#brStarF .sfbtn').innerHTML = sfIco(cur[0]) + ' ' + cur[1] + ' <b>' + cur[2] + '</b> <span class="sfar">▾</span>';
   $('#brStarF .sfbtn').className = 'hsort sfbtn' + (sf ? ' on st-' + (sf === '-' ? 'none' : sf) : '');
@@ -5158,7 +5158,7 @@ $('#vBr').addEventListener('click', e => {
   const go = e.target.closest('.brgo');
   if (go) { brFlt = brFlt === go.dataset.k ? '' : go.dataset.k; renderBraki(); if (brFlt) ($('#brFlt').hidden ? $('#brList') : $('#brFlt')).scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   if (e.target.closest('#brFltX')) { brFlt = ''; renderBraki(); return; }
-  const st = e.target.closest('.brstar');
+  const st = e.target.closest('.brstar[data-id]'); // tylko gwiazdka przy zamówieniu
   if (st) { if (!canEdit()) return; const r = st.getBoundingClientRect(), p = $('#brPick'); p.dataset.id = st.dataset.id; p.hidden = false; p.style.left = Math.max(8, Math.min(innerWidth - 230, r.left)) + 'px'; p.style.top = (r.bottom + 6) + 'px'; return; }
   const ch = e.target.closest('.slck .chip, .brrow'); if (ch && ch.dataset.pid) slGoto(ch.dataset.pid);
 });
