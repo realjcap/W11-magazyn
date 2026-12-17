@@ -5524,9 +5524,13 @@ window.addEventListener('message', e => {
     Object.assign(hat.style, { width: w + 'px', left: (lr.left - hr.left + 226 * k - w * 0.55) + 'px', top: (lr.top - hr.top + 26 * k - w * 0.8) + 'px' }); };
   (logo.complete ? fitHat() : logo.addEventListener('load', fitHat)); addEventListener('resize', fitHat); if (window.ResizeObserver) new ResizeObserver(fitHat).observe(logo);
   // pasek: odliczanie do Wigilii + włącz/wyłącz
-  const now = new Date(), w = new Date(now.getFullYear(), 11, 24), d = now.getMonth() === 11 ? Math.ceil((w - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5) : 0;
+  // odliczanie liczone na bieżąco – strona bywa otwarta przez kilka dni
+  const xgTxt = () => { const now = new Date(), w = new Date(now.getFullYear(), 11, 24), d = now.getMonth() === 11 ? Math.ceil((w - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5) : 0;
+    return '🎄 ' + (d > 0 ? 'Do Wigilii: ' + d + ' ' + (d === 1 ? 'dzień' : 'dni') : now.getMonth() === 0 ? 'Szczęśliwego Nowego Roku!' : 'Wesołych Świąt!'); };
   const bar = document.createElement('div'); bar.className = 'xg-bar';
-  bar.innerHTML = `<span class="xg-chip">🎄 ${d > 0 ? 'Do Wigilii: ' + d + ' ' + (d === 1 ? 'dzień' : 'dni') : now.getMonth() === 0 ? 'Szczęśliwego Nowego Roku!' : 'Wesołych Świąt!'}</span><button type="button" class="xg-tog">❄ Śnieg: wł.</button>`;
+  bar.innerHTML = `<span class="xg-chip"></span><button type="button" class="xg-tog">❄ Śnieg: wł.</button>`;
+  const chip = bar.querySelector('.xg-chip'); chip.textContent = xgTxt();
+  setInterval(() => { const t = xgTxt(); if (chip.textContent !== t) chip.textContent = t; }, 60000);
   (document.querySelector('header .hr') || h.lastElementChild).appendChild(bar);
   // śnieg (tsParticles)
   let on = true; try { on = localStorage.getItem('w11-snow') !== '0'; } catch (e) {}
