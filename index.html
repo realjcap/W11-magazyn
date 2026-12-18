@@ -1257,6 +1257,8 @@ body.xmas .card:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--xgold) 45%,tr
   <label class="f"><small>Stare SKU (opcjonalnie). Ten sam produkt pod starym SKU: liczony razem z nowym, wydawany w pierwszej kolejności.</small><input id="pos" maxlength="40" placeholder="np. B1-OLD"></label>
   <div class="f" id="pmgW" hidden><small>Albo dołącz istniejący model jako stare SKU (jego stan przejdzie do tego modelu, a on sam zniknie z listy)</small>
     <div class="cr"><select id="pmg"></select><button type="button" id="pmgB">Dołącz</button></div></div>
+  <div class="f" id="pspW" hidden><small>Model ma połączone stare SKU <b id="pspS"></b>. Rozłączenie przywróci je jako osobny model razem ze stanem starego SKU, jego kodami i miejscami.</small>
+    <div class="cr"><button type="button" id="pspB" class="e">↺ Rozłącz stare SKU</button></div></div>
   <label class="f"><small>Rodzaj</small>
     <select id="pt">
       <option value="clothes">Ubranie (XS–XXL)</option>
@@ -2665,6 +2667,7 @@ function openPd(id) {
   $('#pos').value = ed ? ed.oldSku : '';
   const cand = ed && !ed.oldSku ? S.products.filter(p => p.id !== ed.id && !p.oldSku) : [];
   $('#pmgW').hidden = !cand.length;
+  $('#pspW').hidden = !(ed && ed.oldSku && user === 'delma'); $('#pspS').textContent = ed && ed.oldSku ? ed.oldSku : '';
   $('#pmg').innerHTML = '<option value="">wybierz model…</option>' + cand.map(p => `<option value="${esc(p.id)}">${esc(p.sku)} · ${esc(p.name)} (${sum(p)} szt.)</option>`).join('');
   $('#pz').value = ed ? Object.keys(ed.sizes).sort(bySize).join(', ') : PRESETS.clothes;
   $('#pt').value = presetOf($('#pz').value);
@@ -2768,6 +2771,40 @@ $('#pdOk').onclick = async e => {
     mapAssignNext = id; mapMode = 'view'; mapSel = null; mapPick = null;
     if (location.hash === '#mapa/' + id) showView('map'); else location.hash = '#mapa/' + id;
   }
+};
+// rozłączenie (tylko delma): stare SKU wraca jako osobny model ze swoim stanem („stare” sztuki), kodami i miejscami
+$('#pspB').onclick = async () => {
+  const a = ed; if (!a || !a.oldSku || user !== 'delma') return;
+  const osku = a.oldSku, taken = S.products.some(p => p.id !== a.id && (p.sku === osku || p.oldSku === osku));
+  if (taken) return say('SKU ' + osku + ' jest już używane przez inny model.');
+  // nazwa starego modelu z historii połączenia, jeśli jest
+  const ml = S.log.filter(l => l.m === 'merge' && l.sku === a.sku && l.note && l.note.includes(osku)).sort((x, y) => y.t - x.t)[0];
+  const nm = (ml && (ml.note.match(/\((.+)\),\s*\d+ szt\.$/) || [])[1]) || a.name + ' (stare SKU)';
+  const oq = Object.values(a.old || {}).reduce((x, y) => x + y, 0) + Object.values(a.evOld || {}).reduce((x, y) => x + y, 0);
+  if (!await ask('Rozłączyć stare SKU ' + osku + ' od „' + a.name + '”? Powstanie osobny model „' + nm + '” (SKU ' + osku + ') z ' + oq + ' szt. starego SKU, a „' + a.name + '” zostanie tylko z nowymi sztukami.')) return;
+  if (!online()) return;
+  let err = null; const nid = Date.now().toString(36);
+  try {
+    const res = await R.child('products').transaction(all => {
+      err = null; if (!all) return all;
+      all = JSON.parse(JSON.stringify(all));
+      const A = all[a.id]; if (!A || !A.oldSku) { err = 'Model nie ma już starego SKU.'; return; }
+      if (all[nid]) { err = 'Spróbuj ponownie za chwilę.'; return; }
+      const B = { id: nid, name: nm, sku: String(A.oldSku), sizes: {} };
+      A.sizes = toObj(A.sizes); const old = toObj(A.old), evo = toObj(A.evOld);
+      Object.keys(A.sizes).forEach(k => { const o = Math.min(Number(old[k]) || 0, Number(A.sizes[k]) || 0); B.sizes[k] = o; A.sizes[k] = (Number(A.sizes[k]) || 0) - o; });
+      if (Object.keys(evo).length) { A.ev = toObj(A.ev); B.ev = {}; for (const k in evo) { const o = Math.min(Number(evo[k]) || 0, Number(A.ev[k]) || 0); if (o > 0) { B.ev[k] = o; A.ev[k] -= o; } } for (const k in A.ev) if (!(A.ev[k] > 0)) delete A.ev[k]; if (!Object.keys(A.ev).length) delete A.ev; if (!Object.keys(B.ev).length) delete B.ev; }
+      const ca = toObj(A.codes), cb = {}; for (const k in ca) if (typeof ca[k] === 'string' && ca[k].startsWith('o:')) { cb[k] = ca[k].slice(2); delete ca[k]; }
+      if (Object.keys(cb).length) B.codes = cb; if (Object.keys(ca).length) A.codes = ca; else delete A.codes;
+      if (A.zonesOld) { B.zones = A.zonesOld; delete A.zonesOld; }
+      delete A.oldSku; delete A.old; delete A.evOld;
+      all[nid] = B;
+      return all;
+    });
+    if (!res.committed) { if (err) say(err); return; }
+    await logEv('merge', a.name, a.sku, 'rozłączono stare SKU ' + osku + ' → osobny model „' + nm + '”, ' + oq + ' szt.');
+    $('#pd').close(); toast('Rozłączono: ' + osku + ' jest znów osobnym modelem.');
+  } catch (x) { say('Nie udało się rozłączyć modeli.'); }
 };
 // dołączenie innego modelu jako stare SKU: jego stan przechodzi do tego modelu jako „stare”, a on sam znika
 $('#pmgB').onclick = async () => {
