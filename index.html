@@ -1853,7 +1853,7 @@ function cardInner(p) {
           <button class="g rw" data-a="in">Dostawa</button>
           <button class="r rw" data-a="out">Wysyłka</button>
           <button class="e" data-a="map" aria-label="Pokaż na mapie" title="Gdzie ciuszek?">${MAPICON}</button>
-          <button class="e rw" data-a="print" aria-label="Drukuj formatkę" title="Drukuj formatkę na etykieciarce">${PRNICON}</button>
+          ${brView() ? `<button class="e" data-a="print" aria-label="Drukuj formatkę" title="Drukuj formatkę na etykieciarce">${PRNICON}</button>` : ''}
           <button class="e ed rw" data-a="edit" aria-label="Edytuj" title="Edytuj model">${EDICON}</button>${user === 'delma' ? `
           <button class="e bcb${BADC[p.id] === true ? ' on' : ''}" data-a="badc" aria-label="Oznacz: źle policzone" title="${BADC[p.id] === true ? 'Zdejmij oznaczenie „Chujowo policzone”' : 'Oznacz: Chujowo policzone (widzą wszyscy)'}">😢</button>` : ''}
         </div>
@@ -4230,7 +4230,7 @@ function prRender() {
   $('.lblwrap').style.height = (LBL.h * 3.78 * k + 22) + 'px';
 }
 function openPrint(id) {
-  if (!canEdit()) return roDeny();
+  if (!brView()) return roDeny(); // formatki drukują też brygadziści i kierownik
   const p = S.products.find(x => x.id === id); if (!p) return;
   prP = p;
   $('#prN').textContent = p.name; $('#prK').textContent = 'SKU ' + p.sku + (p.oldSku ? ' · stare ' + p.oldSku : '');
