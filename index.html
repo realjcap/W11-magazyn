@@ -2773,8 +2773,9 @@ $('#pdOk').onclick = async e => {
   }
 };
 // rozłączenie (tylko delma): stare SKU wraca jako osobny model ze swoim stanem („stare” sztuki), kodami i miejscami
-$('#pspB').onclick = async () => {
-  const a = ed; if (!a || !a.oldSku || user !== 'delma') return;
+$('#pspB').onclick = () => splitOld(ed);
+async function splitOld(a) {
+  if (!a || !a.oldSku || user !== 'delma') return;
   const osku = a.oldSku, taken = S.products.some(p => p.id !== a.id && (p.sku === osku || p.oldSku === osku));
   if (taken) return say('SKU ' + osku + ' jest już używane przez inny model.');
   // nazwa starego modelu z historii połączenia, jeśli jest
@@ -2803,9 +2804,9 @@ $('#pspB').onclick = async () => {
     });
     if (!res.committed) { if (err) say(err); return; }
     await logEv('merge', a.name, a.sku, 'rozłączono stare SKU ' + osku + ' → osobny model „' + nm + '”, ' + oq + ' szt.');
-    $('#pd').close(); toast('Rozłączono: ' + osku + ' jest znów osobnym modelem.');
+    if ($('#pd').open) $('#pd').close(); toast('Rozłączono: ' + osku + ' jest znów osobnym modelem.');
   } catch (x) { say('Nie udało się rozłączyć modeli.'); }
-};
+}
 // dołączenie innego modelu jako stare SKU: jego stan przechodzi do tego modelu jako „stare”, a on sam znika
 $('#pmgB').onclick = async () => {
   const a = ed, b = S.products.find(p => p.id === $('#pmg').value);
@@ -3185,7 +3186,7 @@ function renderLog() {
     const parts = [fmtD(l.d), l.s ? '<span class="sw">bez naklejki (do szwalni): ' + fmtD(l.s) + '</span>' : '', l.o ? 'w tym stare SKU ' + esc(l.osku) + ': ' + fmtD(l.o) : '', l.lost ? (l.m === 'sewin' ? 'zostało na głównym magazynie: ' : 'nie wróciło: ') + fmtD(l.lost) : '', l.note ? esc(l.note) : ''].filter(Boolean).map((x, i) => (i ? ', ' : ': ') + x).join('');
     const its = l.items && l.items.length ? '<ul class="its">' + l.items.map(it => '<li><b>' + esc(it.sku) + '</b> ' + esc(it.name) + ': ' + fmtD(it.d) + (it.o ? ', w tym stare SKU ' + esc(it.osku) + ': ' + fmtD(it.o) : '') + (it.s ? (Object.keys(it.d || {}).length ? ', ' : '') + '<span class="sw">bez naklejki: ' + fmtD(it.s) + '</span>' : '') + (it.lost ? (l.m === 'sewin' ? ', zostało na głównym magazynie: ' : ', nie wróciło: ') + fmtD(it.lost) : '') + '</li>').join('') + '</ul>' : '';
     return `<div class="lg${i < 15 ? ' an' : ''}${l.k && undone.has(l.k) ? ' undone' : ''}" style="--i:${Math.min(i, 12)}">${canDel && l.k ? `<button type="button" class="lgx" data-k="${esc(l.k)}" aria-label="Usuń wpis" title="Usuń wpis z historii">✕</button>` : ''}${canDel && l.k && UNM.includes(l.m) ? `<button type="button" class="lge" data-k="${esc(l.k)}" aria-label="Edytuj wpis" title="Edytuj wpis (widoczne tylko dla delmy)">✎</button>` : ''}${canEdit() && l.k && (UNM.includes(l.m) || ['sewout', 'ndout', 'ndin'].includes(l.m)) && !undone.has(l.k) ? `<button type="button" class="lgu" data-k="${esc(l.k)}" title="Cofnij tę operację (stany wrócą do poprzednich)">↶ Cofnij</button>` : ''}<b class="${l.m === 'stock' ? 'stk' : LOGC[l.m] || 'out'}">${l.m === 'stock' ? '✎ Korekta stanu' : logT(l)}</b> ${esc(l.sku)} ${esc(l.name)}${l.priv ? ' <span class="lgpv" title="Nie ma tego w historii innych osób ani w eksporcie">tylko delma</span>' : ''}${l.k && undone.has(l.k) ? ' <span class="lgud">cofnięte</span>' : ''}${canDel && l.k && AUD[l.k] ? ` <button type="button" class="lged" data-k="${esc(l.k)}" title="Pokaż, co zmieniono">edytowano</button>` : ''}<br>
-    <small class="mu">${new Date(l.t).toLocaleString('pl-PL')}${l.by ? ' · <b>' + esc(cap(l.by)) + '</b>' : ''}${parts}</small>${l.wz === 'ok' ? '<span class="wzt ok">✓ zgodne z WZ' + (l.wzNo ? ' ' + esc(l.wzNo) : '') + '</span>' : l.wz === 'no' ? '<span class="wzt no">✗ niezgodne z WZ' + (l.wzNo ? ' ' + esc(l.wzNo) : '') + (l.wzN ? ': ' + esc(l.wzN) : '') + '</span>' : l.wz === 'none' ? '<span class="wzt">bez WZ</span>' : ''}${l.nb && user === 'delma' ? '<span class="wzt">nie rusza braków</span> <button type="button" class="lgnb" data-k="' + esc(l.k || '') + '">↺ cofnij gwiazdki / braki z tej wysyłki</button>' : ''}${its}${canDel && l.k && AUD[l.k] && audOpen.has(l.k) ? audHtml(l.k) : ''}</div>`;
+    <small class="mu">${new Date(l.t).toLocaleString('pl-PL')}${l.by ? ' · <b>' + esc(cap(l.by)) + '</b>' : ''}${parts}</small>${l.wz === 'ok' ? '<span class="wzt ok">✓ zgodne z WZ' + (l.wzNo ? ' ' + esc(l.wzNo) : '') + '</span>' : l.wz === 'no' ? '<span class="wzt no">✗ niezgodne z WZ' + (l.wzNo ? ' ' + esc(l.wzNo) : '') + (l.wzN ? ': ' + esc(l.wzN) : '') + '</span>' : l.wz === 'none' ? '<span class="wzt">bez WZ</span>' : ''}${l.m === 'merge' && user === 'delma' && /^stare SKU /.test(l.note || '') && S.products.some(p => p.sku === l.sku && p.oldSku && (l.note || '').startsWith('stare SKU ' + p.oldSku + ' ')) ? ' <button type="button" class="lgnb lgsp" data-sku="' + esc(l.sku) + '">↺ rozłącz</button>' : ''}${l.nb && user === 'delma' ? '<span class="wzt">nie rusza braków</span> <button type="button" class="lgnb" data-k="' + esc(l.k || '') + '">↺ cofnij gwiazdki / braki z tej wysyłki</button>' : ''}${its}${canDel && l.k && AUD[l.k] && audOpen.has(l.k) ? audHtml(l.k) : ''}</div>`;
   }).join('') + (more > 0 ? `<button type="button" id="logMore" class="logmore">Pokaż kolejne ${Math.min(LOG_STEP, more)} (zostało ${more})</button>` : '') || '<p class="mu">' + (f || q ? 'Nic nie pasuje.' : 'Brak zapisanych zmian.') + '</p>';
   if (q) markText($('#logL'), q);
 }
@@ -3268,6 +3269,7 @@ $('#logL').onclick = async e => {
   if (e.target.id === 'logMore') { logShow += LOG_STEP; renderLog(); return; }
   const ee = e.target.closest('.lge'); if (ee) return openLogEdit(ee.dataset.k);
   const ea = e.target.closest('.lged'); if (ea) { const k = ea.dataset.k; if (audOpen.has(k)) audOpen.delete(k); else audOpen.add(k); renderLog(); return; }
+  const spB = e.target.closest('.lgsp'); if (spB) return splitOld(S.products.find(p => p.sku === spB.dataset.sku && p.oldSku));
   const nbB = e.target.closest('.lgnb'); if (nbB) return nbFix(nbB.dataset.k);
   const u = e.target.closest('.lgu');
   if (u) {
