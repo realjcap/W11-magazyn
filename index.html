@@ -1114,7 +1114,7 @@ body.xmas .card:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--xgold) 45%,tr
   <div id="liList"></div>
 </section>
 <section id="vBr" hidden>
-  <div class="brhead"><b>BRAK – do weryfikacji</b><span id="brAt" class="mu"></span><span id="brCnt" class="brcnt"></span><button type="button" id="bmOpen" class="brre" hidden title="Etykieta z rzeczą, której nie ma – zamówienie jest już w statusie wysłane">＋ Brak z etykiety</button><input type="search" id="brQ" placeholder="Szukaj: model, SKU, nr zamówienia" aria-label="Szukaj w brakach" autocomplete="off"><select id="brSort" class="hsort" aria-label="Kolejność braków"><option value="">Kolejność domyślna</option><option value="typ">Typ ubrania</option></select><div id="brStarF" class="sfdd"><button type="button" class="hsort sfbtn" aria-haspopup="listbox"></button><div class="sfmenu" role="listbox" hidden></div></div><label class="brgr" title="Zamówienia, które w BaseLinkerze mają już zieloną gwiazdkę"><input type="checkbox" id="brGreen"> pokaż też z zieloną ★ <b id="brGrN"></b></label><label class="brgr" title="Pokaż tylko braki dodane z etykiet (zamówienia już wysłane w BaseLinkerze)"><input type="checkbox" id="brManF"> tylko z etykiet <b id="brManN"></b></label></div>
+  <div class="brhead"><b>BRAK – do weryfikacji</b><span id="brAt" class="mu"></span><span id="brCnt" class="brcnt"></span><button type="button" id="bmOpen" class="brre" hidden title="Etykieta z rzeczą, której nie ma – zamówienie jest już w statusie wysłane">＋ Brak z etykiety</button><input type="search" id="brQ" placeholder="Szukaj: model, SKU, nr zamówienia" aria-label="Szukaj w brakach" autocomplete="off"><select id="brSort" class="hsort" aria-label="Kolejność braków"><option value="">Kolejność domyślna</option><option value="typ">Typ ubrania</option><option value="old">Najdłużej w statusie</option><option value="new">Najnowsze w statusie</option></select><div id="brStarF" class="sfdd"><button type="button" class="hsort sfbtn" aria-haspopup="listbox"></button><div class="sfmenu" role="listbox" hidden></div></div><label class="brgr" title="Zamówienia, które w BaseLinkerze mają już zieloną gwiazdkę"><input type="checkbox" id="brGreen"> pokaż też z zieloną ★ <b id="brGrN"></b></label><label class="brgr" title="Pokaż tylko braki dodane z etykiet (zamówienia już wysłane w BaseLinkerze)"><input type="checkbox" id="brManF"> tylko z etykiet <b id="brManN"></b></label></div>
   <div id="brSum"></div>
   <div id="brBar" class="brbar" hidden><span id="brBarN"></span><button type="button" id="brAll" class="e">Zaznacz wszystkie</button><button type="button" id="brNone" class="e">Odznacz</button><span id="brMS" class="brms" title="Daj gwiazdkę wszystkim zaznaczonym"></span><button type="button" id="brMDel" class="e" hidden>✕ Usuń zaznaczone z etykiet</button></div>
   <div id="brFlt" class="brflt" hidden></div>
@@ -1529,7 +1529,7 @@ const cardEls = new Map();
 // licznik zmienił wartość → krótkie „podbicie”
 function nBump(el, v) { if (v !== undefined) { if (el.textContent === String(v)) return; const first = el.textContent === ''; el.textContent = v; if (first) return; } el.classList.remove('nbump'); void el.offsetWidth; el.classList.add('nbump'); }
 // wersja strony: liczba zmian (commitów) w repozytorium razem z tą publikacją → 3.11 = 311 zmian; wpisywana przy każdej publikacji
-const PAGE_V = '3.12';
+const PAGE_V = '3.13';
 $('#ver').textContent = 'v' + PAGE_V; window.PAGE_VER = PAGE_V;
 const reduceMotion = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function tween(el, from, to) {
@@ -4941,7 +4941,7 @@ const BR_STALE = 10 * 60 * 1000;
 const BR_STARS = ['orange', 'white', 'green', 'blue', 'red'];
 // all = true: także zamówienia z zieloną gwiazdką (domyślnie pomijane – są już ogarnięte)
 function brOrders(all) { return brBL(all).concat(brMan(all)); }
-function brBL(all) { return BR && BR.orders ? Object.values(BR.orders).filter(o => o && typeof o === 'object').map(o => ({ id: txt(o.id, 20), shop: txt(o.shop, 20), c: txt(o.c, 600), p: txt(o.p, 600), star: BR_STARS.includes(o.star) ? o.star : '' })).filter(o => all || o.star !== 'green') : []; }
+function brBL(all) { return BR && BR.orders ? Object.values(BR.orders).filter(o => o && typeof o === 'object').map(o => ({ id: txt(o.id, 20), shop: txt(o.shop, 20), c: txt(o.c, 600), p: txt(o.p, 600), star: BR_STARS.includes(o.star) ? o.star : '', f: Number(o.f) || 0 })).filter(o => all || o.star !== 'green') : []; }
 // braki z etykiet (zamówienie już wysłane w BaseLinkerze): -brman, wyglądają jak zamówienie z uwagą „1 x MODEL SKU: … | Rozmiar: S”
 let BM = {};
 // fioletowa gwiazdka: „chyba jest w Nadarzynie” – zapisana tylko w W11 (-brnd), BaseLinker jej nie widzi
@@ -4952,7 +4952,7 @@ function brMan(all) {
   const g = new Map();
   Object.entries(BM || {}).sort((a, b) => (Number(a[1] && a[1].t) || 0) - (Number(b[1] && b[1].t) || 0)).forEach(([k, m]) => {
     const p = m && S.products.find(x => x.id === m.pid); if (!p) return;
-    const nr = /^\d{4,15}$/.test(m.id) ? txt(m.id, 20) : '', id = nr || '99' + (Number(m.t) || 0), z = txt(m.z, 12), o = g.get(id) || { id, nr, shop: m.by ? 'dodał(a): ' + cap(m.by) : '', c: '', p: '', star: '', man: k, keys: [], by: m.by || '' };
+    const nr = /^\d{4,15}$/.test(m.id) ? txt(m.id, 20) : '', id = nr || '99' + (Number(m.t) || 0), z = txt(m.z, 12), o = g.get(id) || { id, nr, shop: m.by ? 'dodał(a): ' + cap(m.by) : '', c: '', p: '', star: '', man: k, keys: [], by: m.by || '', f: Number(m.t) || 0 };
     // „1 x MODEL SKU: XXX-S” – rozmiar przy SKU, osobna linijka na każdą rzecz (jak w uwagach z BaseLinkera)
     o.c += (o.c ? '\n' : '') + (Number(m.q) || 1) + ' x ' + p.name + ' SKU: ' + p.sku + (/\s/.test(z) ? ' | Rozmiar: ' + z : '-' + z);
     o.p += (o.p ? ' | ' : '') + p.name; o.keys.push(k);
@@ -5057,6 +5057,9 @@ function renderBraki() {
   const bq = ($('#brQ').value || '').trim(), bqn = fNorm(bq), bqm = p => p.ext ? fNorm(p.name + ' ' + p.sku).includes(bqn) : pmatch(p, bq);
   let rows = [...need.values()].sort((a, b) => (brTyp ? ptypeI(a.p) - ptypeI(b.p) : 0) || b.n - a.n || b.u - a.u || a.p.name.localeCompare(b.p.name, 'pl'));
   if (brTyp) per.sort((a, b) => oTyp(a) - oTyp(b));
+  // od kiedy zamówienie jest w statusie BRAK (f – pierwszy odczyt; 0 – było już przed zapisywaniem tej daty, czyli najstarsze)
+  const brOld = $('#brSort').value === 'old', brNew = $('#brSort').value === 'new';
+  if (brOld || brNew) per.sort((a, b) => { const fa = a.o.f || 0, fb = b.o.f || 0, r = fa === fb ? (Number(a.o.id) || 0) - (Number(b.o.id) || 0) : !fa ? -1 : !fb ? 1 : fa - fb; return brNew ? -r : r; });
   if (bq) rows = rows.filter(x => bqm(x.p));
   // jeden wiersz na model, rozmiary obok siebie (kolejność modeli wg pierwszego/najpilniejszego rozmiaru)
   const mods = new Map(); rows.forEach(x => { if (!mods.has(x.p.id)) mods.set(x.p.id, []); mods.get(x.p.id).push(x); });
@@ -5078,7 +5081,7 @@ function renderBraki() {
   { const vis = new Set(shown.map(r => r.o.id)); for (const id of [...brSel]) if (!vis.has(id)) brSel.delete(id); } // zaznaczone, ale ukryte filtrem/wyszukiwarką – nie mogą dostać gwiazdki
   $('#brFlt').hidden = !brFlt;
   if (brFlt) $('#brFlt').innerHTML = `<span>Zamówienia z modelem: <b>${esc(fx.p ? fx.p.name : '?')}${fx.z ? ' ' + esc(fx.z) : ''}</b> (${shown.length})</span><button type="button" id="brFltX" class="e">✕ Pokaż wszystkie</button>`;
-  $('#brList').innerHTML = shown.map(({ o, hs, src, unsure }) => `<div class="brord${o.man ? ' man' : ''}${brNd(o.id) ? ' nd' : ''}${o.star === 'green' ? ' gr' : ''}${brSel.has(o.id) ? ' brsl' : ''}${brMoving.has(o.id) ? ' brmv' : ''}">${o.man ? `<input type="checkbox" class="brsel" data-id="${esc(o.id)}"${brSel.has(o.id) ? ' checked' : ''} title="Zaznacz"><span class="brmtag" title="Dodane z etykiety – zniknie samo, gdy model pojedzie na Mszczonowską">ETYKIETA</span>` : `<input type="checkbox" class="brsel" data-id="${esc(o.id)}"${brSel.has(o.id) ? ' checked' : ''}${brMoving.has(o.id) ? ' disabled' : ''} title="Zaznacz (gwiazdka dla wielu naraz)"><button type="button" class="brstar ${brPend[o.id] !== undefined ? 'pend ' : ''}${esc(brPend[o.id] !== undefined ? brPend[o.id] : o.star)}" data-id="${esc(o.id)}" title="Gwiazdka w BaseLinkerze">${(brPend[o.id] !== undefined ? brPend[o.id] : o.star) ? '★' : '☆'}</button>`}${brNd(o.id) ? `<span class="brndm" title="Fioletowa – chyba jest w Nadarzynie${BND[o.id].by ? ' (' + esc(cap(BND[o.id].by)) + ')' : ''}">★</span>` : ''}${o.man && !o.nr ? '<span class="no mu">bez numeru zamówienia</span>' : `<a class="no" href="https://panel.baselinker.com/orders.php#order:${encodeURIComponent(o.id)}" target="_blank" rel="noopener">#${esc(o.id)}</a>`}${o.shop ? ' <small class="mu">(' + esc(o.shop) + ')</small>' : ''}${o.man && (canEdit() || o.by === user) ? `<button type="button" class="brmx" data-man="${esc(o.man)}" title="Usuń brak z etykiety">✕ usuń</button>` : ''}
+  $('#brList').innerHTML = shown.map(({ o, hs, src, unsure }) => `<div class="brord${o.man ? ' man' : ''}${brNd(o.id) ? ' nd' : ''}${o.star === 'green' ? ' gr' : ''}${brSel.has(o.id) ? ' brsl' : ''}${brMoving.has(o.id) ? ' brmv' : ''}">${o.man ? `<input type="checkbox" class="brsel" data-id="${esc(o.id)}"${brSel.has(o.id) ? ' checked' : ''} title="Zaznacz"><span class="brmtag" title="Dodane z etykiety – zniknie samo, gdy model pojedzie na Mszczonowską">ETYKIETA</span>` : `<input type="checkbox" class="brsel" data-id="${esc(o.id)}"${brSel.has(o.id) ? ' checked' : ''}${brMoving.has(o.id) ? ' disabled' : ''} title="Zaznacz (gwiazdka dla wielu naraz)"><button type="button" class="brstar ${brPend[o.id] !== undefined ? 'pend ' : ''}${esc(brPend[o.id] !== undefined ? brPend[o.id] : o.star)}" data-id="${esc(o.id)}" title="Gwiazdka w BaseLinkerze">${(brPend[o.id] !== undefined ? brPend[o.id] : o.star) ? '★' : '☆'}</button>`}${brNd(o.id) ? `<span class="brndm" title="Fioletowa – chyba jest w Nadarzynie${BND[o.id].by ? ' (' + esc(cap(BND[o.id].by)) + ')' : ''}">★</span>` : ''}${o.man && !o.nr ? '<span class="no mu">bez numeru zamówienia</span>' : `<a class="no" href="https://panel.baselinker.com/orders.php#order:${encodeURIComponent(o.id)}" target="_blank" rel="noopener">#${esc(o.id)}</a>`}${o.shop ? ' <small class="mu">(' + esc(o.shop) + ')</small>' : ''}${(brOld || brNew) ? ' <small class="mu brfrom">' + (o.f ? 'w statusie od ' + new Date(o.f).toLocaleString('pl-PL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'w statusie od dawna') + '</small>' : ''}${o.man && (canEdit() || o.by === user) ? `<button type="button" class="brmx" data-man="${esc(o.man)}" title="Usuń brak z etykiety">✕ usuń</button>` : ''}
     <div class="cm${o.c ? '' : ' none'}">${o.c ? esc(o.c) : 'brak uwag sprzedawcy'}</div>${o.p && src === o.p && hs.length ? `<div class="pr">${unsure ? '⚠ ' + (o.c ? 'Uwagi bez modelu z W11' : 'Brak uwag') + ' – nie wiadomo, którego modelu brakuje. ' : (o.c ? 'Uwagi bez modelu z W11' : 'Brak uwag') + ' – model wzięty z zamówienia. '}W zamówieniu: ${hs.map(h => esc(h.p.name) + (h.sizes.size ? ' <b>' + esc([...h.sizes].join(', ')) + '</b>' : '')).join(' · ')}</div>` : ''}${hs.length ? brStockHtml(hs, hs.length > 1 ? brPartOf(o.id) : null) : ''}</div>`).join('')
     || (bq ? '<p class="mu">Nic nie pasuje do „' + esc(bq) + '”.</p>' : at ? '<p class="mu">Nie ma teraz zamówień w tym statusie.</p>' : '');
 }
@@ -5622,6 +5625,10 @@ window.addEventListener('message', e => {
       }
     });
   }
+  // f – od kiedy zamówienie jest w statusie: zostaje z poprzedniego odczytu; nowe – teraz; brak daty – z historii statystyk (zdarzenie „new”)
+  { const prevF = new Map(brBL(true).map(o => [o.id, o.f])), had = !!(BR && BR.orders), evF = new Map();
+    if (BREV) BREV.forEach(e => { if (e.a === 'new' && e.id && (!evF.has(e.id) || e.t < evF.get(e.id))) evF.set(e.id, e.t); }); else brevLoad();
+    orders.forEach(o => { const f = prevF.get(o.id); o.f = f || (prevF.has(o.id) || !had ? evF.get(o.id) || 0 : at); }); }
   const noauto = {}; Object.entries(BR && BR.noauto || {}).forEach(([id, t]) => { if (Date.now() - t < 6 * 3600e3) noauto[id] = t; });
   db.ref(ROOT + '-braki').set({ at, by: user, orders, used, part, noauto }).catch(() => {});
   // fioletowe gwiazdki zamówień, których już nie ma na brakach – sprzątamy
