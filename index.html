@@ -821,6 +821,8 @@ dialog[open]{opacity:1;transform:none}
 /* iPhone: dotyk zostawia „przyklejony” :hover – przesunięte karty i przyciski Safari potrafił rysować nad otwartym oknem */
 @media (hover:none){.card:hover,button:hover:not(:disabled),.btn:hover,.brz:hover,.slck .chip:hover{transform:none;box-shadow:none}}
 html.mdlg .card,html.mdlg .card *{animation:none!important;transform:none!important;transition:none!important}
+/* iPhone: przy otwartym oknie śnieg i lampki stoją – warstwa śniegu potrafiła rysować karty nad oknem */
+html.mdlg #xgSnow{display:none!important}html.mdlg .xg-bulb,html.mdlg body.xmas .tabs button.on::after{animation:none!important;filter:none!important}
 /* subtelne animacje: zmiana zakładki, wejście list (braki, lista), filtry, liczniki, kafelki braków */
 #vWh:not([hidden]),#vSt:not([hidden]),#vMap:not([hidden]),#vBr:not([hidden]),#vLi:not([hidden]){animation:fade .28s ease-out}
 .vin .brsum,.vin .brord,.vin .ligr,.vin .lityp,.vin .lirow{animation:rise .38s cubic-bezier(.2,.8,.2,1) backwards}
