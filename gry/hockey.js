@@ -21,7 +21,7 @@ window.AH = (() => {
 #ah{width:min(760px,calc(100vw - 16px));max-width:none;padding:12px;text-align:center}
 #ah .gh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}#ah .gh h2{margin:0}
 #ah .gbt{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px}
-#ahWrap{position:relative;height:min(calc(100dvh - 150px),980px);aspect-ratio:1/1.6;max-width:100%;margin:0 auto;border-radius:18px;overflow:hidden;background:#060912;user-select:none;-webkit-user-select:none;touch-action:none;cursor:none}
+#ahWrap{position:relative;contain:layout paint;height:min(calc(100dvh - 150px),980px);aspect-ratio:1/1.6;max-width:100%;margin:0 auto;border-radius:18px;overflow:hidden;background:#060912;user-select:none;-webkit-user-select:none;touch-action:none;cursor:none}
 #ahC{display:block;width:100%;height:100%}
 #ahHud{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;justify-content:flex-end;padding:0 10px;pointer-events:none}
 #ahHud div{display:flex;flex-direction:column;align-items:center;gap:2px;font:800 30px/1 system-ui,sans-serif;color:#fff;text-shadow:0 0 14px rgba(0,0,0,.8)}
@@ -68,17 +68,62 @@ window.AH = (() => {
     $('#ahHub').onclick = () => { dlg.close(); hubOpen(); };
     $('#ahQuit').onclick = () => quit();
     dlg.addEventListener('close', shut);
-    dlg.addEventListener('cancel', e => { if (G.mode === 'play' || G.mode === 'bot') { e.preventDefault(); quit(); } });
+    dlg.addEventListener('cancel', e => { if (playing()) e.preventDefault(); }); // Esc w meczu tylko puszcza myszkę
     ov.addEventListener('click', onOv);
     $('#ahInv').addEventListener('click', onInv);
     const wrap = $('#ahWrap');
-    const mv = e => { const r = cv.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H; if (G.side === 'g') { x = W - x; y = H - y; } ptr = { x, y }; };
-    wrap.addEventListener('pointermove', mv); // przechwycenie wskaźnika tylko w trakcie gry – inaczej kliknięcia w przyciski menu trafiałyby w planszę
-    wrap.addEventListener('pointerdown', e => { mv(e); if (!ov.hidden || e.target.closest('button,#ahInv')) return; try { wrap.setPointerCapture(e.pointerId); } catch (x) {} });
+    // mysz na komputerze: w meczu jest „złapana” w planszy (pointer lock), ruch liczony z przesunięcia; dotyk – zwykła pozycja palca
+    const mv = e => {
+      const r = cv.getBoundingClientRect();
+      if (document.pointerLockElement === wrap) {
+        const f = G.side === 'g' ? -1 : 1, b = ptr || M || home(G.side);
+        ptr = clampPtr(b.x + e.movementX / r.width * W * f, b.y + e.movementY / r.height * H * f); return;
+      }
+      let x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H; if (G.side === 'g') { x = W - x; y = H - y; } ptr = { x, y };
+    };
+    wrap.addEventListener('pointermove', mv);
+    wrap.addEventListener('pointerdown', e => {
+      if (!ov.hidden || e.target.closest('button,#ahInv')) return; // menu – bez przechwytywania, żeby działały przyciski
+      if (e.pointerType === 'mouse') { if (playing()) lock(); return; }
+      mv(e); try { wrap.setPointerCapture(e.pointerId); } catch (x) {}
+    });
     new ResizeObserver(fit).observe(wrap);
   }
   let ptr = null;
-  function fit() { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); }
+  const playing = () => G.mode === 'bot' || G.mode === 'play';
+  const fine = () => matchMedia('(pointer:fine)').matches;
+  const clampPtr = (x, y) => ({ x: clamp(x, MR, W - MR), y: G.side === 'h' ? clamp(y, H / 2, H - MR) : clamp(y, MR, H / 2) });
+  function lock() { const w = $('#ahWrap'); if (!fine() || document.pointerLockElement === w) return; ptr = clampPtr((M || home(G.side)).x, (M || home(G.side)).y); try { const p = w.requestPointerLock(); p && p.catch && p.catch(() => {}); } catch (e) {} }
+  function unlock() { try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {} }
+  // stół i paletki rysowane raz (przy zmianie rozmiaru) do osobnych płócien – w każdej klatce tylko kopiowanie
+  let BG = null, SPR = {};
+  function fit() {
+    const r = cv.getBoundingClientRect(), d = Math.min(1.5, devicePixelRatio || 1); if (!r.width) return;
+    cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d);
+    const sc = cv.width / W, w = cv.width, h = cv.height;
+    BG = document.createElement('canvas'); BG.width = w; BG.height = h; const c = BG.getContext('2d');
+    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0b1430'); g.addColorStop(.5, '#0e1a3a'); g.addColorStop(1, '#0b1430');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.globalAlpha = .07; c.fillStyle = '#9fc3ff'; // otwory powietrza
+    for (let yy = .04; yy < H; yy += .055) for (let xx = .04; xx < W; xx += .055) { c.beginPath(); c.arc(xx * sc, yy * sc, Math.max(1, sc / 250), 0, 7); c.fill(); }
+    c.globalAlpha = 1; c.lineWidth = sc * .006; c.strokeStyle = 'rgba(160,190,255,.35)';
+    c.beginPath(); c.moveTo(0, h / 2); c.lineTo(w, h / 2); c.stroke();
+    c.beginPath(); c.arc(w / 2, h / 2, .15 * sc, 0, 7); c.stroke();
+    c.strokeStyle = 'rgba(255,107,157,.45)'; c.beginPath(); c.arc(w / 2, 0, .22 * sc, 0, Math.PI); c.stroke();
+    c.strokeStyle = 'rgba(79,240,255,.45)'; c.beginPath(); c.arc(w / 2, h, .22 * sc, Math.PI, 0); c.stroke();
+    c.lineWidth = sc * .014; c.strokeStyle = '#2b3c6b'; c.strokeRect(c.lineWidth / 2, c.lineWidth / 2, w - c.lineWidth, h - c.lineWidth);
+    const gl = (y, col) => { c.shadowColor = col; c.shadowBlur = sc * .04; c.fillStyle = col; c.fillRect(w / 2 - GW / 2 * sc, y, GW * sc, sc * .016); c.shadowBlur = 0; };
+    gl(0, '#ff6b9d'); gl(h - sc * .016, '#4ff0ff');
+    const disc = col => {
+      const r = MR * sc, s = Math.ceil(r * 3.2), k = document.createElement('canvas'); k.width = k.height = s; const x = k.getContext('2d'), m = s / 2;
+      x.shadowColor = col; x.shadowBlur = r * .7; x.fillStyle = col; x.beginPath(); x.arc(m, m, r, 0, 7); x.fill(); x.shadowBlur = 0;
+      x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.arc(m, m, r * .72, 0, 7); x.fill();
+      x.fillStyle = col; x.beginPath(); x.arc(m, m, r * .42, 0, 7); x.fill();
+      x.fillStyle = 'rgba(255,255,255,.55)'; x.beginPath(); x.arc(m - r * .12, m - r * .12, r * .16, 0, 7); x.fill();
+      return k;
+    };
+    SPR = { me: disc('#4ff0ff'), op: disc('#ff6b9d') };
+  }
 
   // ---------------- dźwięk ----------------
   let ac = null;
@@ -212,32 +257,14 @@ window.AH = (() => {
 
   // ---------------- rysowanie ----------------
   function draw() {
-    if (!cx || !cv.width) return;
+    if (!cx || !cv.width || !BG) return;
     const sc = cv.width / W, X = x => (G.side === 'g' ? W - x : x) * sc, Y = y => (G.side === 'g' ? H - y : y) * sc, w = cv.width, h = cv.height;
-    const g = cx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0b1430'); g.addColorStop(.5, '#0e1a3a'); g.addColorStop(1, '#0b1430');
-    cx.fillStyle = g; cx.fillRect(0, 0, w, h);
-    cx.globalAlpha = .07; cx.fillStyle = '#9fc3ff'; // otwory powietrza
-    for (let yy = .04; yy < H; yy += .055) for (let xx = .04; xx < W; xx += .055) { cx.beginPath(); cx.arc(xx * sc, yy * sc, 1.2 * sc / 300, 0, 7); cx.fill(); }
-    cx.globalAlpha = 1;
-    cx.lineWidth = sc * .006; cx.strokeStyle = 'rgba(160,190,255,.35)';
-    cx.beginPath(); cx.moveTo(0, h / 2); cx.lineTo(w, h / 2); cx.stroke();
-    cx.beginPath(); cx.arc(w / 2, h / 2, .15 * sc, 0, 7); cx.stroke();
-    cx.strokeStyle = 'rgba(255,107,157,.45)'; cx.beginPath(); cx.arc(w / 2, 0, .22 * sc, 0, Math.PI); cx.stroke();
-    cx.strokeStyle = 'rgba(79,240,255,.45)'; cx.beginPath(); cx.arc(w / 2, h, .22 * sc, Math.PI, 0); cx.stroke();
-    cx.lineWidth = sc * .014; cx.strokeStyle = '#2b3c6b'; cx.strokeRect(cx.lineWidth / 2, cx.lineWidth / 2, w - cx.lineWidth, h - cx.lineWidth);
-    const gl = (y, c) => { cx.shadowColor = c; cx.shadowBlur = sc * .04; cx.fillStyle = c; cx.fillRect(w / 2 - GW / 2 * sc, y, GW * sc, sc * .016); cx.shadowBlur = 0; };
-    gl(0, '#ff6b9d'); gl(h - sc * .016, '#4ff0ff');
+    cx.drawImage(BG, 0, 0);
     if (!P) return;
     trail.forEach(([tx, ty], i) => { cx.globalAlpha = i / trail.length * .25; cx.fillStyle = '#cfe6ff'; cx.beginPath(); cx.arc(X(tx), Y(ty), PR * sc * (i / trail.length), 0, 7); cx.fill(); });
     cx.globalAlpha = 1;
-    const disc = (m, c) => {
-      const x = X(m.x), y = Y(m.y), r = MR * sc;
-      cx.shadowColor = c; cx.shadowBlur = r * .7; cx.fillStyle = c; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill(); cx.shadowBlur = 0;
-      cx.fillStyle = 'rgba(0,0,0,.35)'; cx.beginPath(); cx.arc(x, y, r * .72, 0, 7); cx.fill();
-      cx.fillStyle = c; cx.beginPath(); cx.arc(x, y, r * .42, 0, 7); cx.fill();
-      cx.fillStyle = 'rgba(255,255,255,.55)'; cx.beginPath(); cx.arc(x - r * .12, y - r * .12, r * .16, 0, 7); cx.fill();
-    };
-    if (O) disc(O, '#ff6b9d'); if (M) disc(M, '#4ff0ff');
+    const disc = (m, k) => cx.drawImage(k, Math.round(X(m.x) - k.width / 2), Math.round(Y(m.y) - k.height / 2));
+    if (O) disc(O, SPR.op); if (M) disc(M, SPR.me);
     const px = X(P.x), py = Y(P.y), pr = PR * sc;
     cx.fillStyle = 'rgba(0,0,0,.4)'; cx.beginPath(); cx.arc(px + pr * .15, py + pr * .2, pr, 0, 7); cx.fill();
     cx.fillStyle = '#f4f7ff'; cx.beginPath(); cx.arc(px, py, pr, 0, 7); cx.fill();
@@ -245,6 +272,7 @@ window.AH = (() => {
     const left = pauseT - now(), ft = flash && performance.now() - flash.t < 1100;
     cx.textAlign = 'center'; cx.textBaseline = 'middle';
     if (ft) { const mineGoal = flash.s === G.side; cx.font = `900 ${sc * .13}px system-ui,sans-serif`; cx.fillStyle = mineGoal ? '#4ff0ff' : '#ff6b9d'; cx.shadowColor = cx.fillStyle; cx.shadowBlur = sc * .05; cx.fillText(mineGoal ? 'GOL!' : 'STRACONY', w / 2, h / 2 - sc * .25); cx.shadowBlur = 0; }
+    else if (playing() && fine() && document.pointerLockElement !== $('#ahWrap') && !G.over) { cx.font = `700 ${sc * .045}px system-ui,sans-serif`; cx.fillStyle = 'rgba(255,255,255,.85)'; cx.fillText('Kliknij planszę, żeby złapać myszkę', w / 2, h * .62); if (left > 0 && left < 3600 && G.cd) { cx.font = `900 ${sc * .2}px system-ui,sans-serif`; cx.fillText(Math.ceil(left / 1000), w / 2, h / 2 - sc * .25); } }
     else if (left > 0 && left < 3600 && G.cd) { const n = Math.ceil(left / 1000); if (n !== G.cdn) { G.cdn = n; snd('tick'); } cx.font = `900 ${sc * .2}px system-ui,sans-serif`; cx.fillStyle = '#fff'; cx.fillText(n, w / 2, h / 2 - sc * .25); }
   }
   function renderHud() {
@@ -254,7 +282,7 @@ window.AH = (() => {
   }
 
   // ---------------- ekrany ----------------
-  function show(html) { ov.innerHTML = html; ov.hidden = !html; $('#ahQuit').hidden = !!html || (G.mode !== 'bot' && G.mode !== 'play'); }
+  function show(html) { if (html) unlock(); ov.innerHTML = html; ov.hidden = !html; $('#ahQuit').hidden = !!html || (G.mode !== 'bot' && G.mode !== 'play'); }
   function menu(msg) {
     G.mode = 'menu'; G.over = false; leaveRoom(); setOn('menu'); renderHud();
     P = null; M = home('h'); O = home('g'); G.side = 'h';
@@ -293,7 +321,7 @@ window.AH = (() => {
   function startBot(l) {
     G.lvl = l; G.mode = 'bot'; G.side = 'h'; G.over = false; G.cd = true; G.cdn = 0; S = { h: 0, g: 0 };
     M = home('h'); O = home('g'); resetPuck(Math.random() < .5 ? 'h' : 'g'); pauseT = now() + 3000; flash = null; ptr = null;
-    setOn('bot'); show(''); renderHud();
+    setOn('bot'); show(''); renderHud(); lock();
   }
 
   // ---------------- online: obecność i zaproszenia ----------------
@@ -430,7 +458,7 @@ const pkReset = (o, wait, rn) => ({ x: W / 2, y: o === 'h' ? H * .72 : H * .28, 
 
   // ---------------- start / koniec ----------------
   function shut() {
-    G.open = false; cancelAnimationFrame(G.raf); G.raf = 0;
+    G.open = false; cancelAnimationFrame(G.raf); G.raf = 0; unlock();
     if (OUT) base().child('inv/' + OUT + '/' + me()).remove().catch(() => {});
     OUT = null; leaveRoom(); netClose(); G.mode = 'menu'; $('#ahInv').hidden = true;
   }
