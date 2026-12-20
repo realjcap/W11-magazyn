@@ -1444,7 +1444,7 @@ body.xmas .card:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--xgold) 45%,tr
 <dialog id="swd">
   <h2>Szwalnia</h2>
   <div id="swBody"></div>
-  <div class="btns swbtns"><button type="button" class="v" id="swGo">🚐 Wyjazd do szwalni</button><button type="button" id="swBack">↩ Powrót ze szwalni do W11</button></div>
+  <div class="btns swbtns"><button type="button" class="v" id="swGo">🚐 Wyjazd do szwalni</button><button type="button" id="swBack">↩ Powrót ze szwalni do W11</button><button type="button" id="swNone">✓ Nic nie wróciło do W11</button></div>
   <p class="mu" style="font-size:12.5px;margin:8px 0 0">Wyjazd: zawozimy odłożone rzeczy bez naklejek, a odbieramy partię z poprzedniego wyjazdu (ona jedzie prosto na Mszczonowską). Powrót do W11: liczymy to, co nie weszło na Mszczonowską i wróciło do nas – trafia na stan.</p>
   <button type="button" id="swDrop" class="swdrop" hidden>Wyczyść odłożone bez wyjazdu</button>
   <form method="dialog" class="btns"><button value="x">Zamknij</button></form>
@@ -2934,11 +2934,18 @@ function renderSw() {
   $('#swBody').innerHTML = `<div class="swsec"><h3>Odłożone na W11 – bez naklejki <small>· ${swQty(wait)} szt. · pojadą przy najbliższym wyjeździe</small></h3>${swList(wait)}</div>`
     + (last ? `<div class="swsec now"><h3>W szwalni od ${swDate(last.t)} <small>· ${swQty(swItems(last))} szt.${last.by ? ' · ' + esc(cap(last.by)) : ''} · odbierzemy przy następnym wyjeździe</small></h3>${swList(swItems(last))}</div>` : '<div class="swsec now"><h3>W szwalni</h3><p class="mu" style="margin:0;font-size:13px">Nie było jeszcze wyjazdu.</p></div>')
     + (prev.length ? '<div class="swhist"><b>Wcześniejsze partie</b>' + prev.map((b, i) => { const nx = bs[bs.length - 1 - i - 1 + 1]; return `<div>${swDate(b.t).replace(/ \(.*/, '')} · ${swQty(swItems(b))} szt. → odebrana ${swDate(nx.t).replace(/ \(.*/, '')}, pojechała na Mszczonowską</div>`; }).join('') + '</div>' : '');
-  $('#swGo').disabled = !canEdit(); $('#swBack').disabled = !canEdit();
+  $('#swGo').disabled = !canEdit(); $('#swBack').disabled = !canEdit(); $('#swNone').disabled = !canEdit();
   $('#swDrop').hidden = user !== 'delma' || !wait.length;
 }
 $('#bSew').onclick = () => { renderSw(); $('#swd').showModal(); };
 $('#swBack').onclick = () => { $('#swd').close(); openOp('sewin'); };
+// wszystko z partii zmieściło się na Mszczonowskiej – zapisujemy sam fakt, bez sztuk
+$('#swNone').onclick = async () => {
+  if (!canEdit() || !online()) return;
+  if (!await ask('Zapisać, że ze szwalni nic nie wróciło do W11 (wszystko zostało na Mszczonowskiej)?')) return;
+  try { await logEv('sewin', 'Nic nie wróciło – wszystko na Mszczonowskiej', '', ''); toast('Zapisano: nic nie wróciło ze szwalni'); renderSw(); }
+  catch (x) { say('Nie udało się zapisać.'); }
+};
 // wyjazd: odłożone zdejmujemy z modeli i zapisujemy jako partię; drop – czyszczenie bez wyjazdu (tylko delma)
 async function swSend(drop) {
   if (!canEdit() || !online() || (drop && user !== 'delma')) return;
