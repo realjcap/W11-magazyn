@@ -1537,7 +1537,7 @@ const cardEls = new Map();
 // licznik zmienił wartość → krótkie „podbicie”
 function nBump(el, v) { if (v !== undefined) { if (el.textContent === String(v)) return; const first = el.textContent === ''; el.textContent = v; if (first) return; } el.classList.remove('nbump'); void el.offsetWidth; el.classList.add('nbump'); }
 // wersja strony: liczba zmian (commitów) w repozytorium razem z tą publikacją → 3.11 = 311 zmian; wpisywana przy każdej publikacji
-const PAGE_V = '3.14';
+const PAGE_V = '3.15';
 $('#ver').textContent = 'v' + PAGE_V; window.PAGE_VER = PAGE_V;
 const reduceMotion = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function tween(el, from, to) {
@@ -5604,7 +5604,13 @@ window.addEventListener('message', e => {
 setInterval(brWatchCmds, 5000);
 
 // --- logi połączenia BaseLinker ↔ W11 na żywo (tylko delma): odczyty z karty BaseLinkera, polecenia gwiazdek i ich wyniki, wyszukiwanie zamówień
-const BLG = { rows: [], prev: null, cmd: {}, sub: false, t: 0 };
+const BLG = { rows: [], prev: null, cmd: {}, sub: false, t: 0, pn: new Map() };
+// produkt(y) z zamówienia: model + rozmiar (zapamiętane też dla zamówień, które już zeszły z braków)
+function blgP(id) {
+  if (!BLG.pn.has(id)) { const o = brOrders(true).find(x => x.id === id); if (o) { const { hs } = brHits(o); BLG.pn.set(id, hs.length ? hs.map(h => h.p.name + (h.sizes.size ? ' ' + [...h.sizes].join('/') : '')).join(' + ') : (o.c || o.p || '').split('\n')[0].slice(0, 80)); } }
+  return BLG.pn.get(id) || '';
+}
+const blgO = id => '#' + id + (blgP(id) ? ' ' + blgP(id) : '');
 const blgTime = t => new Date(t).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 const blgAgo = t => { const s = Math.max(0, (Date.now() - t) / 1000 | 0); return s < 90 ? s + ' s temu' : s < 5400 ? Math.round(s / 60) + ' min temu' : Math.round(s / 3600) + ' h temu'; };
 const blgStar = s => ({ green: 'zielona', red: 'czerwona', orange: 'pomarańczowa', blue: 'niebieska', white: 'biała', '': 'bez gwiazdki' }[s] || s || 'bez gwiazdki');
@@ -5626,12 +5632,13 @@ function blgStat() {
 function blgSnap() {
   if (user !== 'delma' || !BR) return;
   const at = Number(BR.at) || 0, cur = new Map(brBL(true).map(o => [o.id, o.star || '']));
+  cur.forEach((_, id) => blgP(id));
   if (BLG.prev) {
     if (at === BLG.prev.at && cur.size === BLG.prev.m.size) return;
     const add = [...cur.keys()].filter(id => !BLG.prev.m.has(id)), rem = [...BLG.prev.m.keys()].filter(id => !cur.has(id)), st = [...cur].filter(([id, s]) => BLG.prev.m.has(id) && BLG.prev.m.get(id) !== s);
-    const parts = []; if (add.length) parts.push(`+${add.length} nowe (${add.slice(0, 8).join(', ')}${add.length > 8 ? '…' : ''})`); if (rem.length) parts.push(`−${rem.length} zeszło (${rem.slice(0, 8).join(', ')}${rem.length > 8 ? '…' : ''})`);
-    if (st.length) parts.push(`gwiazdki: ${st.slice(0, 6).map(([id, s]) => '#' + id + ' ' + blgStar(BLG.prev.m.get(id)) + ' → ' + blgStar(s)).join(', ')}${st.length > 6 ? '…' : ''}`);
-    blgAdd(`📥 Odczyt BL${BR.by ? ' (' + cap(BR.by) + ')' : ''}: ${cur.size} zam.${parts.length ? ' · ' + parts.join(' · ') : ' · bez zmian'}`, parts.length ? '' : 'hb', at || Date.now());
+    const parts = []; if (add.length) parts.push(`+${add.length} nowe:\n  ${add.slice(0, 15).map(blgO).join('\n  ')}${add.length > 15 ? '\n  …' : ''}`); if (rem.length) parts.push(`−${rem.length} zeszło:\n  ${rem.slice(0, 15).map(blgO).join('\n  ')}${rem.length > 15 ? '\n  …' : ''}`);
+    if (st.length) parts.push(`gwiazdki:\n  ${st.slice(0, 15).map(([id, s]) => blgO(id) + ': ' + blgStar(BLG.prev.m.get(id)) + ' → ' + blgStar(s)).join('\n  ')}${st.length > 15 ? '\n  …' : ''}`);
+    blgAdd(`📥 Odczyt BL${BR.by ? ' (' + cap(BR.by) + ')' : ''}: ${cur.size} zam.${parts.length ? ' · ' + parts.join('\n') : ' · bez zmian'}`, parts.length ? '' : 'hb', at || Date.now());
   } else blgAdd(`📥 Stan w bazie: ${cur.size} zam., odczyt ${at ? blgTime(at) : '—'}${BR.by ? ' (' + cap(BR.by) + ')' : ''}`, 'hb', Date.now());
   BLG.prev = { at, m: cur };
 }
@@ -5639,8 +5646,8 @@ function blgCmd(s, ch) {
   const c = s.val(); if (!c) return; const k = s.key, was = BLG.cmd[k];
   BLG.cmd[k] = { at: Number(c.at) || Date.now(), res: c.res || null };
   const who = c.auto ? 'automat po wysyłce' + (c.sb ? ' (' + c.sb + ')' : '') : cap(c.by || '?');
-  if (!was && !(c.res && ch)) blgAdd(`→ Polecenie: #${c.id} ★ ${blgStar(c.star)} · ${who}`, 'cmd', Number(c.at) || Date.now());
-  if (c.res && !(was && was.res)) blgAdd(c.res.ok ? `✓ #${c.id} ★ ${blgStar(c.star)} – wykonane w BaseLinkerze (${Math.max(0, Math.round((Date.now() - (Number(c.at) || Date.now())) / 1000))} s)` : `✗ #${c.id} ★ ${blgStar(c.star)} – BŁĄD: ${c.res.msg || 'bez opisu'}`, c.res.ok ? 'ok' : 'er');
+  if (!was && !(c.res && ch)) blgAdd(`→ Polecenie: ${blgO(c.id)} ★ ${blgStar(c.star)} · ${who}`, 'cmd', Number(c.at) || Date.now());
+  if (c.res && !(was && was.res)) blgAdd(c.res.ok ? `✓ ${blgO(c.id)} ★ ${blgStar(c.star)} – wykonane w BaseLinkerze (${Math.max(0, Math.round((Date.now() - (Number(c.at) || Date.now())) / 1000))} s)` : `✗ ${blgO(c.id)} ★ ${blgStar(c.star)} – BŁĄD: ${c.res.msg || 'bez opisu'}`, c.res.ok ? 'ok' : 'er');
 }
 function blgLook(s) {
   const c = s.val(); if (!c) return; const k = 'L' + s.key, was = BLG.cmd[k] || {};
