@@ -870,9 +870,11 @@ html.mdlg #xgSnow{display:none!important}html.mdlg .xg-bulb,html.mdlg body.xmas 
 .tile small{color:var(--mu)}
 .tile.cin{border-left-color:var(--in)}.tile.cout{border-left-color:var(--rd)}.tile.cev{border-left-color:var(--ev)}.tile.cevi{border-left-color:#6aa9ff}
 .panel{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:12px;margin-bottom:14px}
-.chart{display:flex;align-items:flex-end;gap:6px;height:150px;overflow-x:auto}
-.cg{flex:1 0 36px;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%}
-.cbars{flex:1;display:flex;align-items:flex-end;gap:2px;width:100%;justify-content:center}
+.chart{display:flex;align-items:flex-end;gap:0;height:150px;overflow-x:auto;flex:1;min-width:0}
+.chw{display:flex;gap:4px}.chax{position:relative;width:30px;flex:none;font-size:10.5px;color:var(--mu,#8a94a6);text-align:right}.chax span{position:absolute;right:0;transform:translateY(50%);line-height:1}
+.chart .cbars{background-image:repeating-linear-gradient(to top,transparent 0,transparent calc(var(--gs,200%) - 1px),color-mix(in srgb,currentColor 13%,transparent) calc(var(--gs,200%) - 1px),color-mix(in srgb,currentColor 13%,transparent) var(--gs,200%))}
+.cg{flex:1 0 42px;padding:0 3px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%}
+.cbars{flex:1;display:flex;align-items:flex-end;gap:2px;width:calc(100% + 6px);margin:0 -3px;justify-content:center}
 .cbars i{display:block;width:6px;border-radius:3px 3px 0 0;transform-origin:bottom}
 .chart.ga .cbars i{animation:grow .55s cubic-bezier(.2,.8,.2,1) backwards}
 .cg small{font-size:10px;color:var(--mu);white-space:nowrap}
@@ -1087,7 +1089,7 @@ body.xmas .card:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--xgold) 45%,tr
   <div class="sumrow" id="stSum"></div>
   <div class="panel stc">
     <div class="stch"><b>Ruch w czasie</b><span class="legend"><span><i class="bin"></i>Dostawy</span><span><i class="bout"></i>Wysyłki na Mszczonowską</span></span></div>
-    <div class="chart" id="stChart"></div>
+    <div class="chw"><div class="chax" id="stAx"></div><div class="chart" id="stChart"></div></div>
   </div>
   <div id="stIns" class="stg"></div>
   <div id="stBr" hidden></div>
@@ -1537,7 +1539,7 @@ const cardEls = new Map();
 // licznik zmienił wartość → krótkie „podbicie”
 function nBump(el, v) { if (v !== undefined) { if (el.textContent === String(v)) return; const first = el.textContent === ''; el.textContent = v; if (first) return; } el.classList.remove('nbump'); void el.offsetWidth; el.classList.add('nbump'); }
 // wersja strony: liczba zmian (commitów) w repozytorium razem z tą publikacją → 3.11 = 311 zmian; wpisywana przy każdej publikacji
-const PAGE_V = '3.15';
+const PAGE_V = '3.16';
 $('#ver').textContent = 'v' + PAGE_V; window.PAGE_VER = PAGE_V;
 const reduceMotion = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function tween(el, from, to) {
@@ -3547,6 +3549,15 @@ function renderStats() {
   $('#stChart').innerHTML = A.B.map(b => `<div class="cg" title="${esc(bLabel(b.t, per))}: dostawy ${b.tot.in.q}, wysyłki ${b.tot.out.q}"><div class="cbars">${SSM.map((m, i) => `<i class="${cls[i]}" style="height:${b.tot[m].q ? Math.max(3, Math.round(b.tot[m].q / mx * 100)) : 0}%"></i>`).join('')}</div><small>${esc(bLabel(b.t, per, true))}</small></div>`).join('');
   stAnim = false;
   $('#stChart').scrollLeft = $('#stChart').scrollWidth;
+  // skala: delikatne linie co „okrągłą” wartość (1/2/5 × 10^n), podpisy po lewej
+  { const e = 10 ** Math.floor(Math.log10(mx / 4 || 1)), step = [1, 2, 5, 10].map(k => k * e).find(v => mx / v <= 5) || 10 * e;
+    $('#stChart').style.setProperty('--gs', (step / mx * 100) + '%');
+    stAxFit = () => { const cb = $('#stChart .cbars'), ax = $('#stAx');
+      if (!cb || !cb.offsetHeight) { ax.innerHTML = ''; return; }
+      const h = cb.offsetHeight, top = cb.getBoundingClientRect().top - ax.getBoundingClientRect().top, lab = [];
+      for (let v = step; v <= mx; v += step) lab.push(`<span style="bottom:${ax.offsetHeight - top - h + v / mx * h}px">${v >= 1000 ? (v / 1000).toLocaleString('pl-PL') + ' tys.' : v}</span>`);
+      ax.innerHTML = lab.join(''); };
+    stAxFit(); requestAnimationFrame(stAxFit); }
   const act = A.B.filter(b => rowSum(b.tot) > 0).reverse();
   $('#stPer').innerHTML = act.map(b => `<details><summary class="trow"><span><span class="chev">▸</span>${esc(bLabel(b.t, per))}</span>${rowCells(b.tot)}</summary><div class="sub">${[...b.prod].sort((x, y) => rowSum(y[1]) - rowSum(x[1])).map(([k, o]) => `<div class="trow"><span>${lbl(k, o)}</span>${rowCells(o)}</div>`).join('')}</div></details>`).join('')
     || '<p class="mu" style="padding:12px;margin:0">Brak operacji w tym zakresie.</p>';
@@ -3719,7 +3730,8 @@ async function loadStats() {
   stRecs = toRecs(raw); renderStats();
 }
 function statsRefresh() { if (view === 'st' && unlocked) { clearTimeout(stTimer); stTimer = setTimeout(loadStats, 600); } }
-function resetStats() { stRecs = null; ['#stSum', '#stChart', '#stPer', '#stProd', '#stIns'].forEach(q => { $(q).innerHTML = ''; }); }
+var stAxFit = () => {}; addEventListener('resize', () => stAxFit());
+function resetStats() { stRecs = null; ['#stSum', '#stChart', '#stAx', '#stPer', '#stProd', '#stIns'].forEach(q => { $(q).innerHTML = ''; }); }
 const viewFromHash = () => location.hash === '#statystyki' ? 'st' : /^#mapa(\/|$)/.test(location.hash) ? 'map' : location.hash === '#braki' && brView() ? 'br' : location.hash === '#lista' && slUser() ? 'li' : 'wh';
 function showView(v) {
   if (!unlocked) return;
