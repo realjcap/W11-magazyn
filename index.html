@@ -404,6 +404,7 @@ dialog[open]{opacity:1;transform:none}
 .brz.ndz{border-color:#9b59b6;background:color-mix(in srgb,#9b59b6 15%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,#9b59b6 40%,transparent)}.brz.ndz>b::before{content:'★ ';color:#9b59b6}.brpsep{display:inline-block;width:1px;height:20px;background:var(--bd);margin:0 4px;vertical-align:middle}.brndm{color:#9b59b6;font-size:17px;margin-left:-4px;margin-right:4px;cursor:default}.brord.nd{box-shadow:inset 3px 0 0 #9b59b6}
 .lgnb{font-size:11.5px;padding:2px 8px;margin-left:4px}
 .brmtag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.05em;padding:2px 7px;border-radius:5px;background:color-mix(in srgb,#d99a00 22%,transparent);color:#a87400;margin-right:8px;vertical-align:1px}:root[data-theme=dark] .brmtag{color:#f0b429}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .brmtag{color:#f0b429}}.bmlook{font-size:13px;margin:-4px 0 10px}.bmlook button{margin:4px 6px 0 0;font-size:13px;padding:5px 10px}.bmlook button.on{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:700;box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 35%,transparent)}.bmlook button.on b{color:inherit}.brmx{font-size:11px;padding:1px 7px;margin-left:6px}
+.bk[data-pid]{cursor:pointer}
 .brcnt b{font-size:12px;color:var(--mu);font-weight:600}
 .brsum{border:1px solid var(--bd);border-radius:10px;background:var(--card);margin-bottom:12px;overflow:hidden}
 .brsum h3{margin:0;padding:9px 12px;font-size:14px;border-bottom:1px solid var(--bd)}
@@ -4948,8 +4949,16 @@ function brMapUpdate() {
 }
 function brChip(pid, z) {
   const x = BRM.get(pid + '|' + z); if (!x) return '';
-  return `<i class="bk" title="Na brakach w BaseLinkerze: ${x.n ? x.n + ' zam.' : ''}${x.u ? (x.n ? ' + ' : '') + x.u + ' bez uwag (niepewne)' : ''}">${x.n || '?'}</i>`;
+  return `<i class="bk" data-pid="${esc(pid)}" data-z="${esc(z)}" title="Na brakach w BaseLinkerze: ${x.n ? x.n + ' zam.' : ''}${x.u ? (x.n ? ' + ' : '') + x.u + ' bez uwag (niepewne)' : ''} – kliknij, by zobaczyć te zamówienia">${x.n || '?'}</i>`;
 }
+// kliknięcie licznika braków przy rozmiarze → zakładka Braki z zamówieniami tego modelu i rozmiaru
+document.addEventListener('click', e => {
+  const b = e.target.closest('.bk[data-pid]'); if (!b || !brView()) return;
+  e.preventDefault(); e.stopPropagation();
+  brFlt = b.dataset.pid + '|' + b.dataset.z; brStarF = ''; brManOnly = false; $('#brManF').checked = false; $('#brQ').value = ''; try { localStorage.setItem('w11-br-star', ''); localStorage.setItem('w11-br-man', '0'); } catch (x) {}
+  if (location.hash === '#braki') renderBraki(); else location.hash = '#braki';
+  setTimeout(() => { const el = $('#brFlt') && !$('#brFlt').hidden ? $('#brFlt') : $('#brList'); el && el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 350);
+}, true);
 function renderBraki() {
   const n = brOrders().length;
   // filtr gwiazdki: „-” = bez gwiazdki; zielona pokazuje też ukryte zielone
