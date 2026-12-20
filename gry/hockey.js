@@ -73,7 +73,8 @@ window.AH = (() => {
     $('#ahInv').addEventListener('click', onInv);
     const wrap = $('#ahWrap');
     const mv = e => { const r = cv.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H; if (G.side === 'g') { x = W - x; y = H - y; } ptr = { x, y }; };
-    wrap.addEventListener('pointermove', mv); wrap.addEventListener('pointerdown', e => { mv(e); try { wrap.setPointerCapture(e.pointerId); } catch (x) {} });
+    wrap.addEventListener('pointermove', mv); // przechwycenie wskaźnika tylko w trakcie gry – inaczej kliknięcia w przyciski menu trafiałyby w planszę
+    wrap.addEventListener('pointerdown', e => { mv(e); if (!ov.hidden || e.target.closest('button,#ahInv')) return; try { wrap.setPointerCapture(e.pointerId); } catch (x) {} });
     new ResizeObserver(fit).observe(wrap);
   }
   let ptr = null;
@@ -293,7 +294,6 @@ window.AH = (() => {
     G.lvl = l; G.mode = 'bot'; G.side = 'h'; G.over = false; G.cd = true; G.cdn = 0; S = { h: 0, g: 0 };
     M = home('h'); O = home('g'); resetPuck(Math.random() < .5 ? 'h' : 'g'); pauseT = now() + 3000; flash = null; ptr = null;
     setOn('bot'); show(''); renderHud();
-   
   }
 
   // ---------------- online: obecność i zaproszenia ----------------
