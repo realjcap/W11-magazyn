@@ -695,6 +695,9 @@ dialog[open]{opacity:1;transform:none}
 .brlst{display:flex;gap:16px;justify-content:center;margin:14px 0}.brlst span{font-size:12px;opacity:.85}.brlst b{display:block;font-size:22px}
 .hubi.brlic{font-size:44px}
 .hubi.ahic svg{width:64px;height:54px}
+#ahPop{position:fixed;inset:14px auto auto 50%;transform:translateX(-50%);margin:0;z-index:99999;width:min(360px,calc(100vw - 20px));padding:14px;border-radius:14px;background:#141b2e;border:1px solid #3b4a75;box-shadow:0 12px 40px rgba(0,0,0,.5);color:#fff;text-align:center;font-family:system-ui,sans-serif}
+#ahPop[hidden]{display:none}#ahPop p{margin:0 0 10px;font-size:15px}#ahPop div{display:flex;gap:8px}
+#ahPop button{flex:1;font:700 14px system-ui,sans-serif;padding:10px;border-radius:10px;border:0;cursor:pointer;color:#fff;background:#334155}#ahPop #ahPopY{background:#16a34a}
 #dz{width:min(1200px,calc(100vw - 16px));max-width:none;padding:12px;text-align:center}
 #dzWrap{position:relative;width:min(100%,calc((100dvh - 140px) * 16 / 10));aspect-ratio:16/10;margin:0 auto;border-radius:14px;overflow:hidden;background:#070a12;user-select:none;-webkit-user-select:none;cursor:crosshair;touch-action:none}
 #dzC{display:block;width:100%;height:100%}
@@ -1330,6 +1333,7 @@ body.xmas .card:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--xgold) 45%,tr
   <form method="dialog" class="btns"><button value="x">Zamknij</button></form>
 </dialog>
 <div id="printArea" aria-hidden="true"></div>
+<div id="ahPop" popover="manual" hidden><p>🏒 <b></b> zaprasza Cię do meczu w Air Hockey</p><div><button type="button" id="ahPopY">Dołącz</button><button type="button" id="ahPopN">Odrzuć</button></div></div>
 <dialog id="hub">
   <div class="hubh"><b>DZIK</b> GAME HUB</div>
   <div class="hubg">
@@ -4446,6 +4450,52 @@ function presTick() {
 function presStop() { if (presRef && auth && auth.currentUser) db.ref(ROOT + '-presence/' + auth.currentUser.uid + '/_last/at').set(firebase.database.ServerValue.TIMESTAMP).catch(() => {});
   if (presRef) { try { presRef.onDisconnect().cancel(); } catch (e) {} presRef.remove().catch(() => {}); presRef = null; } presLast = ''; }
 setInterval(presTick, 2500); document.addEventListener('visibilitychange', presTick);
+
+// --- Air Hockey: lista „online” do zaproszeń = kto ma stronę na wierzchu (albo otwartą grę). ROOT-ah/on/<uid> = { n, at, st }
+// st: page – strona na wierzchu; menu/bot/lobby/play – stan z gry (window.AH_ST). Karta w tle – wpis znika.
+let ahRef = null, ahLast = '', ahT = 0, ahInvRef = null, ahInvU = '', ahPopU = '', ahPopT = 0;
+function ahPresTick() {
+  const uid = auth && auth.currentUser && auth.currentUser.uid;
+  if (!db || !uid || !unlocked || !user) return ahPresStop();
+  const st = window.AH_ST || (document.hidden ? '' : 'page'), now = Date.now();
+  if (!st) { if (ahLast) { ahLast = ''; if (ahRef) ahRef.remove().catch(() => {}); } }
+  else if (st !== ahLast || now - ahT > 20000) {
+    ahLast = st; ahT = now;
+    if (!ahRef) { ahRef = db.ref(ROOT + '-ah/on/' + uid); try { ahRef.onDisconnect().remove(); } catch (e) {} }
+    ahRef.set({ n: cap(user).slice(0, 30), at: firebase.database.ServerValue.TIMESTAMP, st }).catch(() => {});
+  }
+  if (ahInvU !== uid) { // zaproszenia do meczu – okienko na stronie (gdy gra jest otwarta, pokazuje je sama gra)
+    if (ahInvRef) ahInvRef.off(); ahInvU = uid; ahInvRef = db.ref(ROOT + '-ah/inv/' + uid);
+    ahInvRef.on('value', sn => ahPop(sn.val() || {}), () => {});
+  }
+}
+function ahPresStop() {
+  if (ahRef) { ahRef.remove().catch(() => {}); try { ahRef.onDisconnect().cancel(); } catch (e) {} ahRef = null; }
+  if (ahInvRef) ahInvRef.off(); ahInvRef = null; ahInvU = ''; ahLast = ''; ahPopHide();
+}
+function ahPop(all) {
+  const L = Object.entries(all).filter(([u, v]) => v && Date.now() - (v.at || 0) < 45000);
+  const g = document.getElementById('ah');
+  if (!L.length || (g && g.open)) return ahPopHide();
+  const [u, v] = L[0]; ahPopU = u;
+  const el = $('#ahPop'); el.querySelector('b').textContent = String(v.n || 'Ktoś').slice(0, 30);
+  el.hidden = false; try { el.showPopover && !el.matches(':popover-open') && el.showPopover(); } catch (e) {}
+  SFX.play('tick');
+  clearTimeout(ahPopT); ahPopT = setTimeout(ahPopHide, Math.max(1000, 45000 - (Date.now() - (v.at || 0))));
+}
+function ahPopHide() { const el = $('#ahPop'); if (!el) return; clearTimeout(ahPopT); try { el.matches(':popover-open') && el.hidePopover(); } catch (e) {} el.hidden = true; }
+$('#ahPopY').onclick = async () => {
+  const u = ahPopU; ahPopHide(); if (!u) return;
+  try { await loadGames(); } catch (e) { return say('Nie udało się wczytać gry. Sprawdź internet.'); }
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  ahOpen(u);
+};
+$('#ahPopN').onclick = async () => {
+  const u = ahPopU, me = auth && auth.currentUser && auth.currentUser.uid; ahPopHide(); if (!u || !me) return;
+  db.ref(ROOT + '-ah/inv/' + me + '/' + u).remove().catch(() => {});
+  try { const r = db.ref(ROOT + '-ah/r/' + u), v = (await r.once('value')).val(); if (v && v.g === me && v.st === 'inv') r.update({ st: 'no' }).catch(() => {}); } catch (e) {}
+};
+setInterval(ahPresTick, 2500); document.addEventListener('visibilitychange', ahPresTick);
 // kilka kart/urządzeń jednego konta: pokazujemy jeden status (aktywna karta, a z nich najświeższa), resztę jako licznik
 function presMain(ss) {
   if (!ss.length) return ''; const bg = x => /\(karta w tle\)/.test(x.where);
@@ -4496,7 +4546,7 @@ lockUI(true);
 $('#who').onclick = e => {
   if (e.target.id !== 'lo') return;
   e.preventDefault();
-  presStop(); if (auth) auth.signOut();
+  presStop(); ahPresStop(); if (auth) auth.signOut();
 };
 if (auth) {
   auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(() => {});
@@ -4509,7 +4559,7 @@ if (auth) {
       unlocked = true; showWho(); startDb(); rr(); showView(viewFromHash());
       if (ramNext) { ramNext = false; ramLogin().then(() => { if (user) lockUI(false); }); } else lockUI(false);
     } else {
-      presStop(); user = null; unlocked = false; showWho(); stopDb(); cardEls.clear(); resetStats(); view = 'wh'; $('#vWh').hidden = false; $('#vSt').hidden = true; $('#vMap').hidden = true; $('#vBr').hidden = true; $('#vLi').hidden = true; LI = {}; BR = null; $('#brBadge').hidden = true;
+      presStop(); ahPresStop(); user = null; unlocked = false; showWho(); stopDb(); cardEls.clear(); resetStats(); view = 'wh'; $('#vWh').hidden = false; $('#vSt').hidden = true; $('#vMap').hidden = true; $('#vBr').hidden = true; $('#vLi').hidden = true; LI = {}; BR = null; $('#brBadge').hidden = true;
       mapMode = 'view'; mapSel = null; mapPend = null; mapZ = null; mapDrag = null; mapPick = null; mapVbReset(); $('#mapQ').value = ''; $('#mapZone').innerHTML = ''; $('#mapZone').hidden = true; $('#mapRes').innerHTML = ''; $('#mapSvg').innerHTML = ''; $('#mapSvg').__h = '';
       $('#grid').innerHTML = ''; $('#tot').hidden = true; ['cM', 'cS', 'cE'].forEach(id => { $('#' + id).__v = undefined; }); lockUI(true);
     }
@@ -4547,7 +4597,7 @@ $('#lf').onsubmit = async e => {
   const draw = () => { x.clearRect(0, 0, 108, 60); im.legs.forEach(l => x.drawImage(l.im, l.x / 5, l.y / 5, l.w / 5, l.h / 5)); x.drawImage(im.body, 0, 0, 108, 60); document.documentElement.style.setProperty('--boarm', 'url(' + c.toDataURL() + ')'); };
   im.body.complete ? draw() : im.body.addEventListener('load', draw);
 })();
-const GAMES_V = 'b5349c179f'; // zmienia się przy każdej zmianie games.js (omija cache przeglądarki)
+const GAMES_V = 'c38607c56c'; // zmienia się przy każdej zmianie games.js (omija cache przeglądarki)
 let gamesP = null;
 function loadGames() {
   return gamesP || (gamesP = new Promise((ok, no) => {

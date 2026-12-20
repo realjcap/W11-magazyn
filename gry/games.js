@@ -2478,11 +2478,12 @@ function brlOpen() {
   brlP.then(() => window.BRL.open()).catch(() => say('Nie udało się wczytać gry. Sprawdź internet.'));
 }
 // Air Hockey – osobny plik gry/hockey.js (1 na 1 z botem albo online)
-const AH_V = 'e8ff980ba9';
+const AH_V = '68d128c567';
 let ahP = null;
-function ahOpen() {
+function ahOpen(acc) {
   ahP = ahP || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'gry/hockey.js?v=' + AH_V; s.onload = ok; s.onerror = () => { ahP = null; no(); }; document.head.appendChild(s); });
-  ahP.then(() => window.AH.open()).catch(() => say('Nie udało się wczytać gry. Sprawdź internet.'));
+  if (acc) playRec('ah');
+  ahP.then(() => window.AH.open(acc)).catch(() => say('Nie udało się wczytać gry. Sprawdź internet.'));
 }
 $('#brlXx').onclick = () => $('#brl').close();
 $('#brlHub').onclick = () => { $('#brl').close(); hubOpen(); };

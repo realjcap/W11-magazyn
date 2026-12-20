@@ -266,8 +266,8 @@ window.AH = (() => {
     const el = $('#ahPl'); if (!el) return;
     if (!ok()) { el.innerHTML = '<div class="ahem">Gra online działa po zalogowaniu.</div>'; return; }
     const t = now(), L = Object.entries(ON).filter(([u, v]) => u !== me() && v && t - (v.at || 0) < 50000).sort((a, b) => String(a[1].n).localeCompare(String(b[1].n), 'pl'));
-    el.innerHTML = L.length ? L.map(([u, v]) => { const free = v.st === 'menu'; return `<div><span><b>${esc(String(v.n || 'gracz').slice(0, 30))}</b><small>${free ? 'w menu gry' : v.st === 'bot' ? 'gra z botem' : 'w meczu'}</small></span><button type="button" data-inv="${esc(u)}"${free && !OUT ? '' : ' disabled'}>Zaproś</button></div>`; }).join('')
-      : '<div class="ahem">Nikogo więcej nie ma teraz w grze. Gdy ktoś ją otworzy, pojawi się tutaj.</div>';
+    el.innerHTML = L.length ? L.map(([u, v]) => { const free = v.st === 'menu' || v.st === 'page'; return `<div><span><b>${esc(String(v.n || 'gracz').slice(0, 30))}</b><small>${v.st === 'page' ? 'na stronie' : v.st === 'menu' ? 'w menu gry' : v.st === 'bot' ? 'gra z botem' : 'w meczu'}</small></span><button type="button" data-inv="${esc(u)}"${free && !OUT ? '' : ' disabled'}>Zaproś</button></div>`; }).join('')
+      : '<div class="ahem">Nikt inny nie ma teraz otwartej strony.</div>';
   }
   function endScreen(won) {
     G.mode = G.mode === 'bot' ? 'botend' : 'end'; setOn(G.mode === 'botend' ? 'menu' : 'play');
@@ -297,23 +297,20 @@ window.AH = (() => {
   }
 
   // ---------------- online: obecność i zaproszenia ----------------
-  let ON = {}, onRef = null, onSub = null, invSub = null, hb = 0, OUT = null, INC = null, room = null, roomSub = null, R = {}, onSt = 'menu';
-  function setOn(st) {
-    onSt = st; if (!ok()) return;
-    if (!onRef) { onRef = base().child('on/' + me()); try { onRef.onDisconnect().remove(); } catch (e) {} }
-    onRef.set({ n: cap(user || 'gracz').slice(0, 30), at: firebase.database.ServerValue.TIMESTAMP, st }).catch(() => {});
-  }
+  let ON = {}, onSub = null, invSub = null, hb = 0, OUT = null, INC = null, room = null, roomSub = null, R = {}, onSt = 'menu';
+  // wpis na liście online prowadzi strona (ahPresTick w index.html) – gra podaje tylko swój stan
+  function setOn(st) { onSt = st; window.AH_ST = st; if (typeof ahPresTick === 'function') ahPresTick(); }
   function netOpen() {
     if (!ok()) return;
     db.ref('.info/serverTimeOffset').once('value').then(s => { off = s.val() || 0; }).catch(() => {});
     onSub = base().child('on'); onSub.on('value', s => { ON = s.val() || {}; if (G.mode === 'menu') plList(); }, () => {});
     invSub = base().child('inv/' + me()); invSub.on('value', s => { incoming(s.val() || {}); }, () => {});
-    hb = setInterval(() => setOn(onSt), 20000);
+    hb = setInterval(() => { if (G.mode === 'menu') plList(); }, 10000);
   }
   function netClose() {
     clearInterval(hb); hb = 0;
     if (onSub) onSub.off(); if (invSub) invSub.off(); onSub = invSub = null;
-    if (onRef) { onRef.remove().catch(() => {}); try { onRef.onDisconnect().cancel(); } catch (e) {} onRef = null; }
+    window.AH_ST = ''; if (typeof ahPresTick === 'function') ahPresTick();
   }
   async function invite(uid) {
     if (!ok() || OUT) return;
@@ -339,15 +336,17 @@ window.AH = (() => {
     $('#ahInv').innerHTML = `<p>🏒 <b>${esc(String(v.n || 'Ktoś'))}</b> zaprasza Cię do meczu</p><div class="ahrow"><button type="button" class="go" data-a="yes">Dołącz</button><button type="button" data-a="no">Odrzuć</button></div>`;
     $('#ahInv').hidden = false; snd('tick');
   }
-  async function onInv(e) {
+  function onInv(e) {
     const b = e.target.closest('[data-a]'); if (!b || !INC) return;
-    const u = INC; INC = null; $('#ahInv').hidden = true;
+    const u = INC; INC = null; $('#ahInv').hidden = true; answer(u, b.dataset.a === 'yes');
+  }
+  async function answer(u, yes) {
     base().child('inv/' + me() + '/' + u).remove().catch(() => {});
     const r = base().child('r/' + u);
     try {
       const s = (await r.once('value')).val();
       if (!s || s.g !== me() || s.st !== 'inv') return menu('Zaproszenie już nieaktualne.');
-      if (b.dataset.a === 'no') return r.update({ st: 'no' }).catch(() => {});
+      if (!yes) return r.update({ st: 'no' }).catch(() => {});
       if (G.mode === 'bot') G.mode = 'menu';
       OUT = null; leaveRoom(); await r.update({ st: 'lobby' }); joinRoom(u, 'g');
     } catch (x) { menu('Nie udało się dołączyć.'); }
@@ -435,8 +434,9 @@ const pkReset = (o, wait, rn) => ({ x: W / 2, y: o === 'h' ? H * .72 : H * .28, 
     if (OUT) base().child('inv/' + OUT + '/' + me()).remove().catch(() => {});
     OUT = null; leaveRoom(); netClose(); G.mode = 'menu'; $('#ahInv').hidden = true;
   }
-  function open() {
+  function open(acc) { // acc – zaproszenie przyjęte z okienka na stronie
     build(); G.open = true; dlg.showModal(); fit(); netOpen(); menu();
+    if (acc) answer(acc, true);
     G.last = performance.now(); cancelAnimationFrame(G.raf); G.raf = requestAnimationFrame(frame);
   }
   return { open };
