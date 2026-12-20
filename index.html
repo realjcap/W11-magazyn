@@ -694,6 +694,7 @@ dialog[open]{opacity:1;transform:none}
 .brlcard{padding:24px 30px;border-radius:18px;background:rgba(10,14,24,.85);text-align:center;min-width:320px}.brlcard h2{margin:0 0 6px;font:italic 900 36px/1 system-ui;color:#ffd54a}
 .brlst{display:flex;gap:16px;justify-content:center;margin:14px 0}.brlst span{font-size:12px;opacity:.85}.brlst b{display:block;font-size:22px}
 .hubi.brlic{font-size:44px}
+.hubi.ahic svg{width:64px;height:54px}
 #dz{width:min(1200px,calc(100vw - 16px));max-width:none;padding:12px;text-align:center}
 #dzWrap{position:relative;width:min(100%,calc((100dvh - 140px) * 16 / 10));aspect-ratio:16/10;margin:0 auto;border-radius:14px;overflow:hidden;background:#070a12;user-select:none;-webkit-user-select:none;cursor:crosshair;touch-action:none}
 #dzC{display:block;width:100%;height:100%}
@@ -1337,6 +1338,7 @@ body.xmas .card:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--xgold) 45%,tr
     <button type="button" class="hubt" data-g="w3"><span class="hubi"><img id="hubFace" class="pix" alt=""></span><b>Owca WK 3D</b><small>Strzelanka w stylu Wolfensteina</small></button>
     <button type="button" class="hubt" data-g="brl" id="hubBrl" hidden><span class="hubi brlic">🏝️</span><b>Dzik Royale</b><small>Battle royale na wyspie z magazynem</small></button>
     <button type="button" class="hubt" data-g="dz" id="hubDz" hidden><span class="hubi dzic">dz<i>.io</i></span><b>dzik.io</b><small>Rośnij na wspólnej arenie</small></button>
+    <button type="button" class="hubt" data-g="ah"><span class="hubi ahic"><svg viewBox="0 0 64 54" aria-hidden="true"><rect x="6" y="3" width="52" height="48" rx="8" fill="#0e1a3a" stroke="#2b3c6b" stroke-width="2"/><line x1="6" y1="27" x2="58" y2="27" stroke="#5b74b0" stroke-width="1.5"/><rect x="22" y="2" width="20" height="3" fill="#ff6b9d"/><rect x="22" y="49" width="20" height="3" fill="#4ff0ff"/><circle cx="24" cy="38" r="8" fill="#4ff0ff"/><circle cx="24" cy="38" r="3.5" fill="#0e1a3a"/><circle cx="38" cy="20" r="4.5" fill="#f4f7ff"/></svg></span><b>Air Hockey</b><small>1 na 1 – z botem albo online</small></button>
     <button type="button" class="hubt" data-g="fl"><span class="hubi"><img id="hubCan" class="can" alt=""></span><b>Flappy Dzik</b><small>Lot przez magazyn</small><small id="hubFlBest" class="hubs"></small></button>
     <button type="button" class="hubt" data-g="sl"><span class="hubi"><span class="slic"></span></span><b>Slender: Magazyn</b><small>Horror 3D</small></button>
     <button type="button" class="hubt" data-g="fn" id="hubFn"><span class="hubi fnic">5</span><b>5 nocek w kanciapie</b><small>Nocna zmiana w kanciapie</small></button>
@@ -1505,7 +1507,7 @@ const cardEls = new Map();
 // iPhone (Safari): po zamknięciu klawiatury albo przy chowającym się pasku widoczny obszar bywa przesunięty względem strony
 // i okna (dialog) wychodziły górą poza ekran. Okna zwykłe (bez gier) ustawiamy więc w widocznym obszarze, z własnym przewijaniem.
 {
-  const vv = window.visualViewport, SKIP = new Set(['hub', 'fn', 'sl', 'vc', 'brl', 'dz', 'fl', 'w3', 'gm']);
+  const vv = window.visualViewport, SKIP = new Set(['hub', 'fn', 'sl', 'vc', 'brl', 'ah', 'dz', 'fl', 'w3', 'gm']);
   const fit = d => {
     if (!vv || !d.open || SKIP.has(d.id)) return; try { if (!d.matches(':modal')) return; } catch (x) {}
     const H = vv.height, top = vv.offsetTop;
@@ -4425,7 +4427,7 @@ async function presLoadUsers() { // lista kont z datą ostatniego logowania – 
   try { presUsers = (await slApi('/users')).users || []; presRender(); } catch (e) { presUsers = null; clearTimeout(presLoadUsers.r); presLoadUsers.r = setTimeout(presLoadUsers, 20000); }
 }
 function presWhere() {
-  const games = { gm: 'Gra: Dzik na batonach', w3: 'Gra: Owca WK 3D', fl: 'Gra: Flappy Dzik', sl: 'Gra: Slender: Magazyn', fn: 'Gra: 5 nocek w kanciapie', dz: 'Gra: dzik.io', brl: 'Gra: Dzik Royale', vc: 'Gra: GTA Vice City', hub: 'Game Hub' };
+  const games = { gm: 'Gra: Dzik na batonach', w3: 'Gra: Owca WK 3D', fl: 'Gra: Flappy Dzik', sl: 'Gra: Slender: Magazyn', fn: 'Gra: 5 nocek w kanciapie', dz: 'Gra: dzik.io', brl: 'Gra: Dzik Royale', ah: 'Gra: Air Hockey', vc: 'Gra: GTA Vice City', hub: 'Game Hub' };
   for (const [id, n] of Object.entries(games)) { const d = document.getElementById(id); if (d && d.open) return n; }
   const dl = { log: 'Historia', op: 'Dostawa / wysyłka / event', pd: 'Dodawanie / edycja modelu', scanD: 'Skaner kodów', exm: 'Eksport', prd: 'Druk etykiet', led: 'Edycja historii' };
   const base = { wh: 'Magazyn', st: 'Statystyki', br: 'Braki', map: 'Mapa' }[view] || 'Magazyn';
@@ -4545,7 +4547,7 @@ $('#lf').onsubmit = async e => {
   const draw = () => { x.clearRect(0, 0, 108, 60); im.legs.forEach(l => x.drawImage(l.im, l.x / 5, l.y / 5, l.w / 5, l.h / 5)); x.drawImage(im.body, 0, 0, 108, 60); document.documentElement.style.setProperty('--boarm', 'url(' + c.toDataURL() + ')'); };
   im.body.complete ? draw() : im.body.addEventListener('load', draw);
 })();
-const GAMES_V = '8a9cd9852d'; // zmienia się przy każdej zmianie games.js (omija cache przeglądarki)
+const GAMES_V = 'b5349c179f'; // zmienia się przy każdej zmianie games.js (omija cache przeglądarki)
 let gamesP = null;
 function loadGames() {
   return gamesP || (gamesP = new Promise((ok, no) => {

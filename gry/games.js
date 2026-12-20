@@ -317,6 +317,7 @@ $('#hub').addEventListener('click', e => {
   if (t.dataset.g === 'fn') { $('#hub').close(); FN.open(); }
   if (t.dataset.g === 'dz' && DZ_OK()) { $('#hub').close(); DZ.open(); }
   if (t.dataset.g === 'brl' && BRL_OK()) { $('#hub').close(); brlOpen(); }
+  if (t.dataset.g === 'ah') { $('#hub').close(); ahOpen(); }
 });
 $('#hubX').onclick = () => $('#hub').close();
 // Vice City: silnik w ramce (ładowany dopiero po otwarciu, czyszczony po zamknięciu), na wierzchu własny ekran startowy
@@ -2475,6 +2476,13 @@ let brlP = null;
 function brlOpen() {
   brlP = brlP || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'gry/royale.js?v=' + BRL_V; s.onload = ok; s.onerror = () => { brlP = null; no(); }; document.head.appendChild(s); });
   brlP.then(() => window.BRL.open()).catch(() => say('Nie udało się wczytać gry. Sprawdź internet.'));
+}
+// Air Hockey – osobny plik gry/hockey.js (1 na 1 z botem albo online)
+const AH_V = 'e8ff980ba9';
+let ahP = null;
+function ahOpen() {
+  ahP = ahP || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'gry/hockey.js?v=' + AH_V; s.onload = ok; s.onerror = () => { ahP = null; no(); }; document.head.appendChild(s); });
+  ahP.then(() => window.AH.open()).catch(() => say('Nie udało się wczytać gry. Sprawdź internet.'));
 }
 $('#brlXx').onclick = () => $('#brl').close();
 $('#brlHub').onclick = () => { $('#brl').close(); hubOpen(); };

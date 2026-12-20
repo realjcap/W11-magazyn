@@ -1,0 +1,443 @@
+// ===== AIR HOCKEY – 1 na 1: z botem (3 poziomy) albo online z zalogowaną osobą =====
+// Ładowany dopiero po kliknięciu kafelka. Korzysta z globalnych: $, esc, cap, say, db, ROOT, user, lbMe, hubOpen, firebase.
+// Baza ROOT-ah: on/<uid> – kto ma otwartą grę, inv/<do>/<od> – zaproszenia, r/<uid gospodarza> – pokój (lobby, wynik, krążek, paletki).
+// Online: krążek liczy ten gracz, po którego stronie stołu jest (albo który go właśnie uderzył) i wysyła stan drugiemu.
+window.AH = (() => {
+  const W = 1, H = 1.6, PR = .036, MR = .064, GW = .34, MAXV = 4.2, WIN = 7;
+  const LVL = { 1: { n: 'Łatwy', v: 1.5, re: .3, er: .09, ag: .25 }, 2: { n: 'Średni', v: 2.5, re: .15, er: .045, ag: .6 }, 3: { n: 'Trudny', v: 3.9, re: .05, er: .015, ag: .95 } };
+  const G = { open: false, mode: 'menu', lvl: 2, side: 'h', raf: 0, last: 0 };
+  let dlg, cv, cx, ov, hud, built = false;
+  let M = null, O = null, P = null, S = { h: 0, g: 0 }, owner = 'h', pauseT = 0, flash = null, trail = [];
+  let off = 0; // przesunięcie zegara serwera
+  const now = () => Date.now() + off;
+  const me = () => (typeof lbMe === 'function' && lbMe()) || '';
+  const ok = () => typeof db !== 'undefined' && db && me();
+  const base = () => db.ref(ROOT + '-ah');
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const other = s => s === 'h' ? 'g' : 'h';
+
+  // ---------------- wygląd ----------------
+  const CSS = `
+#ah{width:min(760px,calc(100vw - 16px));max-width:none;padding:12px;text-align:center}
+#ah .gh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}#ah .gh h2{margin:0}
+#ah .gbt{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px}
+#ahWrap{position:relative;height:min(calc(100dvh - 150px),980px);aspect-ratio:1/1.6;max-width:100%;margin:0 auto;border-radius:18px;overflow:hidden;background:#060912;user-select:none;-webkit-user-select:none;touch-action:none;cursor:none}
+#ahC{display:block;width:100%;height:100%}
+#ahHud{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;justify-content:flex-end;padding:0 10px;pointer-events:none}
+#ahHud div{display:flex;flex-direction:column;align-items:center;gap:2px;font:800 30px/1 system-ui,sans-serif;color:#fff;text-shadow:0 0 14px rgba(0,0,0,.8)}
+#ahHud small{font:600 11px/1.2 system-ui,sans-serif;letter-spacing:.06em;color:#9fb0d0;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ahHud .o{color:#ff6b9d}#ahHud .m{color:#4ff0ff}#ahHud i{display:block;width:26px;height:2px;background:rgba(255,255,255,.25);margin:6px 0}
+#ahOv{position:absolute;inset:0;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,rgba(25,40,80,.7),rgba(4,6,12,.92));padding:16px;overflow:auto;cursor:default;color:#e8ecf6}
+#ahOv[hidden]{display:none}
+.ahc{width:100%;max-width:380px;display:flex;flex-direction:column;gap:12px;text-align:left}
+.ahc h1{margin:0 0 4px;text-align:center;font:900 34px/1 system-ui,sans-serif;letter-spacing:.02em;background:linear-gradient(90deg,#4ff0ff,#c07bff,#ff6b9d);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ahc h3{margin:6px 0 0;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#8ea2c8}
+.ahc p{margin:0;color:#b8c4dc;font-size:14px;text-align:center}
+.ahc button{font:700 15px/1.2 system-ui,sans-serif;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#fff;cursor:pointer}
+.ahc button:disabled{opacity:.4;cursor:default}
+.ahc button.go{background:linear-gradient(90deg,#1fb8d6,#7b4fd6);border:0}
+.ahc button.rd{background:#16a34a;border:0}
+.ahlv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ahlv button{display:flex;flex-direction:column;align-items:center;gap:4px}.ahlv small{font-weight:500;font-size:11px;color:#9fb0d0}
+.ahpl{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto}
+.ahpl div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05)}
+.ahpl b{display:flex;align-items:center;gap:8px}.ahpl b:before{content:"";width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px #22c55e}
+.ahpl small{color:#9fb0d0;font-size:12px}.ahpl button{padding:7px 12px;font-size:13px}
+.ahem{padding:12px;border-radius:12px;background:rgba(255,255,255,.04);color:#9fb0d0;font-size:13px;text-align:center}
+.ahlb{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ahlb div{padding:14px 10px;border-radius:14px;background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.08);text-align:center}
+.ahlb div.r{border-color:#22c55e;box-shadow:0 0 18px rgba(34,197,94,.25)}
+.ahlb b{display:block;font-size:17px;margin-bottom:6px}.ahlb small{color:#9fb0d0}.ahlb div.r small{color:#4ade80;font-weight:700}
+.ahrow{display:flex;gap:8px}.ahrow button{flex:1}
+#ahInv{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:5;width:min(340px,calc(100% - 20px));padding:14px;border-radius:14px;background:#141b2e;border:1px solid #3b4a75;box-shadow:0 12px 40px rgba(0,0,0,.6);color:#fff;text-align:center;cursor:default}
+#ahInv[hidden]{display:none}#ahInv p{margin:0 0 10px;font-size:15px}#ahInv .ahrow button{font:700 14px system-ui,sans-serif;padding:10px;border-radius:10px;border:0;cursor:pointer;color:#fff;background:#334155}#ahInv .ahrow button.go{background:#16a34a}
+#ahQuit{position:absolute;left:10px;top:10px;z-index:3;font:600 12px system-ui,sans-serif;padding:6px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.15);background:rgba(10,14,26,.6);color:#cbd5e1;cursor:pointer}
+#ahQuit[hidden]{display:none}
+.hubi.ahic svg{width:64px;height:54px}`;
+
+  function build() {
+    if (built) return; built = true;
+    const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+    dlg = document.createElement('dialog'); dlg.id = 'ah';
+    dlg.innerHTML = `<div class="gh"><h2>Air Hockey</h2><span class="mu">Mysz / palec – paletka</span></div>
+      <div id="ahWrap"><canvas id="ahC"></canvas><div id="ahHud"></div><button type="button" id="ahQuit" hidden>✕ Wyjdź z meczu</button><div id="ahInv" hidden></div><div id="ahOv"></div></div>
+      <div class="gbt"><button type="button" id="ahHub" class="e">← Game Hub</button><span></span><button type="button" id="ahX">Zamknij</button></div>`;
+    document.body.appendChild(dlg);
+    cv = $('#ahC'); cx = cv.getContext('2d'); ov = $('#ahOv'); hud = $('#ahHud');
+    $('#ahX').onclick = () => dlg.close();
+    $('#ahHub').onclick = () => { dlg.close(); hubOpen(); };
+    $('#ahQuit').onclick = () => quit();
+    dlg.addEventListener('close', shut);
+    dlg.addEventListener('cancel', e => { if (G.mode === 'play' || G.mode === 'bot') { e.preventDefault(); quit(); } });
+    ov.addEventListener('click', onOv);
+    $('#ahInv').addEventListener('click', onInv);
+    const wrap = $('#ahWrap');
+    const mv = e => { const r = cv.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H; if (G.side === 'g') { x = W - x; y = H - y; } ptr = { x, y }; };
+    wrap.addEventListener('pointermove', mv); wrap.addEventListener('pointerdown', e => { mv(e); try { wrap.setPointerCapture(e.pointerId); } catch (x) {} });
+    new ResizeObserver(fit).observe(wrap);
+  }
+  let ptr = null;
+  function fit() { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); }
+
+  // ---------------- dźwięk ----------------
+  let ac = null;
+  function snd(k, v = 1) {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
+      const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.connect(g).connect(ac.destination);
+      if (k === 'hit') { o.type = 'triangle'; o.frequency.setValueAtTime(320 + 500 * v, t); g.gain.setValueAtTime(.18, t); g.gain.exponentialRampToValueAtTime(.001, t + .09); o.start(t); o.stop(t + .1); }
+      else if (k === 'wall') { o.type = 'square'; o.frequency.setValueAtTime(180, t); g.gain.setValueAtTime(.05 * v, t); g.gain.exponentialRampToValueAtTime(.001, t + .05); o.start(t); o.stop(t + .06); }
+      else if (k === 'goal' || k === 'lose') { o.type = 'sawtooth'; const f = k === 'goal' ? [523, 659, 784] : [392, 330, 262]; f.forEach((h, i) => o.frequency.setValueAtTime(h, t + i * .12)); g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .45); o.start(t); o.stop(t + .46); }
+      else if (k === 'tick') { o.type = 'sine'; o.frequency.setValueAtTime(880, t); g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .12); o.start(t); o.stop(t + .13); }
+    } catch (e) {}
+  }
+
+  // ---------------- fizyka ----------------
+  const home = s => ({ x: W / 2, y: s === 'h' ? H - .16 : .16, vx: 0, vy: 0, s });
+  function mallet(m, s, tx, ty, vmax, dt) { // ruch paletki do celu z ograniczoną prędkością, tylko po swojej połowie
+    tx = clamp(tx, MR, W - MR); ty = s === 'h' ? clamp(ty, H / 2, H - MR) : clamp(ty, MR, H / 2);
+    const dx = tx - m.x, dy = ty - m.y, d = Math.hypot(dx, dy), st = vmax * dt, k = d > st ? st / d : 1;
+    const nx = m.x + dx * k, ny = m.y + dy * k; m.vx = (nx - m.x) / dt; m.vy = (ny - m.y) / dt; m.x = nx; m.y = ny;
+  }
+  // krok krążka; mal – paletki, które ten komputer liczy; goals – czy wykrywać gole. Zwraca zdarzenia.
+  function step(dt, mal, goals) {
+    const ev = [];
+    const sp = Math.hypot(P.vx, P.vy), n = Math.max(1, Math.ceil(sp * dt / .006)), h = dt / n;
+    for (let i = 0; i < n; i++) {
+      P.x += P.vx * h; P.y += P.vy * h;
+      const f = Math.exp(-.22 * h); P.vx *= f; P.vy *= f;
+      if (P.x < PR) { P.x = PR; P.vx = Math.abs(P.vx) * .9; ev.push('wall'); }
+      if (P.x > W - PR) { P.x = W - PR; P.vx = -Math.abs(P.vx) * .9; ev.push('wall'); }
+      const mouth = Math.abs(P.x - W / 2) < GW / 2 - PR * .4;
+      if (P.y < PR && !mouth) { P.y = PR; P.vy = Math.abs(P.vy) * .9; ev.push('wall'); }
+      if (P.y > H - PR && !mouth) { P.y = H - PR; P.vy = -Math.abs(P.vy) * .9; ev.push('wall'); }
+      if (mouth && (P.y < -PR || P.y > H + PR)) {
+        if (goals) { ev.push(P.y < 0 ? 'goal:h' : 'goal:g'); return ev; }
+        P.y = clamp(P.y, -PR, H + PR); P.vx = P.vy = 0;
+      }
+      for (const m of mal) {
+        const dx = P.x - m.x, dy = P.y - m.y, d = Math.hypot(dx, dy);
+        if (d < PR + MR && d > 1e-6) {
+          const nx = dx / d, ny = dy / d; P.x = m.x + nx * (PR + MR); P.y = m.y + ny * (PR + MR);
+          const rel = (P.vx - m.vx) * nx + (P.vy - m.vy) * ny;
+          if (rel < 0) { P.vx -= 1.9 * rel * nx; P.vy -= 1.9 * rel * ny; ev.push('hit:' + m.s); }
+        }
+      }
+      const s2 = Math.hypot(P.vx, P.vy); if (s2 > MAXV) { P.vx *= MAXV / s2; P.vy *= MAXV / s2; }
+    }
+    return ev;
+  }
+  function predictX(y) { // gdzie krążek przetnie linię y (z odbiciami od band)
+    if (Math.abs(P.vy) < .05) return P.x;
+    const t = (y - P.y) / P.vy; if (t < 0) return P.x;
+    const L = W - 2 * PR; let x = P.x - PR + P.vx * t; x = ((x % (2 * L)) + 2 * L) % (2 * L); return PR + (x > L ? 2 * L - x : x);
+  }
+
+  // ---------------- bot (zawsze u góry, strona 'g') ----------------
+  const B = { t: 0, tx: W / 2, ty: .16, seen: null, er: 0 };
+  function bot(dt) {
+    const L = LVL[G.lvl]; B.t -= dt;
+    if (B.t <= 0) { B.t = L.re; B.seen = { x: P.x, y: P.y, vx: P.vx, vy: P.vy }; B.er = (Math.random() * 2 - 1) * L.er; }
+    const p = B.seen; if (!p) return;
+    const hy = .14, inMine = p.y < H / 2 + .02;
+    if (inMine && !(p.vy < -1.2 && p.y > O.y + .05 && Math.random() > L.ag)) {
+      if (p.y < O.y - .01) { B.tx = p.x + (p.x < W / 2 ? .11 : -.11); B.ty = p.y - PR - MR - .03; } // krążek za paletką – obejście
+      else {
+        const gx = W / 2 + (Math.random() * 2 - 1) * GW * .3 * (G.lvl === 3 ? 1 : 0), ux = gx - p.x, uy = H - p.y, ul = Math.hypot(ux, uy);
+        const back = Math.hypot(O.x - p.x, O.y - p.y) < PR + MR + .03 ? -.12 : PR + MR + .01; // podejście za krążek, potem uderzenie
+        B.tx = p.x - ux / ul * back + B.er; B.ty = p.y - uy / ul * back;
+      }
+    } else {
+      const save = P; P = p; const px = G.lvl === 1 ? p.x : predictX(hy + .05); P = save;
+      B.tx = W / 2 + (px - W / 2) * (G.lvl === 3 ? 1 : .7) + B.er; B.ty = hy;
+    }
+    mallet(O, 'g', B.tx, B.ty, L.v, dt);
+  }
+
+  // ---------------- pętla ----------------
+  let sendM = 0, sendP = 0, lastM = '', claimT = 0, pkT = 0, RN = 0, pkAt = 0;
+  function frame(t) {
+    G.raf = requestAnimationFrame(frame);
+    const dt = Math.min(.033, (t - G.last) / 1000 || .016); G.last = t;
+    if (G.mode === 'bot' || G.mode === 'play') tick(dt);
+    draw();
+  }
+  function tick(dt) {
+    const tgt = ptr || M; mallet(M, G.side, tgt.x, tgt.y, 7, dt);
+    const paused = now() < pauseT;
+    if (G.mode === 'bot') {
+      bot(dt);
+      if (!paused && !G.over) for (const e of step(dt, [M, O], true)) onEv(e);
+    } else {
+      O.x += (O.tx - O.x) * Math.min(1, dt * 18); O.y += (O.ty - O.y) * Math.min(1, dt * 18);
+      if (!paused && !G.over) {
+        const mine = owner === G.side, evs = step(dt, [M], mine);
+        for (const e of evs) {
+          if (e.startsWith('goal:')) { netGoal(e.slice(5)); break; }
+          if (e.startsWith('hit:')) { snd('hit', Math.min(1, Math.hypot(P.vx, P.vy) / MAXV)); owner = G.side; claimT = performance.now(); pkSend('hit'); }
+          if (e === 'wall') snd('wall', .6);
+        }
+        const myHalf = G.side === 'h' ? P.y > H / 2 : P.y < H / 2;
+        if (owner !== G.side && myHalf && performance.now() - pkAt > 500) { owner = G.side; pkSend(''); } // nikt nie liczy krążka – bierzemy go
+        if (owner === G.side) { // puszczamy krążek na drugą połowę – liczy go już przeciwnik
+          const cross = G.side === 'h' ? P.y < H / 2 - PR : P.y > H / 2 + PR;
+          if (cross) { owner = other(G.side); pkSend(''); }
+          else if (performance.now() - sendP > 66) pkSend('');
+        }
+      }
+      if (performance.now() - sendM > 50) { const k = M.x.toFixed(3) + M.y.toFixed(3); if (k !== lastM) { lastM = k; sendM = performance.now(); room && room.child('m/' + G.side).set({ x: +M.x.toFixed(4), y: +M.y.toFixed(4) }).catch(() => {}); } }
+    }
+    if (P && !paused && (G.mode === 'bot' || owner === G.side)) unstick(dt);
+    trail.push([P.x, P.y]); if (trail.length > 10) trail.shift();
+  }
+  // krążek zablokowany w rogu – po chwili „powietrze” wypycha go do środka
+  let stuck = 0;
+  function unstick(dt) {
+    const corner = (P.x < .11 || P.x > W - .11) && (P.y < .11 || P.y > H - .11);
+    stuck = corner && Math.hypot(P.vx, P.vy) < .2 ? stuck + dt : 0;
+    if (stuck > 1.2) { stuck = 0; P.vx = (W / 2 - P.x) * 1.6; P.vy = (P.y < H / 2 ? .5 : -.5); if (G.mode === 'play') pkSend(''); }
+  }
+  function onEv(e) { // tylko gra z botem
+    if (e === 'wall') snd('wall', .6);
+    else if (e.startsWith('hit:')) snd('hit', Math.min(1, Math.hypot(P.vx, P.vy) / MAXV));
+    else if (e.startsWith('goal:')) {
+      const s = e.slice(5); S[s]++; G.cd = false; snd(s === 'h' ? 'goal' : 'lose'); flash = { t: performance.now(), s };
+      if (S[s] >= WIN) { G.over = true; setTimeout(() => endScreen(s === 'h'), 900); }
+      else { resetPuck(other(s)); pauseT = now() + 1000; }
+      renderHud();
+    }
+  }
+  function resetPuck(s) { P = { x: W / 2, y: s === 'h' ? H * .72 : H * .28, vx: 0, vy: 0 }; trail = []; }
+
+  // ---------------- rysowanie ----------------
+  function draw() {
+    if (!cx || !cv.width) return;
+    const sc = cv.width / W, X = x => (G.side === 'g' ? W - x : x) * sc, Y = y => (G.side === 'g' ? H - y : y) * sc, w = cv.width, h = cv.height;
+    const g = cx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0b1430'); g.addColorStop(.5, '#0e1a3a'); g.addColorStop(1, '#0b1430');
+    cx.fillStyle = g; cx.fillRect(0, 0, w, h);
+    cx.globalAlpha = .07; cx.fillStyle = '#9fc3ff'; // otwory powietrza
+    for (let yy = .04; yy < H; yy += .055) for (let xx = .04; xx < W; xx += .055) { cx.beginPath(); cx.arc(xx * sc, yy * sc, 1.2 * sc / 300, 0, 7); cx.fill(); }
+    cx.globalAlpha = 1;
+    cx.lineWidth = sc * .006; cx.strokeStyle = 'rgba(160,190,255,.35)';
+    cx.beginPath(); cx.moveTo(0, h / 2); cx.lineTo(w, h / 2); cx.stroke();
+    cx.beginPath(); cx.arc(w / 2, h / 2, .15 * sc, 0, 7); cx.stroke();
+    cx.strokeStyle = 'rgba(255,107,157,.45)'; cx.beginPath(); cx.arc(w / 2, 0, .22 * sc, 0, Math.PI); cx.stroke();
+    cx.strokeStyle = 'rgba(79,240,255,.45)'; cx.beginPath(); cx.arc(w / 2, h, .22 * sc, Math.PI, 0); cx.stroke();
+    cx.lineWidth = sc * .014; cx.strokeStyle = '#2b3c6b'; cx.strokeRect(cx.lineWidth / 2, cx.lineWidth / 2, w - cx.lineWidth, h - cx.lineWidth);
+    const gl = (y, c) => { cx.shadowColor = c; cx.shadowBlur = sc * .04; cx.fillStyle = c; cx.fillRect(w / 2 - GW / 2 * sc, y, GW * sc, sc * .016); cx.shadowBlur = 0; };
+    gl(0, '#ff6b9d'); gl(h - sc * .016, '#4ff0ff');
+    if (!P) return;
+    trail.forEach(([tx, ty], i) => { cx.globalAlpha = i / trail.length * .25; cx.fillStyle = '#cfe6ff'; cx.beginPath(); cx.arc(X(tx), Y(ty), PR * sc * (i / trail.length), 0, 7); cx.fill(); });
+    cx.globalAlpha = 1;
+    const disc = (m, c) => {
+      const x = X(m.x), y = Y(m.y), r = MR * sc;
+      cx.shadowColor = c; cx.shadowBlur = r * .7; cx.fillStyle = c; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill(); cx.shadowBlur = 0;
+      cx.fillStyle = 'rgba(0,0,0,.35)'; cx.beginPath(); cx.arc(x, y, r * .72, 0, 7); cx.fill();
+      cx.fillStyle = c; cx.beginPath(); cx.arc(x, y, r * .42, 0, 7); cx.fill();
+      cx.fillStyle = 'rgba(255,255,255,.55)'; cx.beginPath(); cx.arc(x - r * .12, y - r * .12, r * .16, 0, 7); cx.fill();
+    };
+    if (O) disc(O, '#ff6b9d'); if (M) disc(M, '#4ff0ff');
+    const px = X(P.x), py = Y(P.y), pr = PR * sc;
+    cx.fillStyle = 'rgba(0,0,0,.4)'; cx.beginPath(); cx.arc(px + pr * .15, py + pr * .2, pr, 0, 7); cx.fill();
+    cx.fillStyle = '#f4f7ff'; cx.beginPath(); cx.arc(px, py, pr, 0, 7); cx.fill();
+    cx.strokeStyle = '#94a3b8'; cx.lineWidth = pr * .18; cx.beginPath(); cx.arc(px, py, pr * .62, 0, 7); cx.stroke();
+    const left = pauseT - now(), ft = flash && performance.now() - flash.t < 1100;
+    cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    if (ft) { const mineGoal = flash.s === G.side; cx.font = `900 ${sc * .13}px system-ui,sans-serif`; cx.fillStyle = mineGoal ? '#4ff0ff' : '#ff6b9d'; cx.shadowColor = cx.fillStyle; cx.shadowBlur = sc * .05; cx.fillText(mineGoal ? 'GOL!' : 'STRACONY', w / 2, h / 2 - sc * .25); cx.shadowBlur = 0; }
+    else if (left > 0 && left < 3600 && G.cd) { const n = Math.ceil(left / 1000); if (n !== G.cdn) { G.cdn = n; snd('tick'); } cx.font = `900 ${sc * .2}px system-ui,sans-serif`; cx.fillStyle = '#fff'; cx.fillText(n, w / 2, h / 2 - sc * .25); }
+  }
+  function renderHud() {
+    if (G.mode !== 'bot' && G.mode !== 'play') { hud.innerHTML = ''; return; }
+    const on = G.side, oth = other(on), oN = G.mode === 'bot' ? 'Bot · ' + LVL[G.lvl].n : (room && R[oth + 'n']) || 'Przeciwnik';
+    hud.innerHTML = `<div><small>${esc(oN)}</small><span class="o">${S[oth]}</span><i></i><span class="m">${S[on]}</span><small>Ty</small></div>`;
+  }
+
+  // ---------------- ekrany ----------------
+  function show(html) { ov.innerHTML = html; ov.hidden = !html; $('#ahQuit').hidden = !!html || (G.mode !== 'bot' && G.mode !== 'play'); }
+  function menu(msg) {
+    G.mode = 'menu'; G.over = false; leaveRoom(); setOn('menu'); renderHud();
+    P = null; M = home('h'); O = home('g'); G.side = 'h';
+    show(`<div class="ahc"><h1>AIR HOCKEY</h1><p>Do ${WIN} goli. Twoja paletka jest na dole.</p>${msg ? `<div class="ahem">${esc(msg)}</div>` : ''}
+      <h3>Gra z botem</h3><div class="ahlv">${[1, 2, 3].map(l => `<button type="button" data-bot="${l}">${LVL[l].n}<small>${'●'.repeat(l)}${'○'.repeat(3 - l)}</small></button>`).join('')}</div>
+      <h3>Gracze online</h3><div class="ahpl" id="ahPl"></div></div>`);
+    plList();
+  }
+  function plList() {
+    const el = $('#ahPl'); if (!el) return;
+    if (!ok()) { el.innerHTML = '<div class="ahem">Gra online działa po zalogowaniu.</div>'; return; }
+    const t = now(), L = Object.entries(ON).filter(([u, v]) => u !== me() && v && t - (v.at || 0) < 50000).sort((a, b) => String(a[1].n).localeCompare(String(b[1].n), 'pl'));
+    el.innerHTML = L.length ? L.map(([u, v]) => { const free = v.st === 'menu'; return `<div><span><b>${esc(String(v.n || 'gracz').slice(0, 30))}</b><small>${free ? 'w menu gry' : v.st === 'bot' ? 'gra z botem' : 'w meczu'}</small></span><button type="button" data-inv="${esc(u)}"${free && !OUT ? '' : ' disabled'}>Zaproś</button></div>`; }).join('')
+      : '<div class="ahem">Nikogo więcej nie ma teraz w grze. Gdy ktoś ją otworzy, pojawi się tutaj.</div>';
+  }
+  function endScreen(won) {
+    G.mode = G.mode === 'bot' ? 'botend' : 'end'; setOn(G.mode === 'botend' ? 'menu' : 'play');
+    const on = G.side, oth = other(on);
+    show(`<div class="ahc"><h1>${won ? 'WYGRANA!' : 'PRZEGRANA'}</h1><p style="font-size:30px;font-weight:900"><span style="color:#4ff0ff">${S[on]}</span> : <span style="color:#ff6b9d">${S[oth]}</span></p>
+      ${G.mode === 'botend' ? `<p>Bot · ${LVL[G.lvl].n}</p><div class="ahrow"><button type="button" class="go" data-bot="${G.lvl}">Jeszcze raz</button><button type="button" data-go="menu">Menu</button></div>`
+        : `<div class="ahrow"><button type="button" class="go" data-go="rematch">Rewanż</button><button type="button" data-go="menu">Menu</button></div>`}</div>`);
+    snd(won ? 'goal' : 'lose');
+  }
+  function onOv(e) {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.bot) return startBot(+b.dataset.bot);
+    if (b.dataset.inv) return invite(b.dataset.inv);
+    const g = b.dataset.go;
+    if (g === 'menu') menu();
+    if (g === 'cancel') cancelInvite();
+    if (g === 'ready') room && room.child('rdy/' + G.side).set(!(R.rdy && R.rdy[G.side])).catch(() => {});
+    if (g === 'leave') menu();
+    if (g === 'rematch') room && room.update({ st: 'lobby', rdy: { h: false, g: false } }).catch(() => {});
+  }
+  async function quit() { if (G.mode === 'bot') return menu(); if (G.mode === 'play' && await ask('Wyjść z meczu? Mecz się skończy.')) menu(); }
+  function startBot(l) {
+    G.lvl = l; G.mode = 'bot'; G.side = 'h'; G.over = false; G.cd = true; G.cdn = 0; S = { h: 0, g: 0 };
+    M = home('h'); O = home('g'); resetPuck(Math.random() < .5 ? 'h' : 'g'); pauseT = now() + 3000; flash = null; ptr = null;
+    setOn('bot'); show(''); renderHud();
+   
+  }
+
+  // ---------------- online: obecność i zaproszenia ----------------
+  let ON = {}, onRef = null, onSub = null, invSub = null, hb = 0, OUT = null, INC = null, room = null, roomSub = null, R = {}, onSt = 'menu';
+  function setOn(st) {
+    onSt = st; if (!ok()) return;
+    if (!onRef) { onRef = base().child('on/' + me()); try { onRef.onDisconnect().remove(); } catch (e) {} }
+    onRef.set({ n: cap(user || 'gracz').slice(0, 30), at: firebase.database.ServerValue.TIMESTAMP, st }).catch(() => {});
+  }
+  function netOpen() {
+    if (!ok()) return;
+    db.ref('.info/serverTimeOffset').once('value').then(s => { off = s.val() || 0; }).catch(() => {});
+    onSub = base().child('on'); onSub.on('value', s => { ON = s.val() || {}; if (G.mode === 'menu') plList(); }, () => {});
+    invSub = base().child('inv/' + me()); invSub.on('value', s => { incoming(s.val() || {}); }, () => {});
+    hb = setInterval(() => setOn(onSt), 20000);
+  }
+  function netClose() {
+    clearInterval(hb); hb = 0;
+    if (onSub) onSub.off(); if (invSub) invSub.off(); onSub = invSub = null;
+    if (onRef) { onRef.remove().catch(() => {}); try { onRef.onDisconnect().cancel(); } catch (e) {} onRef = null; }
+  }
+  async function invite(uid) {
+    if (!ok() || OUT) return;
+    const v = ON[uid]; if (!v) return;
+    OUT = uid; leaveRoom();
+    const r = base().child('r/' + me());
+    try {
+      await r.set({ h: me(), hn: cap(user).slice(0, 30), g: uid, gn: String(v.n || 'gracz').slice(0, 30), st: 'inv', at: firebase.database.ServerValue.TIMESTAMP, rdy: { h: false, g: false }, s: { h: 0, g: 0 } });
+      await base().child('inv/' + uid + '/' + me()).set({ n: cap(user).slice(0, 30), at: firebase.database.ServerValue.TIMESTAMP });
+    } catch (e) { OUT = null; return say('Nie udało się wysłać zaproszenia. Sprawdź reguły bazy (ROOT-ah).'); }
+    joinRoom(me(), 'h');
+    show(`<div class="ahc"><h1>AIR HOCKEY</h1><p>Wysłano zaproszenie do <b>${esc(String(v.n))}</b>.<br>Czekam na odpowiedź…</p><button type="button" data-go="cancel">Anuluj</button></div>`);
+    clearTimeout(invite.t); invite.t = setTimeout(() => { if (OUT === uid && R.st === 'inv') { cancelInvite(); menu('Brak odpowiedzi na zaproszenie.'); } }, 45000);
+  }
+  function cancelInvite() {
+    if (OUT) base().child('inv/' + OUT + '/' + me()).remove().catch(() => {});
+    OUT = null; menu();
+  }
+  function incoming(all) {
+    const t = now(), L = Object.entries(all).filter(([u, v]) => v && t - (v.at || 0) < 45000);
+    if (!L.length || G.mode === 'play' || G.mode === 'lobby') { INC = null; $('#ahInv').hidden = true; return; }
+    const [u, v] = L[0]; INC = u;
+    $('#ahInv').innerHTML = `<p>🏒 <b>${esc(String(v.n || 'Ktoś'))}</b> zaprasza Cię do meczu</p><div class="ahrow"><button type="button" class="go" data-a="yes">Dołącz</button><button type="button" data-a="no">Odrzuć</button></div>`;
+    $('#ahInv').hidden = false; snd('tick');
+  }
+  async function onInv(e) {
+    const b = e.target.closest('[data-a]'); if (!b || !INC) return;
+    const u = INC; INC = null; $('#ahInv').hidden = true;
+    base().child('inv/' + me() + '/' + u).remove().catch(() => {});
+    const r = base().child('r/' + u);
+    try {
+      const s = (await r.once('value')).val();
+      if (!s || s.g !== me() || s.st !== 'inv') return menu('Zaproszenie już nieaktualne.');
+      if (b.dataset.a === 'no') return r.update({ st: 'no' }).catch(() => {});
+      if (G.mode === 'bot') G.mode = 'menu';
+      OUT = null; leaveRoom(); await r.update({ st: 'lobby' }); joinRoom(u, 'g');
+    } catch (x) { menu('Nie udało się dołączyć.'); }
+  }
+
+  // ---------------- online: pokój ----------------
+  function joinRoom(id, side) {
+    room = base().child('r/' + id); G.side = side; R = {};
+    try { room.child('left').onDisconnect().set(me()); } catch (e) {}
+    roomSub = room; room.on('value', s => onRoom(s.val()), () => {});
+  }
+  function leaveRoom() {
+    if (!room) return;
+    const r = room; room.off(); try { r.child('left').onDisconnect().cancel(); } catch (e) {}
+    if (R && R.st && R.st !== 'gone') { if (G.side === 'h') r.remove().catch(() => {}); else r.update({ left: me() }).catch(() => {}); }
+    room = null; roomSub = null; R = {};
+  }
+  function onRoom(v) {
+    const prev = R; R = v || {};
+    if (!v) { if (G.mode === 'lobby' || G.mode === 'play' || G.mode === 'end') { room = null; R = {}; menu('Przeciwnik wyszedł z gry.'); } return; }
+    if (v.left && v.left !== me()) { const n = v[other(G.side) + 'n']; room.off(); room = null; R = {}; if (G.side === 'h') base().child('r/' + me()).remove().catch(() => {}); return menu((n || 'Przeciwnik') + ' wyszedł z gry.'); }
+    if (v.st === 'no' && G.side === 'h') { OUT = null; const n = v.gn; base().child('r/' + me()).remove().catch(() => {}); room.off(); room = null; R = {}; return menu((n || 'Gracz') + ' odrzucił zaproszenie.'); }
+    if (v.st === 'lobby') {
+      OUT = null; clearTimeout(invite.t);
+      if (G.side === 'h' && v.rdy && v.rdy.h && v.rdy.g) { // obaj gotowi – gospodarz zaczyna mecz
+        const o = Math.random() < .5 ? 'h' : 'g';
+        room.update({ st: 'play', s: { h: 0, g: 0 }, w: null, pk: pkReset(o, 3200, 1) }).catch(() => {});
+      }
+      lobby(); return;
+    }
+    if (v.st === 'play') {
+      if (G.mode !== 'play') { G.mode = 'play'; G.over = false; RN = 0; pkT = 0; pkAt = performance.now(); G.cd = true; G.cdn = 0; S = { h: 0, g: 0 }; M = home(G.side); O = Object.assign(home(other(G.side)), { tx: W / 2, ty: other(G.side) === 'h' ? H - .16 : .16 }); P = { x: W / 2, y: H / 2, vx: 0, vy: 0 }; ptr = null; flash = null; setOn('play'); show(''); }
+      const s = v.s || { h: 0, g: 0 };
+      if ((s.h | 0) > S.h || (s.g | 0) > S.g) { const who = (s.h | 0) > S.h ? 'h' : 'g'; flash = { t: performance.now(), s: who }; snd(who === G.side ? 'goal' : 'lose'); }
+      S = { h: s.h | 0, g: s.g | 0 };
+      const om = v.m && v.m[other(G.side)]; if (om) { O.tx = om.x; O.ty = om.y; }
+      if (v.pk && (!prev.pk || v.pk.t !== prev.pk.t || v.pk.by !== prev.pk.by)) pkGot(v.pk);
+      renderHud(); return;
+    }
+    if (v.st === 'end' && G.mode !== 'end') { S = { h: (v.s && v.s.h) | 0, g: (v.s && v.s.g) | 0 }; G.over = true; renderHud(); endScreen(v.w === me()); }
+  }
+  function lobby() {
+    if (G.mode !== 'lobby') { G.mode = 'lobby'; setOn('lobby'); P = null; renderHud(); }
+    const rd = R.rdy || {}, card = s => `<div class="${rd[s] ? 'r' : ''}"><b>${esc(String(R[s + 'n'] || '…'))}${s === G.side ? ' (Ty)' : ''}</b><small>${rd[s] ? '✓ Gotowy' : 'Czeka…'}</small></div>`;
+    show(`<div class="ahc"><h1>LOBBY</h1><p>Mecz zacznie się, gdy obaj klikniecie „Gotowy”.</p><div class="ahlb">${card(G.side)}${card(other(G.side))}</div>
+      <div class="ahrow"><button type="button" class="${rd[G.side] ? '' : 'rd'}" data-go="ready">${rd[G.side] ? 'Jednak nie' : 'Gotowy'}</button><button type="button" data-go="leave">Wyjdź</button></div></div>`);
+  }
+  // rn – numer rozdania (rośnie po każdym golu); stan krążka ze starszego rozdania jest pomijany
+const pkReset = (o, wait, rn) => ({ x: W / 2, y: o === 'h' ? H * .72 : H * .28, vx: 0, vy: 0, o, by: me(), t: firebase.database.ServerValue.TIMESTAMP, ps: now() + wait, r: 1, rn });
+  function pkSend(k) {
+    if (!room) return; sendP = pkAt = performance.now();
+    const t = now(); pkT = t;
+    const d = { x: +P.x.toFixed(4), y: +P.y.toFixed(4), vx: +P.vx.toFixed(4), vy: +P.vy.toFixed(4), o: owner, by: me(), t, rn: RN };
+    if (k) d.k = k;
+    room.child('pk').set(d).catch(() => {});
+  }
+  function pkGot(p) {
+    if ((p.rn | 0) < RN) return; // spóźniony stan z poprzedniego rozdania
+    if (p.r) { RN = p.rn | 0; pauseT = p.ps || 0; G.cd = S.h + S.g === 0; }
+    if (p.by === me() && !p.r) return; // własne echo
+    pkAt = performance.now();
+    if (!p.r) {
+      if (performance.now() - claimT < 220 && p.o !== G.side) return; // przed chwilą sami uderzyliśmy
+      if (typeof p.t === 'number' && p.t < pkT && p.o !== G.side) return;
+      // obaj liczymy krążek: zostaje u tego, po czyjej stronie jest (uderzenie zawsze wygrywa)
+      if (owner === G.side && p.o !== G.side && p.k !== 'hit' && (G.side === 'h' ? p.y > H / 2 : p.y < H / 2)) return;
+    }
+    P = { x: p.x, y: p.y, vx: p.vx || 0, vy: p.vy || 0 }; owner = p.o; if (p.r) trail = [];
+    pkT = typeof p.t === 'number' ? p.t : now();
+    const lag = clamp((now() - pkT) / 1000, 0, .25); if (lag > 0 && now() >= pauseT) step(lag, [], false);
+    if (p.k === 'hit' && p.by !== me()) snd('hit', Math.min(1, Math.hypot(P.vx, P.vy) / MAXV));
+  }
+  function netGoal(scorer) {
+    if (!room || G.over) return;
+    const s = { h: S.h, g: S.g }; s[scorer]++;
+    RN++; const u = { s, pk: pkReset(other(scorer), 1200, RN) };
+    if (s[scorer] >= WIN) { u.st = 'end'; u.w = scorer === 'h' ? R.h : R.g; G.over = true; }
+    owner = other(scorer); resetPuck(owner); pauseT = now() + 1200; G.cd = false;
+    room.update(u).catch(() => {});
+  }
+
+  // ---------------- start / koniec ----------------
+  function shut() {
+    G.open = false; cancelAnimationFrame(G.raf); G.raf = 0;
+    if (OUT) base().child('inv/' + OUT + '/' + me()).remove().catch(() => {});
+    OUT = null; leaveRoom(); netClose(); G.mode = 'menu'; $('#ahInv').hidden = true;
+  }
+  function open() {
+    build(); G.open = true; dlg.showModal(); fit(); netOpen(); menu();
+    G.last = performance.now(); cancelAnimationFrame(G.raf); G.raf = requestAnimationFrame(frame);
+  }
+  return { open };
+})();
