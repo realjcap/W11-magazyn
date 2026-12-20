@@ -1016,6 +1016,7 @@ body.xmas .card:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--xgold) 45%,tr
 /* śnieg */
 #xgSnow{position:fixed;inset:0;z-index:-1;pointer-events:none} /* śnieg w tle – za nagłówkiem i kartami */
 @media (prefers-reduced-motion:reduce){.xg-bulb,body.xmas .tabs button.on::after{animation:none}#xgSnow{display:none}}
+.opnone{width:100%;margin:0 0 10px;padding:12px;border-radius:12px;border:1px solid var(--bd);background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer}
 </style>
 <script>try{var t=localStorage.getItem('w11-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
@@ -1170,6 +1171,7 @@ body.xmas .card:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--xgold) 45%,tr
   <h2 id="opT"></h2>
   <p id="opHint" class="mu" style="margin:0 0 10px;font-size:13px" hidden>Wpisz prawdziwy stan każdego rozmiaru. Wpisana liczba zastępuje obecny stan. Puste pole zostawia stan bez zmian. Ta operacja nie zapisuje się w historii ani w statystykach.</p>
   <div class="lines" id="opLines" hidden></div>
+  <button type="button" id="opNone" class="opnone" hidden>✓ Nic nie wróciło do W11 – wszystko zostało na Mszczonowskiej</button>
   <div class="scanbar" id="opScanW" hidden><button type="button" id="opScan"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3M7 8v8M10 8v8M13 8v8M16 8v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Skanuj kod</button><small class="mu">albo użyj skanera USB</small></div>
   <div id="scanBox" hidden><video id="scanV" playsinline muted></video><div class="scanln"></div><div id="scanMsg">Skieruj aparat na kod kreskowy</div><button type="button" id="scanX">Zakończ skanowanie</button></div>
   <div id="opUnk" hidden><p><b>Nieznany kod <span id="unkC"></span></b><br><small class="mu">Przypisz go do modelu – następnym razem rozpozna się sam.</small></p>
@@ -1444,7 +1446,7 @@ body.xmas .card:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--xgold) 45%,tr
 <dialog id="swd">
   <h2>Szwalnia</h2>
   <div id="swBody"></div>
-  <div class="btns swbtns"><button type="button" class="v" id="swGo">🚐 Wyjazd do szwalni</button><button type="button" id="swBack">↩ Powrót ze szwalni do W11</button><button type="button" id="swNone">✓ Nic nie wróciło do W11</button></div>
+  <div class="btns swbtns"><button type="button" class="v" id="swGo">🚐 Wyjazd do szwalni</button><button type="button" id="swBack">↩ Powrót ze szwalni do W11</button></div>
   <p class="mu" style="font-size:12.5px;margin:8px 0 0">Wyjazd: zawozimy odłożone rzeczy bez naklejek, a odbieramy partię z poprzedniego wyjazdu (ona jedzie prosto na Mszczonowską). Powrót do W11: liczymy to, co nie weszło na Mszczonowską i wróciło do nas – trafia na stan.</p>
   <button type="button" id="swDrop" class="swdrop" hidden>Wyczyść odłożone bez wyjazdu</button>
   <form method="dialog" class="btns"><button value="x">Zamknij</button></form>
@@ -2297,6 +2299,7 @@ function openOp(m, id, kind) {
   if (p) pickItem(p); else showPick();
   $('#opUnk').hidden = true; stopCam(); scanTarget = 'op'; scanHome();
   $('#opScanW').hidden = !['in', 'out', 'evout', 'evin', 'sewin', 'ndout', 'ndin'].includes(m);
+  $('#opNone').hidden = m !== 'sewin' || !canEdit();
   $('#op').showModal();
   if (!p) $('#opQ').focus();
 }
@@ -2930,20 +2933,24 @@ const swList = rows => rows.length ? '<ul>' + rows.map(r => `<li><span>${esc(r.n
 const swQty = rows => rows.reduce((a, r) => a + Object.values(r.d || {}).reduce((x, y) => x + y, 0), 0);
 function renderSw() {
   const wait = S.products.filter(p => sewSum(p) > 0).map(p => ({ name: p.name, sku: p.sku, d: p.sew })).sort((a, b) => a.name.localeCompare(b.name, 'pl'));
-  const bs = swBatches(), last = bs[bs.length - 1], prev = bs.slice(-4, -1).reverse();
+  const bs = swBatches(), und = new Set(S.log.filter(l => l.m === 'undo' && l.ref).map(l => l.ref));
+  const back = S.log.filter(l => l.m === 'sewin' && !(l.k && und.has(l.k))).map(l => l.t);
+  // partia jest odebrana przy następnym wyjeździe albo przy powrocie ze szwalni po jej wyjeździe
+  bs.forEach((b, i) => { const nx = bs[i + 1] ? bs[i + 1].t : Infinity, r = back.filter(t => t > b.t && t < nx); b.done = r.length ? Math.min(...r) : nx < Infinity ? nx : 0; });
+  const tail = bs[bs.length - 1], last = tail && !tail.done ? tail : null, prev = bs.filter(b => b.done).slice(-3).reverse();
   $('#swBody').innerHTML = `<div class="swsec"><h3>Odłożone na W11 – bez naklejki <small>· ${swQty(wait)} szt. · pojadą przy najbliższym wyjeździe</small></h3>${swList(wait)}</div>`
-    + (last ? `<div class="swsec now"><h3>W szwalni od ${swDate(last.t)} <small>· ${swQty(swItems(last))} szt.${last.by ? ' · ' + esc(cap(last.by)) : ''} · odbierzemy przy następnym wyjeździe</small></h3>${swList(swItems(last))}</div>` : '<div class="swsec now"><h3>W szwalni</h3><p class="mu" style="margin:0;font-size:13px">Nie było jeszcze wyjazdu.</p></div>')
-    + (prev.length ? '<div class="swhist"><b>Wcześniejsze partie</b>' + prev.map((b, i) => { const nx = bs[bs.length - 1 - i - 1 + 1]; return `<div>${swDate(b.t).replace(/ \(.*/, '')} · ${swQty(swItems(b))} szt. → odebrana ${swDate(nx.t).replace(/ \(.*/, '')}, pojechała na Mszczonowską</div>`; }).join('') + '</div>' : '');
-  $('#swGo').disabled = !canEdit(); $('#swBack').disabled = !canEdit(); $('#swNone').disabled = !canEdit();
+    + (last ? `<div class="swsec now"><h3>W szwalni od ${swDate(last.t)} <small>· ${swQty(swItems(last))} szt.${last.by ? ' · ' + esc(cap(last.by)) : ''} · odbierzemy przy następnym wyjeździe</small></h3>${swList(swItems(last))}</div>` : '<div class="swsec now"><h3>W szwalni</h3><p class="mu" style="margin:0;font-size:13px">' + (tail ? 'Nic – ostatnia partia już odebrana.' : 'Nie było jeszcze wyjazdu.') + '</p></div>')
+    + (prev.length ? '<div class="swhist"><b>Wcześniejsze partie</b>' + prev.map(b => `<div>${swDate(b.t).replace(/ \(.*/, '')} · ${swQty(swItems(b))} szt. → odebrana ${swDate(b.done).replace(/ \(.*/, '')}, pojechała na Mszczonowską</div>`).join('') + '</div>' : '');
+  $('#swGo').disabled = !canEdit(); $('#swBack').disabled = !canEdit();
   $('#swDrop').hidden = user !== 'delma' || !wait.length;
 }
 $('#bSew').onclick = () => { renderSw(); $('#swd').showModal(); };
 $('#swBack').onclick = () => { $('#swd').close(); openOp('sewin'); };
 // wszystko z partii zmieściło się na Mszczonowskiej – zapisujemy sam fakt, bez sztuk
-$('#swNone').onclick = async () => {
+$('#opNone').onclick = async () => {
   if (!canEdit() || !online()) return;
   if (!await ask('Zapisać, że ze szwalni nic nie wróciło do W11 (wszystko zostało na Mszczonowskiej)?')) return;
-  try { await logEv('sewin', 'Nic nie wróciło – wszystko na Mszczonowskiej', '', ''); toast('Zapisano: nic nie wróciło ze szwalni'); renderSw(); }
+  try { await logEv('sewin', 'Nic nie wróciło – wszystko na Mszczonowskiej', '', ''); stopCam(); $('#op').close(); toast('Zapisano: nic nie wróciło ze szwalni'); }
   catch (x) { say('Nie udało się zapisać.'); }
 };
 // wyjazd: odłożone zdejmujemy z modeli i zapisujemy jako partię; drop – czyszczenie bez wyjazdu (tylko delma)
