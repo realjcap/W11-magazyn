@@ -1528,19 +1528,9 @@ const cardEls = new Map();
 }
 // licznik zmienił wartość → krótkie „podbicie”
 function nBump(el, v) { if (v !== undefined) { if (el.textContent === String(v)) return; const first = el.textContent === ''; el.textContent = v; if (first) return; } el.classList.remove('nbump'); void el.offsetWidth; el.classList.add('nbump'); }
-// wersja strony: liczba zmian (commitów) w repozytorium do chwili publikacji tej strony → 6.12 = 612 zmian
-(async () => {
-  const LM = Date.parse(document.lastModified) || Date.now(), K = 'w11_ver';
-  try { const c = JSON.parse(localStorage.getItem(K) || 'null'); if (c && c.lm === LM && c.v) { $('#ver').textContent = 'v' + c.v; window.PAGE_VER = c.v; return; } } catch (e) {}
-  try {
-    const r = await fetch('https://api.github.com/repos/realjcap/W11-magazyn/commits?sha=main&per_page=1&until=' + new Date(LM + 120000).toISOString());
-    if (!r.ok) return;
-    const m = /[?&]page=(\d+)>;\s*rel="last"/.exec(r.headers.get('Link') || ''), n = m ? +m[1] : (await r.json()).length;
-    if (!n) return;
-    const v = (n / 100).toFixed(2); $('#ver').textContent = 'v' + v; window.PAGE_VER = v;
-    try { localStorage.setItem(K, JSON.stringify({ lm: LM, v })); } catch (e) {}
-  } catch (e) {}
-})();
+// wersja strony: liczba zmian (commitów) w repozytorium razem z tą publikacją → 3.11 = 311 zmian; wpisywana przy każdej publikacji
+const PAGE_V = '3.11';
+$('#ver').textContent = 'v' + PAGE_V; window.PAGE_VER = PAGE_V;
 const reduceMotion = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function tween(el, from, to) {
   cancelAnimationFrame(el.__raf);
