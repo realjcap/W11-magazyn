@@ -173,7 +173,8 @@ dialog h2{font-size:17px;margin:0 0 12px}
 .wzb{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.wzb button{flex:1 1 110px;font-weight:700}.wzb #leWzNone.on,.wzb #opWzNone.on{background:var(--mu);border-color:var(--mu);color:#fff}
 .wzf{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.wzf span{font-size:12px}
 #opWzCmp{margin-top:8px;padding:8px 10px;border:1px solid var(--bd);border-radius:10px;max-height:260px;overflow:auto}.wzst{margin:0 0 6px;font-weight:800}.wzst.ok{color:var(--in)}.wzst.no{color:var(--rd)}.wzwarn{margin:0 0 6px;font-size:12.5px;color:#b26a00;font-weight:700}
-.wzt2>div{display:grid;grid-template-columns:minmax(0,1fr) 44px 70px;gap:6px;padding:3px 0;font-size:13px;border-bottom:1px solid color-mix(in srgb,var(--bd) 60%,transparent)}.wzt2>div>span+span{text-align:right;font-variant-numeric:tabular-nums}.wzt2 .h{color:var(--mu);font-size:11px}.wzt2 .d{color:var(--rd);font-weight:700}.wzt2 small{color:var(--mu);font-weight:400}.wzt2 small.wzu{color:#b26a00;display:block}.wzb #opWzOk.on{background:var(--in);border-color:var(--in);color:#fff}.wzb #opWzNo.on{background:var(--rd);border-color:var(--rd);color:#fff}.wzw input{margin-top:8px;width:100%}
+.wzin{width:100%;box-sizing:border-box;text-align:right;font:inherit;font-weight:inherit;color:inherit;background:transparent;border:0;border-bottom:1px dashed color-mix(in srgb,currentColor 35%,transparent);padding:0 2px;-moz-appearance:textfield}.wzin::-webkit-inner-spin-button{display:none}.wzin:focus{outline:1px solid var(--ac);border-radius:4px}.wzin.fx{border-bottom:2px solid var(--ac);color:var(--ac)}
+.wzt2>div{display:grid;grid-template-columns:minmax(0,1fr) 52px 70px;gap:6px;padding:3px 0;font-size:13px;border-bottom:1px solid color-mix(in srgb,var(--bd) 60%,transparent)}.wzt2>div>span+span{text-align:right;font-variant-numeric:tabular-nums}.wzt2 .h{color:var(--mu);font-size:11px}.wzt2 .d{color:var(--rd);font-weight:700}.wzt2 small{color:var(--mu);font-weight:400}.wzt2 small.wzu{color:#b26a00;display:block}.wzb #opWzOk.on{background:var(--in);border-color:var(--in);color:#fff}.wzb #opWzNo.on{background:var(--rd);border-color:var(--rd);color:#fff}.wzw input{margin-top:8px;width:100%}
 .f small{display:block;margin-bottom:3px;color:var(--mu)}
 .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
 .lg{padding:8px 0;border-bottom:1px solid var(--bd)}
@@ -1539,7 +1540,7 @@ const cardEls = new Map();
 // licznik zmienił wartość → krótkie „podbicie”
 function nBump(el, v) { if (v !== undefined) { if (el.textContent === String(v)) return; const first = el.textContent === ''; el.textContent = v; if (first) return; } el.classList.remove('nbump'); void el.offsetWidth; el.classList.add('nbump'); }
 // wersja strony: liczba zmian (commitów) w repozytorium razem z tą publikacją → 3.11 = 311 zmian; wpisywana przy każdej publikacji
-const PAGE_V = '3.19';
+const PAGE_V = '3.20';
 $('#ver').textContent = 'v' + PAGE_V; window.PAGE_VER = PAGE_V;
 const reduceMotion = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function tween(el, from, to) {
@@ -2407,10 +2408,10 @@ function wzGotOp() {
 function wzDiff(wzData = window.wzData, got = wzGotOp()) {
   if (!wzData) return null;
   const rows = [], seen = new Set();
-  wzData.items.forEach(x => {
+  wzData.items.forEach((x, xi) => {
     if (!x.p) { rows.push({ n: x.sku || x.label || '?', u: x.unsure && x.note, sku: x.sku || x.label, z: '', w: Object.values(x.sizes).reduce((a, b) => a + b, 0), c: null, miss: true }); return; }
     seen.add(x.p.id); const g = got.get(x.p.id) || {};
-    new Set([...Object.keys(x.sizes), ...Object.keys(g)]).forEach((z, i) => rows.push({ n: x.p.name, sku: x.p.sku, z, w: x.sizes[z] || 0, c: g[z] || 0, bad: x.bad, u: !i && x.unsure ? (x.note || 'niepewny odczyt') : '' }));
+    new Set([...Object.keys(x.sizes), ...Object.keys(g)]).forEach((z, i) => rows.push({ n: x.p.name, sku: x.p.sku, z, xi, w: x.sizes[z] || 0, c: g[z] || 0, bad: x.bad, fx: x.fix && x.fix[z] != null, u: !i && x.unsure ? (x.note || 'niepewny odczyt') : '' }));
   });
   got.forEach((g, id) => { if (seen.has(id)) return; const p = S.products.find(q => q.id === id); Object.entries(g).forEach(([z, q]) => rows.push({ n: p ? p.name : id, sku: p ? p.sku : '', z, w: 0, c: q, extra: true })); });
   rows.sort((a, b) => a.n.localeCompare(b.n, 'pl') || bySize(a.z, b.z));
@@ -2423,11 +2424,21 @@ function wzDiff(wzData = window.wzData, got = wzGotOp()) {
 let wzCmpT = 0;
 function wzCmpRender(el = $('#opWzCmp'), wzData = window.wzData, got) {
   if (!wzData) { el.hidden = true; el.innerHTML = ''; return; }
-  const r = wzDiff(wzData, got || wzGotOp()); el.hidden = false;
+  const r = wzDiff(wzData, got || wzGotOp()); el.hidden = false; el._wz = wzData; el._g = got;
+  // ilość z WZ da się poprawić (źle odczytane pismo) – pole w kolumnie WZ
+  if (!el._wzEd) { el._wzEd = 1; el.addEventListener('change', e => {
+    const i = e.target.closest('.wzin'); if (!i || !el._wz) return;
+    const x = el._wz.items[+i.dataset.i], z = i.dataset.z, v = Math.max(0, Math.round(Number(i.value) || 0)); if (!x) return;
+    x.fix = x.fix || {}; if (x.fix[z] == null) x.fix[z] = x.sizes[z] || 0; // pierwotny odczyt
+    if (v) x.sizes[z] = v; else delete x.sizes[z];
+    if (x.fix[z] === v) delete x.fix[z];
+    const sm = Object.values(x.sizes).reduce((a, c) => a + c, 0); x.bad = x.total != null && x.total !== sm;
+    wzCmpRender(el, el._wz, el._g);
+  }); }
   const bad = wzData.items.filter(x => x.bad);
   el.innerHTML = (wzData.ai ? '<p class="wzwarn" style="color:var(--mu)">Odczytane przez AI z pisma ręcznego – przy różnicach zerknij na papier.</p>' : '') + (bad.length ? `<p class="wzwarn">⚠ Suma rozmiarów nie zgadza się z „ŁĄCZNIE” na WZ: ${bad.map(x => esc(x.sku)).join(', ')} – sprawdź dokument.</p>` : '')
     + (!r.any ? '<p class="mu" style="margin:4px 0">Wpisz policzone ilości – porównanie pojawi się tutaj.</p>' : r.diff.length ? `<p class="wzst no">✗ ${r.diff.length} ${r.diff.length === 1 ? 'różnica' : 'różnic'} z WZ</p>` : '<p class="wzst ok">✓ Wszystko zgadza się z WZ</p>')
-    + `<div class="wzt2"><div class="h"><span>Model i rozmiar</span><span>WZ</span><span>policzone</span></div>${r.rows.map(x => `<div class="${x.miss || x.w !== x.c ? 'd' : ''}"><span>${esc(x.n)} <b>${esc(x.z)}</b>${x.miss ? ' <small>brak w W11</small>' : x.extra ? ' <small>nie ma na WZ</small>' : ''}${x.u ? ' <small class="wzu">⚠ ' + esc(x.u) + '</small>' : ''}</span><span>${x.w}</span><span>${x.c == null ? '–' : x.c}</span></div>`).join('')}</div>`;
+    + `<div class="wzt2"><div class="h"><span>Model i rozmiar</span><span>WZ</span><span>policzone</span></div>${r.rows.map(x => `<div class="${x.miss || x.w !== x.c ? 'd' : ''}"><span>${esc(x.n)} <b>${esc(x.z)}</b>${x.miss ? ' <small>brak w W11</small>' : x.extra ? ' <small>nie ma na WZ</small>' : ''}${x.u ? ' <small class="wzu">⚠ ' + esc(x.u) + '</small>' : ''}</span><span>${x.xi != null ? `<input type="number" inputmode="numeric" min="0" class="wzin${x.fx ? ' fx' : ''}" data-i="${x.xi}" data-z="${esc(x.z)}" value="${x.w}" aria-label="WZ ${esc(x.n)} ${esc(x.z)}" title="${x.fx ? 'Poprawione ręcznie' : 'Kliknij, żeby poprawić ilość z WZ'}">` : x.w}</span><span>${x.c == null ? '–' : x.c}</span></div>`).join('')}</div>` + (wzData.items.some(x => x.fix && Object.keys(x.fix).length) ? '<p class="mu" style="margin:6px 0 0;font-size:12px">✎ Ilości z WZ poprawione ręcznie są podkreślone.</p>' : (r.diff.length && wzData.ai ? '<p class="mu" style="margin:6px 0 0;font-size:12px">AI źle odczytało liczbę? Kliknij ilość w kolumnie WZ i wpisz tę z papieru.</p>' : ''));
 }
 $('#opF').addEventListener('input', () => { if (!wzData) return; clearTimeout(wzCmpT); wzCmpT = setTimeout(wzCmpRender, 250); });
 function fillList() {
