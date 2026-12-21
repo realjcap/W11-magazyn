@@ -4,7 +4,8 @@
 // Online: krążek liczy ten gracz, po którego stronie stołu jest (albo który go właśnie uderzył) i wysyła stan drugiemu.
 window.AH = (() => {
   const W = 1, H = 1.6, PR = .036, MR = .064, GW = .34, MAXV = 4.2, WIN = 7;
-  const LVL = { 1: { n: 'Łatwy', v: 1.5, re: .3, er: .09, ag: .25 }, 2: { n: 'Średni', v: 2.5, re: .15, er: .045, ag: .6 }, 3: { n: 'Trudny', v: 3.9, re: .05, er: .015, ag: .95 } };
+  // v – prędkość paletki bota, re – czas reakcji (s), er – rozrzut przy ataku, pe – błąd obrony rosnący z prędkością krążka, tr – jak dokładnie broni toru
+  const LVL = { 1: { n: 'Łatwy', v: 1.4, re: .3, er: .09, pe: 1.2, tr: .6 }, 2: { n: 'Średni', v: 2.1, re: .18, er: .05, pe: .8, tr: .85 }, 3: { n: 'Trudny', v: 2.9, re: .1, er: .02, pe: .5, tr: 1 } };
   const G = { open: false, mode: 'menu', lvl: 2, side: 'h', raf: 0, last: 0 };
   let dlg, cv, cx, ov, hud, built = false;
   let M = null, O = null, P = null, S = { h: 0, g: 0 }, owner = 'h', pauseT = 0, flash = null, trail = [];
@@ -183,20 +184,20 @@ window.AH = (() => {
   const B = { t: 0, tx: W / 2, ty: .16, seen: null, er: 0 };
   function bot(dt) {
     const L = LVL[G.lvl]; B.t -= dt;
-    if (B.t <= 0) { B.t = L.re; B.seen = { x: P.x, y: P.y, vx: P.vx, vy: P.vy }; B.er = (Math.random() * 2 - 1) * L.er; }
+    if (B.t <= 0) { B.t = L.re; B.seen = { x: P.x, y: P.y, vx: P.vx, vy: P.vy }; B.er = (Math.random() * 2 - 1) * L.er; B.pe = (Math.random() * 2 - 1) * L.pe; }
     const p = B.seen; if (!p) return;
-    const hy = .14, inMine = p.y < H / 2 + .02;
-    if (inMine && !(p.vy < -1.2 && p.y > O.y + .05 && Math.random() > L.ag)) {
+    const hy = .14, sp = Math.hypot(p.vx, p.vy), inMine = p.y < H / 2 + .02;
+    if (p.vy < -.4 && p.y > O.y) { // krążek leci na bramkę bota – obrona, im szybszy strzał, tym większy błąd
+      const save = P; P = p; const px = G.lvl === 1 ? p.x : predictX(hy + .05); P = save;
+      B.tx = W / 2 + (px - W / 2) * L.tr + B.pe * sp * .1; B.ty = hy;
+    } else if (inMine) {
       if (p.y < O.y - .01) { B.tx = p.x + (p.x < W / 2 ? .11 : -.11); B.ty = p.y - PR - MR - .03; } // krążek za paletką – obejście
       else {
         const gx = W / 2 + (Math.random() * 2 - 1) * GW * .3 * (G.lvl === 3 ? 1 : 0), ux = gx - p.x, uy = H - p.y, ul = Math.hypot(ux, uy);
         const back = Math.hypot(O.x - p.x, O.y - p.y) < PR + MR + .03 ? -.12 : PR + MR + .01; // podejście za krążek, potem uderzenie
         B.tx = p.x - ux / ul * back + B.er; B.ty = p.y - uy / ul * back;
       }
-    } else {
-      const save = P; P = p; const px = G.lvl === 1 ? p.x : predictX(hy + .05); P = save;
-      B.tx = W / 2 + (px - W / 2) * (G.lvl === 3 ? 1 : .7) + B.er; B.ty = hy;
-    }
+    } else { B.tx = W / 2 + (p.x - W / 2) * .35; B.ty = hy; } // krążek u gracza – czeka przed bramką
     mallet(O, 'g', B.tx, B.ty, L.v, dt);
   }
 
