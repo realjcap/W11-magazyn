@@ -1133,8 +1133,8 @@ body.xmas .card:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--xgold) 45%,tr
   <div class="palrows"><b>Regały</b> <small class="mu">przęsła zapisuj jako „ile przęseł x ile palet na szerokość”, np. 9x3+1x2</small><div id="palR"></div><button type="button" id="palRAdd">+ Dodaj rząd</button></div>
   <div class="sumrow" id="palSum"></div>
   <div class="palcols">
-    <div class="stc card"><div class="stch"><b>Modele</b><select id="palSort" aria-label="Kolejność modeli"><option value="cut">Rodzaj, kolor, krój</option><option value="pl">Najwięcej palet</option></select><input type="search" id="palQ" placeholder="Szukaj modelu" aria-label="Szukaj modelu"></div><div id="palT"></div></div>
-    <div class="stc card"><div class="stch"><b>Plan rozkładu</b><small>rodzaj → kolor → krój, po kolei: rząd → przęsło; każdy model od nowej palety</small></div><div id="palPlan"></div></div>
+    <div class="stc card"><div class="stch"><b>Modele</b><select id="palSort" aria-label="Kolejność modeli"><option value="cut">Rodzaj, krój, kolor</option><option value="pl">Najwięcej palet</option></select><input type="search" id="palQ" placeholder="Szukaj modelu" aria-label="Szukaj modelu"></div><div id="palT"></div></div>
+    <div class="stc card"><div class="stch"><b>Plan rozkładu</b><small>rodzaj → krój → kolor, po kolei: rząd → przęsło; każdy model od nowej palety</small></div><div id="palPlan"></div></div>
   </div>
 </section>
 <section id="vLi" hidden>
@@ -1571,7 +1571,7 @@ const cardEls = new Map();
 // licznik zmienił wartość → krótkie „podbicie”
 function nBump(el, v) { if (v !== undefined) { if (el.textContent === String(v)) return; const first = el.textContent === ''; el.textContent = v; if (first) return; } el.classList.remove('nbump'); void el.offsetWidth; el.classList.add('nbump'); }
 // wersja strony: liczba zmian (commitów) w repozytorium razem z tą publikacją → 3.11 = 311 zmian; wpisywana przy każdej publikacji
-const PAGE_V = '3.27';
+const PAGE_V = '3.28';
 $('#ver').textContent = 'v' + PAGE_V; window.PAGE_VER = PAGE_V;
 const reduceMotion = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function tween(el, from, to) {
@@ -3876,17 +3876,18 @@ function palCat(p) {
   if (/T-?SHIRT|TEE\b|TANK|TOP\b|LONGSLEEVE|JERSEY|KOSZUL|SHORTS|SZORT|POLO|BRA\b|LEGGIN|RASHGUARD/i.test(n)) return 'k';
   return 'i';
 }
-// układanie: rodzaj ubrania → kolor → krój → linia; wszystko z nazwy modelu
+// układanie: rodzaj ubrania → krój → kolor → linia; wszystko z nazwy modelu
 const PAL_TYPES = [['ZIP HOODIE', /ZIP/i], ['Bluza z kapturem', /HOODIE|KAPTUR/i], ['Bluza', /CREWNECK|SWEAT|BLUZ/i], ['Kurtka', /JACKET|KURTK|PUFFER|VEST/i], ['Dres', /TRACKSUIT|DRES/i], ['Spodnie', /JOGGER|SPODNIE|PANTS/i], ['Szorty', /SHORTS|SZORT/i], ['Longsleeve', /LONGSLEEVE/i], ['Koszulka', /T-?SHIRT|TEE\b|KOSZUL|JERSEY|POLO/i], ['Tank top', /TANK/i], ['Top / stanik', /TOP\b|BRA\b/i], ['Legginsy', /LEGGIN/i], ['Czapka', /HAT|CAP|BEANIE|CZAPK/i]];
-const PAL_CUTS = ['STRAIGHT LEG OVERSIZE', 'OVERSIZE', 'REGULAR', 'SLIM', 'COMPRESSION', 'CROP', 'BOXY'];
-const PAL_COL = ['BLACK', 'GRAY', 'GREY', 'WHITE', 'NAVY', 'BLUE', 'GREEN', 'KHAKI', 'BROWN', 'BEIGE', 'CREAM', 'RED', 'CHERRY', 'PINK', 'PURPLE'];
+const PAL_CUTS = ['STRAIGHT LEG OVERSIZE', 'OVERSIZE', 'REGULAR', 'SLIM', 'COMPRESSION', 'CROP', 'BOXY']; // kolejność szukania w nazwie
+const PAL_CUT_ORD = ['REGULAR', 'OVERSIZE', 'STRAIGHT LEG OVERSIZE', 'SLIM', 'COMPRESSION', 'CROP', 'BOXY', '']; // kolejność na regałach
+const PAL_COL = ['BLACK', 'NAVY', 'GRAY', 'GREY', 'WHITE', 'BLUE', 'GREEN', 'KHAKI', 'BROWN', 'BEIGE', 'CREAM', 'RED', 'CHERRY', 'PINK', 'PURPLE'];
 function palKey(p) {
   const n = String(p.name || '').toUpperCase(), ti = PAL_TYPES.findIndex(([, r]) => r.test(n)), t = ti < 0 ? PAL_TYPES.length : ti;
   const cut = PAL_CUTS.find(c => n.includes(c)) || '', after = cut ? n.slice(n.lastIndexOf(cut) + cut.length).trim() : '';
   const col = after || n.split(/\s+/).slice(-2).join(' '), ci = PAL_COL.findIndex(c => col.includes(c));
   return { t, tl: ti < 0 ? 'Inne' : PAL_TYPES[ti][0], col, ci: ci < 0 ? 99 : ci, cut, line: n.split(/\s+/)[0] };
 }
-const palCmp = (a, b) => { const x = palKey(a.p), y = palKey(b.p); return x.t - y.t || x.ci - y.ci || x.col.localeCompare(y.col) || PAL_CUTS.indexOf(x.cut) - PAL_CUTS.indexOf(y.cut) || x.line.localeCompare(y.line) || a.p.name.localeCompare(b.p.name, 'pl'); };
+const palCmp = (a, b) => { const x = palKey(a.p), y = palKey(b.p); return x.t - y.t || PAL_CUT_ORD.indexOf(x.cut) - PAL_CUT_ORD.indexOf(y.cut) || x.ci - y.ci || x.col.localeCompare(y.col) || x.line.localeCompare(y.line) || a.p.name.localeCompare(b.p.name, 'pl'); };
 // przęsła rzędu: „9x3+1x2” → [3,3,…,3,2]
 const palBays = t => String(t || '').split('+').flatMap(x => { const m = x.trim().match(/^(\d+)\s*[x×*]\s*(\d+)$/i); return m ? Array(Math.min(+m[1], 99)).fill(+m[2]) : []; });
 function renderPal() {
@@ -3908,7 +3909,7 @@ function renderPal() {
   const tbl = byCut ? rows.slice().sort(palCmp) : rows; let lastT = null;
   $('#palT').innerHTML = `<table class="palt"><tr><th>Model</th><th>Rodzaj</th><th>Szt.</th><th>Kart.</th><th>Palety</th></tr>${tbl.filter(r => !f || (r.p.name + ' ' + r.p.sku).toLowerCase().includes(f)).map(r => { const k = palKey(r.p), h = byCut && k.tl !== lastT ? `<tr class="palg"><td colspan="5">${esc(k.tl)}</td></tr>` : ''; lastT = k.tl; return h + `<tr><td>${esc(r.p.name)} <small class="mu">${esc(r.p.sku)}</small></td><td><select data-pc="${esc(r.p.id)}">${Object.entries(PAL_CAT).map(([k, v]) => `<option value="${k}"${k === r.c ? ' selected' : ''}>${v}</option>`).join('')}</select></td><td>${r.q}</td><td>${r.k}</td><td><b>${r.pc}</b> <small class="mu">(${r.pl.toLocaleString('pl-PL', { maximumFractionDigits: 1 })})</small></td></tr>`; }).join('')}</table>`;
   // plan: modele pogrupowane rodzajem, największe najpierw; każdy model zajmuje pełne palety (ostatnia może być niepełna)
-  const order = rows.slice().sort(palCmp); // rodzaj → kolor → krój: te same bluzy i kolory obok siebie
+  const order = rows.slice().sort(palCmp); // rodzaj → krój → kolor: np. bluzy regular czarne, navy, szare, potem oversize
   let bi = 0, used = 0; const plan = bays.map(b => ({ b, it: [] }));
   let over = 0;
   for (const r of order) { let left = r.pc; while (left > 0) { if (bi >= plan.length) { over += left; break; } const fr = plan[bi].b.cap - used, n = Math.min(fr, left); plan[bi].it.push([r.p.name, n]); used += n; left -= n; if (used >= plan[bi].b.cap) { bi++; used = 0; } } }
