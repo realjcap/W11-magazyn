@@ -1584,7 +1584,7 @@ const cardEls = new Map();
 // licznik zmienił wartość → krótkie „podbicie”
 function nBump(el, v) { if (v !== undefined) { if (el.textContent === String(v)) return; const first = el.textContent === ''; el.textContent = v; if (first) return; } el.classList.remove('nbump'); void el.offsetWidth; el.classList.add('nbump'); }
 // wersja strony: liczba zmian (commitów) w repozytorium razem z tą publikacją → 3.11 = 311 zmian; wpisywana przy każdej publikacji
-const PAGE_V = '3.38';
+const PAGE_V = '3.39';
 $('#ver').textContent = 'v' + PAGE_V; window.PAGE_VER = PAGE_V;
 const reduceMotion = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function tween(el, from, to) {
@@ -3904,6 +3904,11 @@ function palKey(p) {
   return { t, tl: ti < 0 ? 'Inne' : PAL_TYPES[ti][0], col, ci: ci < 0 ? 99 : ci, cut, line: n.split(/\s+/)[0] };
 }
 const palCmp = (a, b) => { const x = palKey(a.p), y = palKey(b.p); return x.t - y.t || PAL_CUT_ORD.indexOf(x.cut) - PAL_CUT_ORD.indexOf(y.cut) || x.ci - y.ci || x.col.localeCompare(y.col) || x.line.localeCompare(y.line) || a.p.name.localeCompare(b.p.name, 'pl'); };
+// model ze stanem 0 liczy się jeszcze przez miesiąc od ostatniego ruchu (może dojechać dostawa); później pomijany
+function palRecent(p) {
+  const lim = Date.now() - 30 * 864e5;
+  return S.log.some(l => Number(l.t) > lim && (l.pid === p.id || l.sku === p.sku || (l.items && l.items.some(it => it.pid === p.id || it.sku === p.sku))));
+}
 // przęsła rzędu: „9x3+1x2” → [3,3,…,3,2]
 const palBays = t => String(t || '').split('+').flatMap(x => { const m = x.trim().match(/^(\d+)\s*[x×*]\s*(\d+)$/i); return m ? Array(Math.min(+m[1], 99)).fill(+m[2]) : []; });
 function renderPal() {
@@ -3917,7 +3922,7 @@ function renderPal() {
     const sz = {}; [toObj(p.sizes), toObj(p.nd)].forEach((m, i) => { if (PAL.src === (i ? 'w11' : 'nd')) return; for (const z in m) if (Number(m[z]) > 0) sz[z] = (sz[z] || 0) + Number(m[z]); });
     const zs = Object.keys(sz).sort((a, b) => (SIZES.indexOf(a) + 1 || 99) - (SIZES.indexOf(b) + 1 || 99));
     return { p, q, c, k, pl: k / cpp, pc: Math.ceil(k / cpp), zs };
-  }).sort((a, b) => b.pl - a.pl || a.p.name.localeCompare(b.p.name, 'pl')); // wszystkie modele, także ze stanem 0 – każdy ma miejsce 0
+  }).filter(r => r.q > 0 || palRecent(r.p)).sort((a, b) => b.pl - a.pl || a.p.name.localeCompare(b.p.name, 'pl'));
   const skipN = S.products.length - rows.length;
   const tq = rows.reduce((a, r) => a + r.q, 0), tk = rows.reduce((a, r) => a + r.k, 0), tp = rows.reduce((a, r) => a + r.pc, 0), mix = Math.ceil(tk / cpp);
   const bays = PAL.rows.flatMap((r, ri) => palBays(r.b).map((w, bi) => ({ ri, bi, cap: w * Math.max(1, +r.h || 1), w, h: Math.max(1, +r.h || 1) }))), cap = bays.reduce((a, b) => a + b.cap, 0);
