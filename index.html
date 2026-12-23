@@ -996,7 +996,7 @@ details[open]>summary .chev{transform:rotate(90deg)}
 .mres{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;margin-bottom:6px}
 .mres.on{border-color:var(--ac);box-shadow:0 0 0 2px rgba(15,95,215,.2)}
 .nmleg{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;margin:0 0 8px}.nmleg span{display:inline-flex;align-items:center;gap:5px}.nmleg i{width:14px;height:12px;border-radius:3px;border:1px solid rgba(0,0,0,.25)}
-.nmsc{overflow:auto;-webkit-overflow-scrolling:touch;max-height:76vh;border-radius:6px;scrollbar-width:none;cursor:grab;user-select:none}.nmsc::-webkit-scrollbar{display:none}.nmsc.drag{cursor:grabbing}.nmsc.drag .nmc{cursor:grabbing}
+.nmsc{overflow:auto;-webkit-overflow-scrolling:touch;max-height:76vh;border-radius:6px;scrollbar-width:none;cursor:grab;user-select:none;touch-action:pan-x pan-y}.nmsc::-webkit-scrollbar{display:none}.nmsc.drag{cursor:grabbing}.nmsc.drag .nmc{cursor:grabbing}
 .nmmap{display:flex;align-items:flex-end;gap:0;min-width:max-content;padding:4px 2px 2px}
 .nmcol{display:flex;flex-direction:column;width:150px}.nmcol+.nmcol{margin-left:3px}
 .nmal{width:34px;align-self:stretch;display:flex;align-items:flex-end;justify-content:center;font-size:11px;font-weight:700;color:var(--in);writing-mode:vertical-rl;transform:rotate(180deg);padding-top:6px}
@@ -1587,7 +1587,7 @@ const cardEls = new Map();
 // licznik zmienił wartość → krótkie „podbicie”
 function nBump(el, v) { if (v !== undefined) { if (el.textContent === String(v)) return; const first = el.textContent === ''; el.textContent = v; if (first) return; } el.classList.remove('nbump'); void el.offsetWidth; el.classList.add('nbump'); }
 // wersja strony: liczba zmian (commitów) w repozytorium razem z tą publikacją → 3.11 = 311 zmian; wpisywana przy każdej publikacji
-const PAGE_V = '3.42';
+const PAGE_V = '3.43';
 $('#ver').textContent = 'v' + PAGE_V; window.PAGE_VER = PAGE_V;
 const reduceMotion = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function tween(el, from, to) {
@@ -4698,7 +4698,20 @@ async function nmPut(k, id) {
   addEventListener('pointermove', e => { if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; if (!moved && Math.hypot(dx, dy) < 5) return; moved = true; sc.classList.add('drag'); sc.scrollLeft = d.l - dx; sc.scrollTop = d.t - dy; e.preventDefault(); });
   addEventListener('pointerup', () => { if (!d) return; d = null; sc.classList.remove('drag'); if (moved) setTimeout(() => { moved = false; }, 0); });
   sc.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); } }, true);
-  sc.addEventListener('wheel', e => { if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; if (sc.scrollHeight <= sc.clientHeight + 2) { sc.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+  // przybliżanie: kółko myszy (punkt pod kursorem zostaje w miejscu), dwa palce na telefonie
+  let z = 1;
+  const zoomTo = (nz, cx, cy) => {
+    nz = Math.min(2.2, Math.max(.35, nz)); if (nz === z) return;
+    const r = sc.getBoundingClientRect(), mx = cx - r.left, my = cy - r.top, px = (sc.scrollLeft + mx) / z, py = (sc.scrollTop + my) / z;
+    z = nz; $('#nmMap').style.zoom = z;
+    sc.scrollLeft = px * z - mx; sc.scrollTop = py * z - my;
+  };
+  sc.addEventListener('wheel', e => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault(); zoomTo(z * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015)), e.clientX, e.clientY); }, { passive: false });
+  let pz = null;
+  const tp = t => [(t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2, Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY)];
+  sc.addEventListener('touchstart', e => { if (e.touches.length === 2) { const [x, y, d0] = tp(e.touches); pz = { d0, z0: z }; } }, { passive: true });
+  sc.addEventListener('touchmove', e => { if (!pz || e.touches.length !== 2) return; e.preventDefault(); const [x, y, d] = tp(e.touches); zoomTo(pz.z0 * d / pz.d0, x, y); }, { passive: false });
+  sc.addEventListener('touchend', e => { if (e.touches.length < 2) pz = null; });
 }
 $('#nmMap').onclick = async e => {
   const b = e.target.closest('.nmc'); if (!b) return;
