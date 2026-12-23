@@ -1580,7 +1580,7 @@ const cardEls = new Map();
 // licznik zmienił wartość → krótkie „podbicie”
 function nBump(el, v) { if (v !== undefined) { if (el.textContent === String(v)) return; const first = el.textContent === ''; el.textContent = v; if (first) return; } el.classList.remove('nbump'); void el.offsetWidth; el.classList.add('nbump'); }
 // wersja strony: liczba zmian (commitów) w repozytorium razem z tą publikacją → 3.11 = 311 zmian; wpisywana przy każdej publikacji
-const PAGE_V = '3.35';
+const PAGE_V = '3.36';
 $('#ver').textContent = 'v' + PAGE_V; window.PAGE_VER = PAGE_V;
 const reduceMotion = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function tween(el, from, to) {
@@ -3934,12 +3934,13 @@ function renderPal() {
   const own = order.length <= nC; let over = 0; const where = new Map(), colOf = []; // colOf[ci] = modele w kolumnie, od dołu
   order.forEach((r, i) => { r.hue = Math.round(i * 137.5) % 360; r.n = r.pc; r.k = 0; });
   if (own) {
-    // każdy model ma co najmniej jedną własną kolumnę (miejsce 0 + palety nad nim); wolne kolumny dostają modele, którym najbardziej brakuje miejsca
+    // każdy model ma co najmniej jedną własną kolumnę (miejsce 0 + palety nad nim); więcej kolumn tylko gdy palety się nie mieszczą
     order.forEach(r => { r.k = 1; });
     let extra = nC - order.length;
-    while (extra > 0) { let best = null; order.forEach(r => { if (!best || r.pc / (r.k * hh) > best.pc / (best.k * hh)) best = r; }); best.k++; extra--; }
+    for (const r of order.slice().sort((a, b) => b.pc - a.pc)) { const want = Math.max(1, Math.ceil(r.pc / hh)) - 1, add = Math.min(want, extra); r.k += add; extra -= add; }
     let ci = 0; const spill = [];
-    order.forEach(r => { const mine = []; let k = 0; for (let c = 0; c < r.k; c++, ci++) { colOf[ci] = [r]; for (const sl of colL[ci].ss) { if (k < r.pc) { sl.r = r; sl.res = false; mine.push(sl); } k++; } } if (r.pc > k) spill.push([r, ci - 1, r.pc - k]); where.set(r.p.id, mine); });
+    // zapas nad paletami: tyle miejsc, ile model ma palet (min. 1), w jego kolumnach; reszta zostaje wolna
+    order.forEach(r => { const mine = [], zap = Math.max(1, r.pc); let k = 0; for (let c = 0; c < r.k; c++, ci++) { colOf[ci] = [r]; for (const sl of colL[ci].ss) { if (k < r.pc + zap) { sl.r = r; sl.res = k >= r.pc; mine.push(sl); } k++; } } if (r.pc > k) spill.push([r, ci - 1, r.pc - k]); where.set(r.p.id, mine); });
     // palety, które nie zmieściły się nad własnym miejscem 0, stają na wolnych miejscach w najbliższych kolumnach
     spill.forEach(([r, c0, n]) => { for (let d = 1; d < nC && n > 0; d++) for (const ci2 of [c0 + d, c0 - d]) { if (ci2 < 0 || ci2 >= nC) continue; for (const sl of colL[ci2].ss) if (!sl.r && n > 0) { sl.r = r; sl.res = false; sl.far = true; where.get(r.p.id).push(sl); n--; } } over += n; });
   } else {
@@ -3952,15 +3953,11 @@ function renderPal() {
         u += mu;
         const pos = []; while (need > 0) { pos.push([c, f]); f++; need--; if (f >= hh) { c++; f = 0; u = 0; } } out.push(pos); }
       return { out, used: c + (f ? 1 : 0) }; };
-    let R = Math.max(0, slots.length - sumPc); const big = order.slice().sort((a, b) => b.pc - a.pc);
-    for (const r of big) { if (R <= 0) break; r.n++; R--; }
-    if (R > 0) { const add = big.map(r => Math.floor(R * r.pc / Math.max(1, sumPc))); big.forEach((r, i) => { r.n += add[i]; }); }
+    const big = order.slice().sort((a, b) => b.pc - a.pc); order.forEach(r => { r.n = r.pc + Math.max(1, r.pc); }); // zapas: tyle, ile palet (min. 1); gdy się nie mieści – zmniejszany
     const fit = uw => { let P = pack(uw), guard = 0; while (P.used > nC && guard++ < 5000) { const r = big.slice().sort((a, b) => (b.n - b.pc) - (a.n - a.pc))[0]; if (!r || r.n <= r.pc) break; r.n--; P = pack(uw); } return P; };
     const P = fit(false);
     order.forEach((r, i) => { const mine = []; P.out[i].forEach(([c, y], k) => { if (c >= nC) { if (k < r.pc) over++; return; } const sl = colL[c].ss[y]; if (!sl) { if (k < r.pc) over++; return; } sl.r = r; sl.res = k >= r.pc; mine.push(sl); (colOf[c] = colOf[c] || []).includes(r) || colOf[c].push(r); }); where.set(r.p.id, mine); });
   }
-  // puste miejsca nad ostatnim modelem w kolumnie też są jego zapasem
-  colL.forEach((c, ci) => { const top = colOf[ci] && colOf[ci][colOf[ci].length - 1]; if (top) c.ss.forEach(sl => { if (!sl.r) { sl.r = top; sl.res = true; where.get(top.p.id).push(sl); } }); });
   const usedS = slots.filter(x => x.r).length, free = slots.length - usedS, resN = slots.filter(x => x.res).length;
   // poziom 0: jedno miejsce (szerokość palety) = jeden model; półki od góry: XS S · M M · L L · XL XXL, 2 kartony w głąb
   // dostaje je model z dolnej palety kolumny (przy własnych kolumnach – każdy model)
