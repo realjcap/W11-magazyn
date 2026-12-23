@@ -351,7 +351,10 @@ dialog[open]{opacity:1;transform:none}
 .palset{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:0 0 12px}.palset label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mu)}
 .palset input,.palset select,.palrows input{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx,inherit)}
 .palrows{margin:0 0 12px}.palrows>div>div{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0}.palrows input{width:110px}.palrows input.w{width:150px}
-.palcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:12px;margin-top:12px}@media (max-width:900px){.palcols{grid-template-columns:1fr}}
+.palcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:12px;margin-top:12px}.palmapc{grid-column:1/-1}
+.palsvg{width:100%;max-height:560px;display:block;color:var(--tx,currentColor)}.palsvg .seg{cursor:pointer}.palsvg .seg:hover rect{stroke-opacity:1;stroke-width:2}.palsvg .mn{font-size:8px;fill:currentColor;pointer-events:none}.palsvg .ml{font-size:9px;font-weight:700;fill:currentColor}
+.mleg{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;margin-top:6px}.mleg span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;background:var(--c);border:1px solid var(--bd);vertical-align:-1px}
+.palbay.hl{outline:3px solid var(--ac);outline-offset:3px;border-radius:6px}@media (max-width:900px){.palcols{grid-template-columns:1fr}}
 .palt{width:100%;border-collapse:collapse;font-size:13px}.palt th{text-align:right;font-weight:600;color:var(--mu);padding:4px 6px}.palt th:first-child,.palt td:first-child{text-align:left}.palt td{padding:5px 6px;border-top:1px solid var(--bd);text-align:right;white-space:nowrap}.palt td:first-child{white-space:normal}
 .palt select{font:inherit;font-size:12px;padding:2px;border-radius:6px;border:1px solid var(--bd);background:transparent;color:inherit}
 .palt tr.palg td{font-weight:700;color:var(--ac);padding-top:10px;border-top:0}#palSort{font:inherit;font-size:13px;padding:5px;border-radius:8px;border:1px solid var(--bd);background:transparent;color:inherit}
@@ -1143,6 +1146,7 @@ body.xmas .card:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--xgold) 45%,tr
   <div class="sumrow" id="palSum"></div>
   <div class="palcols">
     <div class="stc card"><div class="stch"><b>Modele</b><select id="palSort" aria-label="Kolejność modeli"><option value="cut">Rodzaj, krój, kolor</option><option value="pl">Najwięcej palet</option></select><input type="search" id="palQ" placeholder="Szukaj modelu" aria-label="Szukaj modelu"></div><div id="palT"></div></div>
+    <div class="stc card palmapc"><div class="stch"><b>Mapa hali – Nadarzyn</b><small>rząd 1, przęsło 01 – prawy dolny róg; kliknij przęsło, żeby zobaczyć je w planie</small></div><div id="palMap"></div></div>
     <div class="stc card"><div class="stch"><b>Plan rozkładu</b><small>rodzaj → krój → kolor; każde miejsce osobno, poziom 1 na dole</small></div><div id="palPlan"></div></div>
   </div>
 </section>
@@ -1580,7 +1584,7 @@ const cardEls = new Map();
 // licznik zmienił wartość → krótkie „podbicie”
 function nBump(el, v) { if (v !== undefined) { if (el.textContent === String(v)) return; const first = el.textContent === ''; el.textContent = v; if (first) return; } el.classList.remove('nbump'); void el.offsetWidth; el.classList.add('nbump'); }
 // wersja strony: liczba zmian (commitów) w repozytorium razem z tą publikacją → 3.11 = 311 zmian; wpisywana przy każdej publikacji
-const PAGE_V = '3.36';
+const PAGE_V = '3.37';
 $('#ver').textContent = 'v' + PAGE_V; window.PAGE_VER = PAGE_V;
 const reduceMotion = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function tween(el, from, to) {
@@ -3873,9 +3877,12 @@ function showView(v) {
 window.addEventListener('hashchange', () => showView(viewFromHash()));
 
 // --- Palety na Nadarzyn (delma): sztuki → kartony → palety dla każdego modelu i rozkład na regałach; ustawienia w przeglądarce
-const PAL_DEF = { src: 'all', b: 22, k: 80, i: 80, c: 16, rows: [{ b: '9x3+1x2', h: 5 }], cat: {} };
+// rzędy na Nadarzynie (wg planu hali): R01 – przęsła 1–4 po 3 palety, 5–10 po 2; pozostałe – pierwsze 4 i ostatnie 4 przęsła po 2, środek po 3
+const PAL_ROWS_ND = [{ b: '4x3+6x2', h: 5 }, { b: '4x2+2x3+4x2', h: 5 }, { b: '4x2+2x3+4x2', h: 5 }, { b: '4x2+2x3+4x2', h: 5 }, { b: '4x2+2x3+4x2', h: 5 }, { b: '7x2', h: 5 }, { b: '7x2', h: 5 }, { b: '7x2', h: 5 }, { b: '4x2+8x3+4x2', h: 5 }];
+const PAL_DEF = { src: 'all', b: 22, k: 80, i: 80, c: 16, rows: PAL_ROWS_ND, cat: {} };
 let PAL = (() => { try { return Object.assign({}, PAL_DEF, JSON.parse(localStorage.getItem('w11pal') || '{}')); } catch (e) { return Object.assign({}, PAL_DEF); } })();
 if (PAL.c === 20 && !PAL.c16) { PAL.c = 16; PAL.c16 = 1; } // stare domyślne 20 → 16 kartonów
+if (!PAL.nd9) { PAL.rows = JSON.parse(JSON.stringify(PAL_ROWS_ND)); PAL.nd9 = 1; } // rzędy z planu hali Nadarzyn
 const palSave = () => { try { localStorage.setItem('w11pal', JSON.stringify(PAL)); } catch (e) {} };
 const PAL_CAT = { b: 'Bluza/spodnie', k: 'Koszulka', i: 'Inne' };
 function palCat(p) {
@@ -3907,7 +3914,7 @@ const palBays = t => String(t || '').split('+').flatMap(x => { const m = x.trim(
 function renderPal() {
   if (view !== 'pal') return;
   $('#palSrc').value = PAL.src; $('#palSort').value = PAL.sort === 'pl' ? 'pl' : 'cut'; $('#palB').value = PAL.b; $('#palK').value = PAL.k; $('#palI').value = PAL.i; $('#palC').value = PAL.c;
-  if (!$('#palR').contains(document.activeElement)) $('#palR').innerHTML = PAL.rows.map((r, i) => `<div>Rząd ${i + 1}: przęsła <input class="w" data-r="${i}" data-f="b" value="${esc(r.b)}"> wysokość <input type="number" min="1" data-r="${i}" data-f="h" value="${r.h}"> palet <small class="mu">= ${palBays(r.b).length} przęseł, ${palBays(r.b).reduce((a, w) => a + w, 0) * r.h} miejsc</small>${PAL.rows.length > 1 ? ` <button type="button" data-del="${i}">✕</button>` : ''}</div>`).join('');
+  if (!$('#palR').contains(document.activeElement)) $('#palR').innerHTML = PAL.rows.map((r, i) => `<div>R${String(i + 1).padStart(2, '0')}: przęsła <input class="w" data-r="${i}" data-f="b" value="${esc(r.b)}"> wysokość <input type="number" min="1" data-r="${i}" data-f="h" value="${r.h}"> palet <small class="mu">= ${palBays(r.b).length} przęseł, ${palBays(r.b).reduce((a, w) => a + w, 0) * r.h} miejsc</small>${PAL.rows.length > 1 ? ` <button type="button" data-del="${i}">✕</button>` : ''}</div>`).join('');
   const per = { b: Math.max(1, +PAL.b || 22), k: Math.max(1, +PAL.k || 80), i: Math.max(1, +PAL.i || 80) }, cpp = Math.max(1, +PAL.c || 16);
   const rows = S.products.map(p => {
     const w = Object.values(toObj(p.sizes)).reduce((a, v) => a + Math.max(0, Number(v) || 0), 0), n = Object.values(toObj(p.nd)).reduce((a, v) => a + Math.max(0, Number(v) || 0), 0);
@@ -3970,7 +3977,7 @@ function renderPal() {
   const head = `<div class="palinfo">${own ? `✓ Każdy model ma własne miejsce 0 z całą rozmiarówką i kolumnę palet nad nim.${slots.some(x => x.far) ? ` <span style="color:#ef4444">⚠ ${slots.filter(x => x.far).length} palet nie zmieściło się nad swoim miejscem 0 – stoją w najbliższych kolumnach (czerwona ramka).</span>` : ''}` : `<span style="color:#ef4444">⚠ Modeli jest ${order.length}, a miejsc 0 (kolumn) tylko ${nC} – miejsce 0 ma ${order.length - noPk.length} modeli. Brakuje ${needCols} kolumn${rowCols ? ` (ok. ${Math.ceil(needCols / rowCols)} ${Math.ceil(needCols / rowCols) === 1 ? 'rząd' : 'rzędy'} jak rząd 1)` : ''} – dodaj je w „Regałach”.</span>`}<br>
     ${skipN ? `Pominięte: ${skipN} modeli ze stanem 0 bez ruchu od ponad miesiąca.<br>` : ''}Palety: <b>${usedS - resN}</b> · zapas na dostawy: <b>${resN}</b> (pola w paski nad paletami swojego modelu) · wolne: <b>${free}</b> z ${slots.length}${over ? ` · <span style="color:#ef4444">nie mieści się: ${over} palet</span>` : ''}
     ${noPk.length ? `<br><span style="color:#ef4444">bez miejsca 0: ${noPk.map(r => esc(short(r.p.name))).join(', ')}</span>` : ''}</div>`;
-  const grid = bays.map(b => { const ss = slots.filter(x => x.b === b); if (!ss.some(x => x.r) && b !== bays[0]) return ''; let h = `<div class="palbay"><b>R${b.ri + 1} · przęsło ${b.bi + 1}</b><div class="palg2" style="grid-template-columns:repeat(${b.w},1fr)">`;
+  const grid = bays.map(b => { const ss = slots.filter(x => x.b === b); if (!ss.some(x => x.r) && b !== bays[0]) return ''; let h = `<div class="palbay" id="palbay-${b.ri}-${b.bi}"><b>R${String(b.ri + 1).padStart(2, '0')} · przęsło ${String(b.bi + 1).padStart(2, '0')}</b><div class="palg2" style="grid-template-columns:repeat(${b.w},1fr)">`;
     for (let y = b.h - 1; y >= 0; y--) for (let x = 0; x < b.w; x++) { const sl = ss.find(q => q.x === x && q.y === y), r = sl && sl.r;
       h += r ? `<div class="pc${sl.res ? ' res' : ''}${sl.far ? ' far' : ''}" style="--c:${cellCol(r)}" title="${esc(r.p.name)}${sl.res ? ' – zapas na dostawę' : ''}${sl.far ? ' – nie zmieściło się nad swoim miejscem 0' : ''} · miejsce ${x + 1}, poziom ${y + 1}">${esc(short(r.p.name))}${sl.res ? '<i>zapas</i>' : ''}</div>` : `<div class="pc fr" title="wolne · miejsce ${x + 1}, poziom ${y + 1}"></div>`; }
     h += '</div><div class="palg2 pk0" style="grid-template-columns:repeat(' + b.w + ',1fr)">';
@@ -3980,7 +3987,34 @@ function renderPal() {
   const lst = order.map(r => { const m = where.get(r.p.id) || [], cols = new Map(); m.forEach(sl => { const k = 'R' + (sl.b.ri + 1) + ' P' + (sl.b.bi + 1) + ' m' + (sl.x + 1); (cols.get(k) || cols.set(k, []).get(k)).push(sl.y + 1); });
     return `<div class="palli"><b>${esc(r.p.name)}</b> <small class="mu">${r.pc} pal.${m.length > r.pc ? ' + ' + (m.length - r.pc) + ' zapas' : ''}</small><br><small>${[...cols].map(([k, ys]) => k + ' poz. ' + (ys.length > 1 ? Math.min(...ys) + '–' + Math.max(...ys) : ys[0])).join(' · ')}${pkBy.get(r) ? '<br>miejsce 0: ' + pkBy.get(r) + (r.zs.length ? ' – ' + r.zs.join(' ') : '') : '<br><span style="color:#ef4444">brak miejsca 0</span>'}</small></div>`; }).join('');
   $('#palPlan').innerHTML = order.length ? head + `<div class="palgrid">${grid}</div><details class="palld"><summary>Lista miejsc dla każdego modelu</summary>${lst}</details>` : '<p class="mu">Brak towaru do policzenia.</p>';
+  palMap(bays, slots);
 }
+// mapa hali jak na planie: R01 sam po prawej, dalej pary plecami do siebie (R02|R03, R04|R05…), przęsło 01 na dole; przejście po przęśle 08
+function palMap(bays, slots) {
+  const el = $('#palMap'); if (!el) return;
+  const short = n => String(n).replace(/^CORE\s+/i, '');
+  const RW = 26, U = 9, GAP = 22, AISLE = 30, rows = PAL.rows.map((r, ri) => ({ ri, bs: bays.filter(b => b.ri === ri) }));
+  const segH = b => b.w * U + 6;
+  const low = Math.max(0, ...rows.map(r => r.bs.slice(0, 8).reduce((a, b) => a + segH(b), 0))), high = Math.max(0, ...rows.map(r => r.bs.slice(8).reduce((a, b) => a + segH(b), 0)));
+  const H = low + (high ? GAP + high : 0) + 34;
+  let x = 0; const xs = []; rows.forEach((r, i) => { xs[i] = x; x += RW + (i === 0 || i % 2 === 0 ? AISLE : 2); });
+  const W = x - AISLE + 10;
+  const crossY = H - 22 - low - GAP;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" class="palsvg" role="img" aria-label="Mapa hali Nadarzyn">${high ? `<rect x="0" y="${crossY}" width="${W}" height="${GAP}" fill="#22c55e" opacity=".18"/><text x="4" y="${crossY + GAP / 2 + 3}" class="mn">przejście</text>` : ''}`;
+  rows.forEach((r, i) => {
+    const X = W - 10 - xs[i] - RW; let y = H - 22;
+    svg += `<text x="${X + RW / 2}" y="${H - 6}" text-anchor="middle" class="ml">R${String(r.ri + 1).padStart(2, '0')}</text>`;
+    r.bs.forEach((b, k) => {
+      if (k === 8) y = crossY; // przejście poprzeczne za przęsłem 08 – na jednej wysokości dla wszystkich rzędów
+      const h = segH(b), ss = slots.filter(q => q.b === b), used = ss.filter(q => q.r && !q.res).length, res = ss.filter(q => q.res).length, ms = [...new Set(ss.filter(q => q.r).map(q => q.r))];
+      const f = used ? (used / b.cap > .99 ? '#ef4444' : used / b.cap > .5 ? '#f59e0b' : '#22c55e') : res ? '#93c5fd' : 'transparent';
+      y -= h;
+      svg += `<g class="seg" data-ri="${b.ri}" data-bi="${b.bi}"><title>R${String(b.ri + 1).padStart(2, '0')} przęsło ${String(b.bi + 1).padStart(2, '0')} (${b.w} × ${b.h} = ${b.cap} miejsc): ${used} palet, ${res} zapas${ms.length ? '\n' + ms.map(m => short(m.p.name)).join('\n') : ''}</title><rect x="${X}" y="${y + 1}" width="${RW}" height="${h - 2}" rx="2" fill="${f}" fill-opacity="${used ? .55 : .35}" stroke="currentColor" stroke-opacity=".35"/><text x="${X + RW / 2}" y="${y + h / 2 + 3}" text-anchor="middle" class="mn">${String(b.bi + 1).padStart(2, '0')}</text></g>`;
+    });
+  });
+  el.innerHTML = svg + '</svg><div class="mleg"><span style="--c:#22c55e">do połowy</span><span style="--c:#f59e0b">ponad połowę</span><span style="--c:#ef4444">pełne</span><span style="--c:#93c5fd">sam zapas</span><span style="--c:transparent">wolne</span></div>';
+}
+$('#palMap') && ($('#palMap').onclick = e => { const g = e.target.closest('.seg'); if (!g) return; const t = document.getElementById('palbay-' + g.dataset.ri + '-' + g.dataset.bi); if (t) { t.scrollIntoView({ behavior: 'smooth', block: 'center' }); t.classList.add('hl'); setTimeout(() => t.classList.remove('hl'), 1600); } });
 $('#vPal').addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.pc) { PAL.cat[t.dataset.pc] = t.value; }
