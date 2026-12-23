@@ -1578,7 +1578,7 @@ const cardEls = new Map();
 // licznik zmienił wartość → krótkie „podbicie”
 function nBump(el, v) { if (v !== undefined) { if (el.textContent === String(v)) return; const first = el.textContent === ''; el.textContent = v; if (first) return; } el.classList.remove('nbump'); void el.offsetWidth; el.classList.add('nbump'); }
 // wersja strony: liczba zmian (commitów) w repozytorium razem z tą publikacją → 3.11 = 311 zmian; wpisywana przy każdej publikacji
-const PAGE_V = '3.31';
+const PAGE_V = '3.32';
 $('#ver').textContent = 'v' + PAGE_V; window.PAGE_VER = PAGE_V;
 const reduceMotion = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function tween(el, from, to) {
@@ -3917,52 +3917,53 @@ function renderPal() {
   const f = $('#palQ').value.trim().toLowerCase(), byCut = PAL.sort !== 'pl';
   const tbl = byCut ? rows.slice().sort(palCmp) : rows; let lastT = null;
   $('#palT').innerHTML = `<table class="palt"><tr><th>Model</th><th>Rodzaj</th><th>Szt.</th><th>Kart.</th><th>Palety</th></tr>${tbl.filter(r => !f || (r.p.name + ' ' + r.p.sku).toLowerCase().includes(f)).map(r => { const k = palKey(r.p), h = byCut && k.tl !== lastT ? `<tr class="palg"><td colspan="5">${esc(k.tl)}</td></tr>` : ''; lastT = k.tl; return h + `<tr><td>${esc(r.p.name)} <small class="mu">${esc(r.p.sku)}</small></td><td><select data-pc="${esc(r.p.id)}">${Object.entries(PAL_CAT).map(([k, v]) => `<option value="${k}"${k === r.c ? ' selected' : ''}>${v}</option>`).join('')}</select></td><td>${r.q}</td><td>${r.k}</td><td><b>${r.pc}</b> <small class="mu">(${r.pl.toLocaleString('pl-PL', { maximumFractionDigits: 1 })})</small></td></tr>`; }).join('')}</table>`;
-  // plan: każde miejsce paletowe osobno (rząd, przęsło, miejsce w szerokości, poziom od dołu); model zajmuje kolumny przęsła od dołu do góry
-  // każdy model dostaje co najmniej tyle miejsc, ile średnio przypada na model (zapas na dostawy), o ile starczy miejsca na regałach
+  // plan: każde miejsce paletowe osobno (rząd, przęsło, miejsce w szerokości, poziom od dołu); model stoi w kolumnie od dołu do góry
+  // poziom 0 (pod paletami): otwarte kartony z całą rozmiarówką – jedno miejsce na model, pod jego kolumną
   const order = rows.slice().sort(palCmp); // rodzaj → krój → kolor: np. bluzy regular czarne, navy, szare, potem oversize
   const slots = []; bays.forEach(b => { for (let x = 0; x < b.w; x++) for (let y = 0; y < b.h; y++) slots.push({ b, x, y }); });
-  const avg = order.length ? tp / order.length : 0, want = PAL.res === '' || PAL.res == null ? Math.max(1, Math.round(avg)) : Math.max(0, +PAL.res || 0);
-  let base = want; while (base > 0 && order.reduce((a, r) => a + Math.max(r.pc, base), 0) > slots.length) base--;
-  let si = 0, over = 0; const where = new Map();
-  // najlepiej: każdy model ma własne kolumny (palety nad swoimi kartonami); gdy kolumn za mało – modele dzielą kolumny
   const colL = []; bays.forEach(b => { for (let x = 0; x < b.w; x++) colL.push({ b, x, ss: slots.filter(q => q.b === b && q.x === x) }); });
-  const hh = Math.max(1, ...bays.map(b => b.h));
-  const nOf = r => Math.max(r.pc, base), colsA = r => Math.max(1, Math.ceil(nOf(r) / hh)), colsB = colsA;
-  const fitA = order.reduce((a, r) => a + colsA(r), 0) <= colL.length, fitB = fitA || order.reduce((a, r) => a + colsB(r), 0) <= colL.length;
-  const palMode = fitA ? 'A' : fitB ? 'B' : 'C';
-  if (palMode !== 'C') {
+  const hh = Math.max(1, ...bays.map(b => b.h)), nC = colL.length, sumPc = order.reduce((a, r) => a + r.pc, 0);
+  const own = order.length <= nC; let over = 0; const where = new Map(), colOf = []; // colOf[ci] = modele w kolumnie, od dołu
+  order.forEach((r, i) => { r.hue = Math.round(i * 137.5) % 360; r.n = r.pc; r.k = 0; });
+  if (own) {
+    // każdy model ma własne kolumny; wolne kolumny dostają po kolei modele najbardziej „zapchane” (palety / miejsca)
+    order.forEach(r => { r.k = Math.max(1, Math.ceil(r.pc / hh)); });
+    let extra = nC - order.reduce((a, r) => a + r.k, 0);
+    while (extra > 0) { let best = null; order.forEach(r => { if (!best || r.pc / (r.k * hh) > best.pc / (best.k * hh)) best = r; }); best.k++; extra--; }
     let ci = 0;
-    for (const r of order) { const mine = [], nc = palMode === 'A' ? colsA(r) : colsB(r); let k = 0;
-      for (let c = 0; c < nc; c++, ci++) for (const sl of colL[ci].ss) { sl.r = r; sl.res = k >= r.pc; mine.push(sl); k++; }
-      where.set(r.p.id, mine); }
-    si = colL.slice(0, ci).reduce((a, c) => a + c.ss.length, 0);
-  } else for (const r of order) {
-    const n = nOf(r); const mine = [];
-    for (let k = 0; k < n; k++) { if (si >= slots.length) { if (k < r.pc) over++; continue; } const sl = slots[si++]; sl.r = r; sl.res = k >= r.pc; mine.push(sl); }
-    where.set(r.p.id, mine);
+    order.forEach(r => { const mine = []; let k = 0; for (let c = 0; c < r.k; c++, ci++) { colOf[ci] = [r]; for (const sl of colL[ci].ss) { sl.r = r; sl.res = k >= r.pc; mine.push(sl); k++; } } where.set(r.p.id, mine); });
+  } else {
+    // modeli więcej niż kolumn: modele stoją po kolei, mniejsze dzielą kolumnę (model nie dzieli się między kolumny, jeśli się mieści);
+    // wolne miejsca rozdzielone jako zapas: najpierw +1 dla każdego (od największych), reszta proporcjonalnie do palet
+    const pack = () => { const out = []; let c = 0, f = 0;
+      for (const r of order) { let need = r.n; if (need <= hh && f + need > hh) { c++; f = 0; } if (need > hh && f) { c++; f = 0; }
+        const pos = []; while (need > 0) { pos.push([c, f]); f++; need--; if (f >= hh) { c++; f = 0; } } out.push(pos); }
+      return { out, used: c + (f ? 1 : 0) }; };
+    let R = Math.max(0, slots.length - sumPc); const big = order.slice().sort((a, b) => b.pc - a.pc);
+    for (const r of big) { if (R <= 0) break; r.n++; R--; }
+    if (R > 0) { const add = big.map(r => Math.floor(R * r.pc / Math.max(1, sumPc))); big.forEach((r, i) => { r.n += add[i]; }); }
+    let P = pack(), guard = 0;
+    while (P.used > nC && guard++ < 5000) { const r = big.slice().sort((a, b) => (b.n - b.pc) - (a.n - a.pc))[0]; if (!r || r.n <= r.pc) break; r.n--; P = pack(); }
+    order.forEach((r, i) => { const mine = []; P.out[i].forEach(([c, y], k) => { if (c >= nC) { if (k < r.pc) over++; return; } const sl = colL[c].ss[y]; if (!sl) { if (k < r.pc) over++; return; } sl.r = r; sl.res = k >= r.pc; mine.push(sl); (colOf[c] = colOf[c] || []).includes(r) || colOf[c].push(r); }); where.set(r.p.id, mine); });
   }
-  const free = slots.length - si, resN = slots.filter(x => x.res).length;
-  // poziom 0 (na dole, pod paletami): otwarte kartony do kompletacji – cała rozmiarówka modelu zajmuje jedno miejsce (szerokość palety)
-  // stoi pod pierwszą kolumną modelu; gdy ta jest zajęta przez inny model – w najbliższym wolnym miejscu dalej
-  order.forEach((r, i) => { r.hue = Math.round(i * 137.5) % 360; });
-  const cols = []; bays.forEach(b => { for (let x = 0; x < b.w; x++) { const ms = []; slots.filter(q => q.b === b && q.x === x && q.r).forEach(q => { if (!ms.includes(q.r)) ms.push(q.r); }); cols.push({ b, x, ms, pk: [] }); } });
-  const queue = [], pkBy = new Map(); order.forEach(r => { r.pkd = 0; });
-  cols.forEach(cl => {
-    cl.ms.forEach(r => { if (r.pkd) return; r.pkd = 1; queue.push({ r, z: r.zs.join(' ') }); });
-    if (queue.length) { const it = queue.shift(); it.far = !cl.ms.includes(it.r); cl.pk.push(it); pkBy.set(it.r, 'R' + (cl.b.ri + 1) + ' P' + (cl.b.bi + 1) + ' m' + (cl.x + 1) + (it.zs = it.z ? ' – ' + it.z : '')); }
-  });
-  const pkOver = queue.length;
+  // puste miejsca nad ostatnim modelem w kolumnie też są jego zapasem
+  colL.forEach((c, ci) => { const top = colOf[ci] && colOf[ci][colOf[ci].length - 1]; if (top) c.ss.forEach(sl => { if (!sl.r) { sl.r = top; sl.res = true; where.get(top.p.id).push(sl); } }); });
+  const usedS = slots.filter(x => x.r).length, free = slots.length - usedS, resN = slots.filter(x => x.res).length;
+  // poziom 0: model z dolnej palety kolumny (pierwsza kolumna modelu)
+  const cols = colL.map((c, ci) => ({ b: c.b, x: c.x, pk: [] })), pkBy = new Map();
+  colL.forEach((c, ci) => { const r = colOf[ci] && colOf[ci][0]; if (r && !pkBy.has(r)) { cols[ci].pk.push({ r, z: r.zs.join(' ') }); pkBy.set(r, 'R' + (c.b.ri + 1) + ' P' + (c.b.bi + 1) + ' m' + (c.x + 1) + (r.zs.length ? ' – ' + r.zs.join(' ') : '')); } });
+  const noPk = order.filter(r => !pkBy.has(r) && where.get(r.p.id).length);
   const short = n => String(n).replace(/^CORE\s+/i, '');
   const cellCol = r => `hsl(${r.hue} 70% 50%)`;
-  const head = `<div class="palinfo">Zapas na dostawy: każdy model ma min. <b>${base}</b> ${base === 1 ? 'miejsce' : base < 5 ? 'miejsca' : 'miejsc'} (średnio ${avg.toLocaleString('pl-PL', { maximumFractionDigits: 1 })} palety na model${base < want ? ', mniej niż średnia – brak miejsca' : ''}) · <label>min. miejsc na model <input type="number" min="0" id="palRes" value="${PAL.res === '' || PAL.res == null ? '' : PAL.res}" placeholder="auto"></label><br>
-    ${palMode !== 'C' ? '✓ Każdy model ma własne kolumny, a pod nimi na poziomie 0 otwarte kartony z całą rozmiarówką.' : '⚠ Za mało kolumn na osobne modele – modele dzielą kolumny, część kartonów stoi obok swoich palet.'}<br>
-    Zajęte: <b>${tp - over}</b> · zapas: <b>${resN}</b> · wolne: <b>${free}</b> z ${slots.length}${over ? ` · <span style="color:#ef4444">nie mieści się: ${over} palet</span>` : ''}<br>
-    Poziom 0 – otwarte kartony: ${cols.reduce((a, c) => a + c.pk.length, 0)} modeli${pkOver ? ` · <span style="color:#ef4444">nie mieści się: ${pkOver}</span>` : ''}${cols.some(c => c.pk.some(x => x.far)) ? ' · <span class="pkfar">obok</span> = karton nie pod swoją paletą' : ''}</div>`;
+  const needCols = Math.max(0, order.length - nC), rowCols = bays.length && PAL.rows[0] ? palBays(PAL.rows[0].b).reduce((a, w) => a + w, 0) : 0;
+  const head = `<div class="palinfo">${own ? `✓ Każdy model ma własną kolumnę: palety od dołu, a pod nimi (poziom 0) otwarte kartony z całą rozmiarówką.` : `⚠ Modeli jest ${order.length}, a kolumn ${nC} – własną kolumnę z kartonami pod paletami ma ${pkBy.size} modeli, mniejsze modele dzielą kolumny.${rowCols ? ` Żeby każdy miał swoją, brakuje ${needCols} kolumn (ok. ${Math.ceil(needCols / rowCols)} ${Math.ceil(needCols / rowCols) === 1 ? 'rząd' : 'rzędy'} jak rząd 1).` : ''}`}<br>
+    Palety: <b>${usedS - resN}</b> · zapas na dostawy: <b>${resN}</b> (pola w paski nad paletami swojego modelu) · wolne: <b>${free}</b> z ${slots.length}${over ? ` · <span style="color:#ef4444">nie mieści się: ${over} palet</span>` : ''}
+    ${noPk.length ? `<br><span class="pkfar">bez kartonów na poziomie 0: ${noPk.length}</span> – ${noPk.slice(0, 12).map(r => esc(short(r.p.name))).join(', ')}${noPk.length > 12 ? '…' : ''}` : ''}</div>`;
   const grid = bays.map(b => { const ss = slots.filter(x => x.b === b); if (!ss.some(x => x.r) && b !== bays[0]) return ''; let h = `<div class="palbay"><b>R${b.ri + 1} · przęsło ${b.bi + 1}</b><div class="palg2" style="grid-template-columns:repeat(${b.w},1fr)">`;
     for (let y = b.h - 1; y >= 0; y--) for (let x = 0; x < b.w; x++) { const sl = ss.find(q => q.x === x && q.y === y), r = sl && sl.r;
       h += r ? `<div class="pc${sl.res ? ' res' : ''}" style="--c:${cellCol(r)}" title="${esc(r.p.name)}${sl.res ? ' – zapas na dostawę' : ''} · miejsce ${x + 1}, poziom ${y + 1}">${esc(short(r.p.name))}${sl.res ? '<i>zapas</i>' : ''}</div>` : `<div class="pc fr" title="wolne · miejsce ${x + 1}, poziom ${y + 1}"></div>`; }
     h += '</div><div class="palg2 pk0" style="grid-template-columns:repeat(' + b.w + ',1fr)">';
-    for (let x = 0; x < b.w; x++) { const cl = cols.find(c => c.b === b && c.x === x); h += `<div class="pkc">${cl && cl.pk.length ? cl.pk.map(it => `<span class="pk${it.far ? ' far' : ''}" style="--c:${cellCol(it.r)}" title="${esc(it.r.p.name)} – otwarte kartony${it.z ? ': ' + esc(it.z) : ''}${it.far ? ' (nie pod swoją paletą)' : ''}">${esc(it.z || 'kartony')}</span>`).join('') : ''}</div>`; }
+    for (let x = 0; x < b.w; x++) { const cl = cols.find(c => c.b === b && c.x === x); h += `<div class="pkc">${cl && cl.pk.length ? cl.pk.map(it => `<span class="pk" style="--c:${cellCol(it.r)}" title="${esc(it.r.p.name)} – otwarte kartony${it.z ? ': ' + esc(it.z) : ''}">${esc(it.z || 'kartony')}</span>`).join('') : ''}</div>`; }
     return h + '<small class="mu">poziom 0 – otwarte kartony</small></div></div>'; }).join('');
   const lst = order.map(r => { const m = where.get(r.p.id) || [], cols = new Map(); m.forEach(sl => { const k = 'R' + (sl.b.ri + 1) + ' P' + (sl.b.bi + 1) + ' m' + (sl.x + 1); (cols.get(k) || cols.set(k, []).get(k)).push(sl.y + 1); });
     return `<div class="palli"><b>${esc(r.p.name)}</b> <small class="mu">${r.pc} pal.${m.length > r.pc ? ' + ' + (m.length - r.pc) + ' zapas' : ''}</small><br><small>${[...cols].map(([k, ys]) => k + ' poz. ' + (ys.length > 1 ? Math.min(...ys) + '–' + Math.max(...ys) : ys[0])).join(' · ')}${pkBy.get(r) ? '<br>kartony (poz. 0): ' + pkBy.get(r) : ''}</small></div>`; }).join('');
@@ -3974,7 +3975,6 @@ $('#vPal').addEventListener('change', e => {
   else if (t.dataset.r) { const r = PAL.rows[+t.dataset.r]; if (r) r[t.dataset.f] = t.dataset.f === 'h' ? Math.max(1, +t.value || 1) : t.value; t.blur(); }
   else if (t.id === 'palSrc') PAL.src = t.value;
   else if (t.id === 'palSort') PAL.sort = t.value;
-  else if (t.id === 'palRes') PAL.res = t.value === '' ? '' : Math.max(0, +t.value || 0);
   else if (['palB', 'palK', 'palI', 'palC'].includes(t.id)) PAL[t.id.slice(3).toLowerCase()] = Math.max(1, +t.value || 1);
   palSave(); renderPal();
 });
