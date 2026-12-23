@@ -348,6 +348,14 @@ dialog[open]{opacity:1;transform:none}
 
 /* Braki z BaseLinkera */
 #brBadge,#liBadge{display:inline-block;margin-left:6px;min-width:18px;padding:0 5px;border-radius:9px;background:#e5484d;color:#fff;font-size:11px;line-height:18px;vertical-align:1px}
+.palset{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:0 0 12px}.palset label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mu)}
+.palset input,.palset select,.palrows input{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx,inherit)}
+.palrows{margin:0 0 12px}.palrows>div>div{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0}.palrows input{width:110px}.palrows input.w{width:150px}
+.palcols{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px;margin-top:12px}@media (max-width:900px){.palcols{grid-template-columns:1fr}}
+.palt{width:100%;border-collapse:collapse;font-size:13px}.palt th{text-align:right;font-weight:600;color:var(--mu);padding:4px 6px}.palt th:first-child,.palt td:first-child{text-align:left}.palt td{padding:5px 6px;border-top:1px solid var(--bd);text-align:right;white-space:nowrap}.palt td:first-child{white-space:normal}
+.palt select{font:inherit;font-size:12px;padding:2px;border-radius:6px;border:1px solid var(--bd);background:transparent;color:inherit}
+.palb{padding:8px 0;border-top:1px solid var(--bd);font-size:13px}.palb b{display:block;margin-bottom:2px}.palb .full{color:var(--mu)}
+#palQ{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--bd);background:transparent;color:inherit;max-width:180px}
 .brhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin:0 0 10px}
 .dleft{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 12px;padding:10px 14px;border-radius:12px;border:1px solid var(--bd,#ccd);background:color-mix(in srgb,#f39c12 10%,transparent)}
 .dleft[hidden]{display:none}.dleft.z{background:color-mix(in srgb,#2ecc71 10%,transparent)}
@@ -1049,6 +1057,7 @@ body.xmas .card:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--xgold) 45%,tr
   <button data-v="map">Gdzie ciuszek?</button>
   <button data-v="br" id="brTab" hidden>Braki<b id="brBadge" hidden></b></button>
   <button data-v="li" id="liTab" hidden>Lista<b id="liBadge" hidden></b></button>
+  <button data-v="pal" id="palTab" hidden>Palety</button>
 </nav>
 
 <section id="vWh">
@@ -1111,6 +1120,22 @@ body.xmas .card:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--xgold) 45%,tr
   </div>
 </section>
 
+<section id="vPal" hidden>
+  <div class="brhead"><b>Palety na Nadarzyn</b><span class="mu">ile sztuk, kartonów i palet każdego modelu i jak to rozłożyć na regałach</span></div>
+  <div class="palset">
+    <label>Liczyć towar<select id="palSrc"><option value="all">W11 + Nadarzyn</option><option value="w11">Tylko W11</option><option value="nd">Tylko Nadarzyn</option></select></label>
+    <label>Bluzy i spodnie – szt. w kartonie<input type="number" min="1" id="palB" value="22"></label>
+    <label>Koszulki – szt. w kartonie<input type="number" min="1" id="palK" value="80"></label>
+    <label>Inne – szt. w kartonie<input type="number" min="1" id="palI" value="80"></label>
+    <label>Kartonów na paletę<input type="number" min="1" id="palC" value="20"></label>
+  </div>
+  <div class="palrows"><b>Regały</b> <small class="mu">przęsła zapisuj jako „ile przęseł x ile palet na szerokość”, np. 9x3+1x2</small><div id="palR"></div><button type="button" id="palRAdd">+ Dodaj rząd</button></div>
+  <div class="sumrow" id="palSum"></div>
+  <div class="palcols">
+    <div class="stc card"><div class="stch"><b>Modele</b><input type="search" id="palQ" placeholder="Szukaj modelu" aria-label="Szukaj modelu"></div><div id="palT"></div></div>
+    <div class="stc card"><div class="stch"><b>Plan rozkładu</b><small>modele po kolei: rząd → przęsło, każdy model od nowej palety</small></div><div id="palPlan"></div></div>
+  </div>
+</section>
 <section id="vLi" hidden>
   <div class="brhead"><b>Lista – do dołożenia</b><span id="liN" class="mu"></span><select id="liSort" class="hsort" aria-label="Kolejność listy"><option value="">Kolejność dodania</option><option value="typ">Typ ubrania</option></select></div>
   <div class="liadd">
@@ -1545,7 +1570,7 @@ const cardEls = new Map();
 // licznik zmienił wartość → krótkie „podbicie”
 function nBump(el, v) { if (v !== undefined) { if (el.textContent === String(v)) return; const first = el.textContent === ''; el.textContent = v; if (first) return; } el.classList.remove('nbump'); void el.offsetWidth; el.classList.add('nbump'); }
 // wersja strony: liczba zmian (commitów) w repozytorium razem z tą publikacją → 3.11 = 311 zmian; wpisywana przy każdej publikacji
-const PAGE_V = '3.23';
+const PAGE_V = '3.24';
 $('#ver').textContent = 'v' + PAGE_V; window.PAGE_VER = PAGE_V;
 const reduceMotion = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function tween(el, from, to) {
@@ -1917,6 +1942,7 @@ function fszOpts(cur) {
 });
 $('#fB').onclick = () => { const b = $('#fBar'); b.hidden = !b.hidden; $('#fB').setAttribute('aria-expanded', String(!b.hidden)); };
 function render() {
+  if (view === 'pal') setTimeout(renderPal); // stany się zmieniły – przelicz palety
   const q = $('#q').value.trim().toLowerCase();
   const fil = $('#fFil').value, fsz = $('#fSz').value, srt = $('#fSort').value;
   fszOpts(fsz);
@@ -3814,10 +3840,12 @@ async function loadStats() {
 function statsRefresh() { if (view === 'st' && unlocked) { clearTimeout(stTimer); stTimer = setTimeout(loadStats, 600); } }
 var stAxFit = () => {}; addEventListener('resize', () => stAxFit());
 function resetStats() { stRecs = null; ['#stSum', '#stChart', '#stAx', '#stPer', '#stProd', '#stIns'].forEach(q => { $(q).innerHTML = ''; }); }
-const viewFromHash = () => location.hash === '#statystyki' ? 'st' : /^#mapa(\/|$)/.test(location.hash) ? 'map' : location.hash === '#braki' && brView() ? 'br' : location.hash === '#lista' && slUser() ? 'li' : 'wh';
+const viewFromHash = () => location.hash === '#statystyki' ? 'st' : /^#mapa(\/|$)/.test(location.hash) ? 'map' : location.hash === '#braki' && brView() ? 'br' : location.hash === '#lista' && slUser() ? 'li' : location.hash === '#palety' && user === 'delma' ? 'pal' : 'wh';
 function showView(v) {
   if (!unlocked) return;
-  view = v; $('#vWh').hidden = v !== 'wh'; $('#vSt').hidden = v !== 'st'; $('#vMap').hidden = v !== 'map'; $('#vBr').hidden = v !== 'br'; $('#vLi').hidden = v !== 'li';
+  view = v; $('#vWh').hidden = v !== 'wh'; $('#vSt').hidden = v !== 'st'; $('#vMap').hidden = v !== 'map'; $('#vBr').hidden = v !== 'br'; $('#vLi').hidden = v !== 'li'; $('#vPal').hidden = v !== 'pal';
+  if (v === 'pal' && user !== 'delma') { v = view = 'wh'; $('#vPal').hidden = true; $('#vWh').hidden = false; }
+  if (v === 'pal') renderPal();
   if (v === 'li' && !slUser()) { v = view = 'wh'; $('#vLi').hidden = true; $('#vWh').hidden = false; }
   if (v === 'li') renderLista();
   if (v === 'br' && !brView()) { v = view = 'wh'; $('#vBr').hidden = true; $('#vWh').hidden = false; }
@@ -3833,7 +3861,57 @@ function showView(v) {
   if (v === 'st') { stAnim = true; if (stRecs) renderStats(); else $('#stPer').innerHTML = '<p class="mu" style="padding:12px;margin:0">Ładowanie…</p>'; loadStats(); }
 }
 window.addEventListener('hashchange', () => showView(viewFromHash()));
-document.querySelector('.tabs').onclick = e => { const b = e.target.closest('button[data-v]'); if (b) location.hash = { st: '#statystyki', map: '#mapa', wh: '#magazyn', br: '#braki', li: '#lista' }[b.dataset.v]; };
+
+// --- Palety na Nadarzyn (delma): sztuki → kartony → palety dla każdego modelu i rozkład na regałach; ustawienia w przeglądarce
+const PAL_DEF = { src: 'all', b: 22, k: 80, i: 80, c: 20, rows: [{ b: '9x3+1x2', h: 5 }], cat: {} };
+let PAL = (() => { try { return Object.assign({}, PAL_DEF, JSON.parse(localStorage.getItem('w11pal') || '{}')); } catch (e) { return Object.assign({}, PAL_DEF); } })();
+const palSave = () => { try { localStorage.setItem('w11pal', JSON.stringify(PAL)); } catch (e) {} };
+const PAL_CAT = { b: 'Bluza/spodnie', k: 'Koszulka', i: 'Inne' };
+function palCat(p) {
+  if (PAL.cat[p.id]) return PAL.cat[p.id];
+  const n = p.name || '';
+  if (/HOODIE|CREWNECK|ZIP|BLUZ|SWEAT|JOGGER|SPODNIE|PANTS|TRACKSUIT|DRES|JACKET|KURTK|PUFFER|VEST/i.test(n)) return 'b';
+  if (/T-?SHIRT|TEE\b|TANK|TOP\b|LONGSLEEVE|JERSEY|KOSZUL|SHORTS|SZORT|POLO|BRA\b|LEGGIN|RASHGUARD/i.test(n)) return 'k';
+  return 'i';
+}
+// przęsła rzędu: „9x3+1x2” → [3,3,…,3,2]
+const palBays = t => String(t || '').split('+').flatMap(x => { const m = x.trim().match(/^(\d+)\s*[x×*]\s*(\d+)$/i); return m ? Array(Math.min(+m[1], 99)).fill(+m[2]) : []; });
+function renderPal() {
+  if (view !== 'pal') return;
+  $('#palSrc').value = PAL.src; $('#palB').value = PAL.b; $('#palK').value = PAL.k; $('#palI').value = PAL.i; $('#palC').value = PAL.c;
+  if (!$('#palR').contains(document.activeElement)) $('#palR').innerHTML = PAL.rows.map((r, i) => `<div>Rząd ${i + 1}: przęsła <input class="w" data-r="${i}" data-f="b" value="${esc(r.b)}"> wysokość <input type="number" min="1" data-r="${i}" data-f="h" value="${r.h}"> palet <small class="mu">= ${palBays(r.b).length} przęseł, ${palBays(r.b).reduce((a, w) => a + w, 0) * r.h} miejsc</small>${PAL.rows.length > 1 ? ` <button type="button" data-del="${i}">✕</button>` : ''}</div>`).join('');
+  const per = { b: Math.max(1, +PAL.b || 22), k: Math.max(1, +PAL.k || 80), i: Math.max(1, +PAL.i || 80) }, cpp = Math.max(1, +PAL.c || 20);
+  const rows = S.products.map(p => {
+    const w = Object.values(toObj(p.sizes)).reduce((a, v) => a + Math.max(0, Number(v) || 0), 0), n = Object.values(toObj(p.nd)).reduce((a, v) => a + Math.max(0, Number(v) || 0), 0);
+    const q = PAL.src === 'w11' ? w : PAL.src === 'nd' ? n : w + n, c = palCat(p), k = Math.ceil(q / per[c]);
+    return { p, q, c, k, pl: k / cpp, pc: Math.ceil(k / cpp) };
+  }).filter(r => r.q > 0).sort((a, b) => b.pl - a.pl || a.p.name.localeCompare(b.p.name, 'pl'));
+  const tq = rows.reduce((a, r) => a + r.q, 0), tk = rows.reduce((a, r) => a + r.k, 0), tp = rows.reduce((a, r) => a + r.pc, 0), mix = Math.ceil(tk / cpp);
+  const bays = PAL.rows.flatMap((r, ri) => palBays(r.b).map((w, bi) => ({ ri, bi, cap: w * Math.max(1, +r.h || 1), w, h: Math.max(1, +r.h || 1) }))), cap = bays.reduce((a, b) => a + b.cap, 0);
+  const tile = (l, v, sub, c = '') => `<div class="tile ${c}"><small>${l}</small><b>${v}</b><small>${sub || '&nbsp;'}</small></div>`;
+  $('#palSum').innerHTML = tile('Sztuk', tq.toLocaleString('pl-PL'), rows.length + ' modeli', 'cin') + tile('Kartonów', tk.toLocaleString('pl-PL'), '', 'cavg') + tile('Palet', tp.toLocaleString('pl-PL'), mix < tp ? 'łącząc resztki: ' + mix : '', 'cout')
+    + tile('Miejsc na regałach', cap.toLocaleString('pl-PL'), cap ? Math.round(tp / cap * 100) + '% zajęte' + (tp > cap ? ' – brakuje ' + (tp - cap) : '') : '', 'cnet');
+  const f = $('#palQ').value.trim().toLowerCase();
+  $('#palT').innerHTML = `<table class="palt"><tr><th>Model</th><th>Rodzaj</th><th>Szt.</th><th>Kart.</th><th>Palety</th></tr>${rows.filter(r => !f || (r.p.name + ' ' + r.p.sku).toLowerCase().includes(f)).map(r => `<tr><td>${esc(r.p.name)} <small class="mu">${esc(r.p.sku)}</small></td><td><select data-pc="${esc(r.p.id)}">${Object.entries(PAL_CAT).map(([k, v]) => `<option value="${k}"${k === r.c ? ' selected' : ''}>${v}</option>`).join('')}</select></td><td>${r.q}</td><td>${r.k}</td><td><b>${r.pc}</b> <small class="mu">(${r.pl.toLocaleString('pl-PL', { maximumFractionDigits: 1 })})</small></td></tr>`).join('')}</table>`;
+  // plan: modele pogrupowane rodzajem, największe najpierw; każdy model zajmuje pełne palety (ostatnia może być niepełna)
+  const order = ['b', 'k', 'i'].flatMap(c => rows.filter(r => r.c === c)); let bi = 0, used = 0; const plan = bays.map(b => ({ b, it: [] }));
+  let over = 0;
+  for (const r of order) { let left = r.pc; while (left > 0) { if (bi >= plan.length) { over += left; break; } const fr = plan[bi].b.cap - used, n = Math.min(fr, left); plan[bi].it.push([r.p.name, n]); used += n; left -= n; if (used >= plan[bi].b.cap) { bi++; used = 0; } } }
+  $('#palPlan').innerHTML = plan.filter(x => x.it.length).map(x => `<div class="palb"><b>Rząd ${x.b.ri + 1}, przęsło ${x.b.bi + 1} <small class="mu">(${x.b.w} × ${x.b.h} = ${x.b.cap} miejsc, zajęte ${x.it.reduce((a, i) => a + i[1], 0)})</small></b>${x.it.map(([n, c]) => esc(n) + ' × ' + c).join('<br>')}</div>`).join('')
+    + (over ? `<div class="palb" style="color:#ef4444"><b>Nie mieści się: ${over} palet</b>Dodaj rząd albo przęsła.</div>` : '') || '<p class="mu">Brak towaru do policzenia.</p>';
+}
+$('#vPal').addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.pc) { PAL.cat[t.dataset.pc] = t.value; }
+  else if (t.dataset.r) { const r = PAL.rows[+t.dataset.r]; if (r) r[t.dataset.f] = t.dataset.f === 'h' ? Math.max(1, +t.value || 1) : t.value; t.blur(); }
+  else if (t.id === 'palSrc') PAL.src = t.value;
+  else if (['palB', 'palK', 'palI', 'palC'].includes(t.id)) PAL[t.id.slice(3).toLowerCase()] = Math.max(1, +t.value || 1);
+  palSave(); renderPal();
+});
+$('#palQ').oninput = () => renderPal();
+$('#palRAdd').onclick = () => { PAL.rows.push({ b: '10x3', h: 5 }); palSave(); renderPal(); };
+$('#palR').onclick = e => { const b = e.target.closest('[data-del]'); if (!b) return; PAL.rows.splice(+b.dataset.del, 1); palSave(); renderPal(); };
+document.querySelector('.tabs').onclick = e => { const b = e.target.closest('button[data-v]'); if (b) location.hash = { st: '#statystyki', map: '#mapa', wh: '#magazyn', br: '#braki', li: '#lista', pal: '#palety' }[b.dataset.v]; };
 $('#stSeg').onclick = e => {
   const b = e.target.closest('button[data-p]'); if (!b) return;
   per = b.dataset.p; stAnim = true;
@@ -4511,7 +4589,7 @@ function showWho() {
   $('#rstBox').hidden = user !== 'delma';
   document.body.classList.toggle('ro', !!user && !canEdit());
   setTimeout(stApply, 0); setTimeout(audApply, 0);
-  $('#slH').hidden = $('#slDr').hidden = $('#slHB').hidden = !slUser(); $('#brTab').hidden = !brView(); $('#liTab').hidden = !slUser(); $('#secB').hidden = user !== 'delma'; presPanel(user === 'delma'); if (!slUser()) slWipe(); else { slWipe(); slShow(false); }
+  $('#slH').hidden = $('#slDr').hidden = $('#slHB').hidden = !slUser(); $('#brTab').hidden = !brView(); $('#liTab').hidden = !slUser(); $('#palTab').hidden = user !== 'delma'; $('#secB').hidden = user !== 'delma'; presPanel(user === 'delma'); if (!slUser()) slWipe(); else { slWipe(); slShow(false); }
   $('#who').innerHTML = user ? 'Zalogowano jako <b>' + esc(cap(user)) + '</b>' + (canEdit() ? '' : '<span class="role">' + esc(roleName()) + '</span>') + ' · <a href="#" id="lo">Wyloguj</a>' : '';
 }
 // --- obecność: kto jest zalogowany i gdzie jest (zakładka / okno / gra). Zapis: każdy swój wpis; odczyt: tylko delma (reguły)
