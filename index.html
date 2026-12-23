@@ -354,6 +354,7 @@ dialog[open]{opacity:1;transform:none}
 .palcols{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px;margin-top:12px}@media (max-width:900px){.palcols{grid-template-columns:1fr}}
 .palt{width:100%;border-collapse:collapse;font-size:13px}.palt th{text-align:right;font-weight:600;color:var(--mu);padding:4px 6px}.palt th:first-child,.palt td:first-child{text-align:left}.palt td{padding:5px 6px;border-top:1px solid var(--bd);text-align:right;white-space:nowrap}.palt td:first-child{white-space:normal}
 .palt select{font:inherit;font-size:12px;padding:2px;border-radius:6px;border:1px solid var(--bd);background:transparent;color:inherit}
+.palt tr.palg td{font-weight:700;color:var(--ac);padding-top:10px;border-top:0}#palSort{font:inherit;font-size:13px;padding:5px;border-radius:8px;border:1px solid var(--bd);background:transparent;color:inherit}
 .palb{padding:8px 0;border-top:1px solid var(--bd);font-size:13px}.palb b{display:block;margin-bottom:2px}.palb .full{color:var(--mu)}
 #palQ{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--bd);background:transparent;color:inherit;max-width:180px}
 .brhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin:0 0 10px}
@@ -1132,8 +1133,8 @@ body.xmas .card:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--xgold) 45%,tr
   <div class="palrows"><b>Regały</b> <small class="mu">przęsła zapisuj jako „ile przęseł x ile palet na szerokość”, np. 9x3+1x2</small><div id="palR"></div><button type="button" id="palRAdd">+ Dodaj rząd</button></div>
   <div class="sumrow" id="palSum"></div>
   <div class="palcols">
-    <div class="stc card"><div class="stch"><b>Modele</b><input type="search" id="palQ" placeholder="Szukaj modelu" aria-label="Szukaj modelu"></div><div id="palT"></div></div>
-    <div class="stc card"><div class="stch"><b>Plan rozkładu</b><small>modele po kolei: rząd → przęsło, każdy model od nowej palety</small></div><div id="palPlan"></div></div>
+    <div class="stc card"><div class="stch"><b>Modele</b><select id="palSort" aria-label="Kolejność modeli"><option value="cut">Rodzaj, kolor, krój</option><option value="pl">Najwięcej palet</option></select><input type="search" id="palQ" placeholder="Szukaj modelu" aria-label="Szukaj modelu"></div><div id="palT"></div></div>
+    <div class="stc card"><div class="stch"><b>Plan rozkładu</b><small>rodzaj → kolor → krój, po kolei: rząd → przęsło; każdy model od nowej palety</small></div><div id="palPlan"></div></div>
   </div>
 </section>
 <section id="vLi" hidden>
@@ -1570,7 +1571,7 @@ const cardEls = new Map();
 // licznik zmienił wartość → krótkie „podbicie”
 function nBump(el, v) { if (v !== undefined) { if (el.textContent === String(v)) return; const first = el.textContent === ''; el.textContent = v; if (first) return; } el.classList.remove('nbump'); void el.offsetWidth; el.classList.add('nbump'); }
 // wersja strony: liczba zmian (commitów) w repozytorium razem z tą publikacją → 3.11 = 311 zmian; wpisywana przy każdej publikacji
-const PAGE_V = '3.25';
+const PAGE_V = '3.26';
 $('#ver').textContent = 'v' + PAGE_V; window.PAGE_VER = PAGE_V;
 const reduceMotion = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function tween(el, from, to) {
@@ -3875,11 +3876,22 @@ function palCat(p) {
   if (/T-?SHIRT|TEE\b|TANK|TOP\b|LONGSLEEVE|JERSEY|KOSZUL|SHORTS|SZORT|POLO|BRA\b|LEGGIN|RASHGUARD/i.test(n)) return 'k';
   return 'i';
 }
+// układanie: rodzaj ubrania → kolor → krój → linia; wszystko z nazwy modelu
+const PAL_TYPES = [['ZIP HOODIE', /ZIP/i], ['Bluza z kapturem', /HOODIE|KAPTUR/i], ['Bluza', /CREWNECK|SWEAT|BLUZ/i], ['Kurtka', /JACKET|KURTK|PUFFER|VEST/i], ['Dres', /TRACKSUIT|DRES/i], ['Spodnie', /JOGGER|SPODNIE|PANTS/i], ['Szorty', /SHORTS|SZORT/i], ['Longsleeve', /LONGSLEEVE/i], ['Koszulka', /T-?SHIRT|TEE\b|KOSZUL|JERSEY|POLO/i], ['Tank top', /TANK/i], ['Top / stanik', /TOP\b|BRA\b/i], ['Legginsy', /LEGGIN/i], ['Czapka', /HAT|CAP|BEANIE|CZAPK/i]];
+const PAL_CUTS = ['STRAIGHT LEG OVERSIZE', 'OVERSIZE', 'REGULAR', 'SLIM', 'COMPRESSION', 'CROP', 'BOXY'];
+const PAL_COL = ['BLACK', 'GRAY', 'GREY', 'WHITE', 'NAVY', 'BLUE', 'GREEN', 'KHAKI', 'BROWN', 'BEIGE', 'CREAM', 'RED', 'CHERRY', 'PINK', 'PURPLE'];
+function palKey(p) {
+  const n = String(p.name || '').toUpperCase(), ti = PAL_TYPES.findIndex(([, r]) => r.test(n)), t = ti < 0 ? PAL_TYPES.length : ti;
+  const cut = PAL_CUTS.find(c => n.includes(c)) || '', after = cut ? n.slice(n.lastIndexOf(cut) + cut.length).trim() : '';
+  const col = after || n.split(/\s+/).slice(-2).join(' '), ci = PAL_COL.findIndex(c => col.includes(c));
+  return { t, tl: ti < 0 ? 'Inne' : PAL_TYPES[ti][0], col, ci: ci < 0 ? 99 : ci, cut, line: n.split(/\s+/)[0] };
+}
+const palCmp = (a, b) => { const x = palKey(a.p), y = palKey(b.p); return x.t - y.t || x.ci - y.ci || x.col.localeCompare(y.col) || PAL_CUTS.indexOf(x.cut) - PAL_CUTS.indexOf(y.cut) || x.line.localeCompare(y.line) || a.p.name.localeCompare(b.p.name, 'pl'); };
 // przęsła rzędu: „9x3+1x2” → [3,3,…,3,2]
 const palBays = t => String(t || '').split('+').flatMap(x => { const m = x.trim().match(/^(\d+)\s*[x×*]\s*(\d+)$/i); return m ? Array(Math.min(+m[1], 99)).fill(+m[2]) : []; });
 function renderPal() {
   if (view !== 'pal') return;
-  $('#palSrc').value = PAL.src; $('#palB').value = PAL.b; $('#palK').value = PAL.k; $('#palI').value = PAL.i; $('#palC').value = PAL.c;
+  $('#palSrc').value = PAL.src; $('#palSort').value = PAL.sort === 'pl' ? 'pl' : 'cut'; $('#palB').value = PAL.b; $('#palK').value = PAL.k; $('#palI').value = PAL.i; $('#palC').value = PAL.c;
   if (!$('#palR').contains(document.activeElement)) $('#palR').innerHTML = PAL.rows.map((r, i) => `<div>Rząd ${i + 1}: przęsła <input class="w" data-r="${i}" data-f="b" value="${esc(r.b)}"> wysokość <input type="number" min="1" data-r="${i}" data-f="h" value="${r.h}"> palet <small class="mu">= ${palBays(r.b).length} przęseł, ${palBays(r.b).reduce((a, w) => a + w, 0) * r.h} miejsc</small>${PAL.rows.length > 1 ? ` <button type="button" data-del="${i}">✕</button>` : ''}</div>`).join('');
   const per = { b: Math.max(1, +PAL.b || 22), k: Math.max(1, +PAL.k || 80), i: Math.max(1, +PAL.i || 80) }, cpp = Math.max(1, +PAL.c || 16);
   const rows = S.products.map(p => {
@@ -3892,10 +3904,11 @@ function renderPal() {
   const tile = (l, v, sub, c = '') => `<div class="tile ${c}"><small>${l}</small><b>${v}</b><small>${sub || '&nbsp;'}</small></div>`;
   $('#palSum').innerHTML = tile('Sztuk', tq.toLocaleString('pl-PL'), rows.length + ' modeli', 'cin') + tile('Kartonów', tk.toLocaleString('pl-PL'), '', 'cavg') + tile('Palet', tp.toLocaleString('pl-PL'), mix < tp ? 'łącząc resztki: ' + mix : '', 'cout')
     + tile('Miejsc na regałach', cap.toLocaleString('pl-PL'), cap ? Math.round(tp / cap * 100) + '% zajęte' + (tp > cap ? ' – brakuje ' + (tp - cap) : '') : '', 'cnet');
-  const f = $('#palQ').value.trim().toLowerCase();
-  $('#palT').innerHTML = `<table class="palt"><tr><th>Model</th><th>Rodzaj</th><th>Szt.</th><th>Kart.</th><th>Palety</th></tr>${rows.filter(r => !f || (r.p.name + ' ' + r.p.sku).toLowerCase().includes(f)).map(r => `<tr><td>${esc(r.p.name)} <small class="mu">${esc(r.p.sku)}</small></td><td><select data-pc="${esc(r.p.id)}">${Object.entries(PAL_CAT).map(([k, v]) => `<option value="${k}"${k === r.c ? ' selected' : ''}>${v}</option>`).join('')}</select></td><td>${r.q}</td><td>${r.k}</td><td><b>${r.pc}</b> <small class="mu">(${r.pl.toLocaleString('pl-PL', { maximumFractionDigits: 1 })})</small></td></tr>`).join('')}</table>`;
+  const f = $('#palQ').value.trim().toLowerCase(), byCut = PAL.sort !== 'pl';
+  const tbl = byCut ? rows.slice().sort(palCmp) : rows; let lastT = null;
+  $('#palT').innerHTML = `<table class="palt"><tr><th>Model</th><th>Rodzaj</th><th>Szt.</th><th>Kart.</th><th>Palety</th></tr>${tbl.filter(r => !f || (r.p.name + ' ' + r.p.sku).toLowerCase().includes(f)).map(r => { const k = palKey(r.p), h = byCut && k.tl !== lastT ? `<tr class="palg"><td colspan="5">${esc(k.tl)}</td></tr>` : ''; lastT = k.tl; return h + `<tr><td>${esc(r.p.name)} <small class="mu">${esc(r.p.sku)}</small></td><td><select data-pc="${esc(r.p.id)}">${Object.entries(PAL_CAT).map(([k, v]) => `<option value="${k}"${k === r.c ? ' selected' : ''}>${v}</option>`).join('')}</select></td><td>${r.q}</td><td>${r.k}</td><td><b>${r.pc}</b> <small class="mu">(${r.pl.toLocaleString('pl-PL', { maximumFractionDigits: 1 })})</small></td></tr>`; }).join('')}</table>`;
   // plan: modele pogrupowane rodzajem, największe najpierw; każdy model zajmuje pełne palety (ostatnia może być niepełna)
-  const order = ['b', 'k', 'i'].flatMap(c => rows.filter(r => r.c === c)); let bi = 0, used = 0; const plan = bays.map(b => ({ b, it: [] }));
+  const order = rows.slice().sort(palCmp); // rodzaj → kolor → krój: te same bluzy i kolory obok siebie let bi = 0, used = 0; const plan = bays.map(b => ({ b, it: [] }));
   let over = 0;
   for (const r of order) { let left = r.pc; while (left > 0) { if (bi >= plan.length) { over += left; break; } const fr = plan[bi].b.cap - used, n = Math.min(fr, left); plan[bi].it.push([r.p.name, n]); used += n; left -= n; if (used >= plan[bi].b.cap) { bi++; used = 0; } } }
   $('#palPlan').innerHTML = plan.filter(x => x.it.length).map(x => `<div class="palb"><b>Rząd ${x.b.ri + 1}, przęsło ${x.b.bi + 1} <small class="mu">(${x.b.w} × ${x.b.h} = ${x.b.cap} miejsc, zajęte ${x.it.reduce((a, i) => a + i[1], 0)})</small></b>${x.it.map(([n, c]) => esc(n) + ' × ' + c).join('<br>')}</div>`).join('')
@@ -3906,6 +3919,7 @@ $('#vPal').addEventListener('change', e => {
   if (t.dataset.pc) { PAL.cat[t.dataset.pc] = t.value; }
   else if (t.dataset.r) { const r = PAL.rows[+t.dataset.r]; if (r) r[t.dataset.f] = t.dataset.f === 'h' ? Math.max(1, +t.value || 1) : t.value; t.blur(); }
   else if (t.id === 'palSrc') PAL.src = t.value;
+  else if (t.id === 'palSort') PAL.sort = t.value;
   else if (['palB', 'palK', 'palI', 'palC'].includes(t.id)) PAL[t.id.slice(3).toLowerCase()] = Math.max(1, +t.value || 1);
   palSave(); renderPal();
 });
