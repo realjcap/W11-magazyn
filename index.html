@@ -359,7 +359,8 @@ dialog[open]{opacity:1;transform:none}
 .palgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.palbay>b{display:block;font-size:12px;margin-bottom:4px}
 .palg2{display:grid;gap:3px}.palg2 .pc{min-height:38px;border-radius:5px;padding:3px 4px;font-size:10.5px;line-height:1.15;background:color-mix(in srgb,var(--c) 22%,transparent);border-left:3px solid var(--c);overflow:hidden;word-break:break-word}
 .palg2 .pc.res{background:repeating-linear-gradient(135deg,transparent 0 5px,color-mix(in srgb,var(--c) 14%,transparent) 5px 10px);border-left-style:dashed;color:var(--mu)}.palg2 .pc i{display:block;font-style:normal;font-size:9.5px;opacity:.8}
-.palg2.pk0{margin-top:3px;border-top:2px solid var(--bd);padding-top:3px}.pkc{display:grid;grid-template-columns:1fr 1fr;gap:2px;min-height:22px;align-content:start}.pk.w2{grid-column:span 2}
+.palg2.pk0{margin-top:3px;border-top:2px solid var(--bd);padding-top:3px}.pkc{min-height:22px}.pk0b{display:grid;grid-template-columns:1fr 1fr;gap:2px;padding:3px;border-radius:5px;background:color-mix(in srgb,var(--c) 18%,transparent);border-bottom:3px solid var(--c)}
+.pk0b span{font-size:10px;font-weight:700;text-align:center;padding:1px 0;border-radius:3px;background:color-mix(in srgb,var(--c) 35%,transparent)}.pk0b span.no{background:transparent;opacity:.3;font-weight:400}.pk0b em{grid-column:span 2;font-size:9.5px;font-style:normal;text-align:center}
 .pk{font-size:10px;font-weight:700;text-align:center;padding:3px 2px;border-radius:4px;background:color-mix(in srgb,var(--c) 30%,transparent);border-bottom:2px solid var(--c);overflow:hidden;word-break:break-word}.pk.far,.pkfar{outline:1px dashed #ef4444;outline-offset:-1px}.palbay>small{display:block;font-size:10px;margin-top:2px}
 .palg2 .pc.fr{background:transparent;border:1px dashed var(--bd)}.palld{margin-top:12px;font-size:13px}.palld summary{cursor:pointer;font-weight:600}.palli{padding:6px 0;border-top:1px solid var(--bd)}
 .palb{padding:8px 0;border-top:1px solid var(--bd);font-size:13px}.palb b{display:block;margin-bottom:2px}.palb .full{color:var(--mu)}
@@ -1578,7 +1579,7 @@ const cardEls = new Map();
 // licznik zmienił wartość → krótkie „podbicie”
 function nBump(el, v) { if (v !== undefined) { if (el.textContent === String(v)) return; const first = el.textContent === ''; el.textContent = v; if (first) return; } el.classList.remove('nbump'); void el.offsetWidth; el.classList.add('nbump'); }
 // wersja strony: liczba zmian (commitów) w repozytorium razem z tą publikacją → 3.11 = 311 zmian; wpisywana przy każdej publikacji
-const PAGE_V = '3.33';
+const PAGE_V = '3.34';
 $('#ver').textContent = 'v' + PAGE_V; window.PAGE_VER = PAGE_V;
 const reduceMotion = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function tween(el, from, to) {
@@ -3946,36 +3947,32 @@ function renderPal() {
     for (const r of big) { if (R <= 0) break; r.n++; R--; }
     if (R > 0) { const add = big.map(r => Math.floor(R * r.pc / Math.max(1, sumPc))); big.forEach((r, i) => { r.n += add[i]; }); }
     const fit = uw => { let P = pack(uw), guard = 0; while (P.used > nC && guard++ < 5000) { const r = big.slice().sort((a, b) => (b.n - b.pc) - (a.n - a.pc))[0]; if (!r || r.n <= r.pc) break; r.n--; P = pack(uw); } return P; };
-    const n0 = order.map(r => r.n); let P = fit(true);
-    if (P.used > nC) { order.forEach((r, i) => { r.n = n0[i]; }); P = fit(false); }
+    const P = fit(false);
     order.forEach((r, i) => { const mine = []; P.out[i].forEach(([c, y], k) => { if (c >= nC) { if (k < r.pc) over++; return; } const sl = colL[c].ss[y]; if (!sl) { if (k < r.pc) over++; return; } sl.r = r; sl.res = k >= r.pc; mine.push(sl); (colOf[c] = colOf[c] || []).includes(r) || colOf[c].push(r); }); where.set(r.p.id, mine); });
   }
   // puste miejsca nad ostatnim modelem w kolumnie też są jego zapasem
   colL.forEach((c, ci) => { const top = colOf[ci] && colOf[ci][colOf[ci].length - 1]; if (top) c.ss.forEach(sl => { if (!sl.r) { sl.r = top; sl.res = true; where.get(top.p.id).push(sl); } }); });
   const usedS = slots.filter(x => x.r).length, free = slots.length - usedS, resN = slots.filter(x => x.res).length;
-  // poziom 0: pod każdą kolumną 2 kartony w głąb; bluzy/spodnie – 1 karton na szerokość (2 jednostki), koszulki i reszta – 2 (po 1 jednostce) → 4 jednostki
-  // każdy model ma jeden stos z całą rozmiarówką, pod swoją kolumną; gdy tam brak miejsca – w najbliższej kolumnie z wolnym miejscem
-  const cols = colL.map(c => ({ b: c.b, x: c.x, pk: [], u: 0 })), pkBy = new Map(), mu = r => r.c === 'b' ? 2 : 1;
-  const put = (ci, r, far) => { cols[ci].pk.push({ r, z: r.zs.join(' '), far }); cols[ci].u += mu(r); const c = colL[ci]; pkBy.set(r, 'R' + (c.b.ri + 1) + ' P' + (c.b.bi + 1) + ' m' + (c.x + 1) + (r.zs.length ? ' – ' + r.zs.join(' ') : '') + (far ? ' (obok swoich palet)' : '')); };
-  const homeOf = r => colOf.findIndex(ms => ms && ms.includes(r)), waiting = [];
-  order.forEach(r => { const h0 = homeOf(r); if (h0 < 0) return; const mine = colOf.map((ms, ci) => ms && ms.includes(r) ? ci : -1).filter(ci => ci >= 0); const ci = mine.find(ci => cols[ci].u + mu(r) <= 4); if (ci != null) put(ci, r, false); else waiting.push([r, h0]); });
-  waiting.forEach(([r, h0]) => { let best = -1; for (let d = 1; d < nC && best < 0; d++) for (const ci of [h0 + d, h0 - d]) if (ci >= 0 && ci < nC && cols[ci].u + mu(r) <= 4) { best = ci; break; } if (best >= 0) put(best, r, true); });
-  const noPk = order.filter(r => !pkBy.has(r) && where.get(r.p.id).length), farN = cols.reduce((a, c) => a + c.pk.filter(x => x.far).length, 0);
+  // poziom 0: jedno miejsce (szerokość palety) = jeden model; półki od góry: XS S · M M · L L · XL XXL, 2 kartony w głąb
+  // dostaje je model z dolnej palety kolumny (przy własnych kolumnach – każdy model)
+  const cols = colL.map(c => ({ b: c.b, x: c.x, pk: [] })), pkBy = new Map();
+  colL.forEach((c, ci) => { const r = colOf[ci] && colOf[ci][0]; if (r && !pkBy.has(r)) { cols[ci].pk.push({ r }); pkBy.set(r, 'R' + (c.b.ri + 1) + ' P' + (c.b.bi + 1) + ' m' + (c.x + 1)); } });
+  const noPk = order.filter(r => !pkBy.has(r) && where.get(r.p.id).length);
   const short = n => String(n).replace(/^CORE\s+/i, '');
   const cellCol = r => `hsl(${r.hue} 70% 50%)`;
   const needCols = Math.max(0, order.length - nC), rowCols = bays.length && PAL.rows[0] ? palBays(PAL.rows[0].b).reduce((a, w) => a + w, 0) : 0;
-  const head = `<div class="palinfo">${own ? `✓ Każdy model ma własną kolumnę: palety od dołu, a pod nimi (poziom 0) otwarte kartony z całą rozmiarówką.` : `Modeli jest ${order.length}, a kolumn ${nC} – mniejsze modele stoją jedne nad drugimi w tej samej kolumnie, a ich kartony obok siebie na poziomie 0.`}<br>
-    Poziom 0: ${noPk.length ? `<span style="color:#ef4444">⚠ ${order.length - noPk.length} z ${order.length} modeli ma miejsce na kartony</span>` : `✓ każdy model ma miejsce na kartony`}${farN ? ` · ${farN} stoi obok swoich palet (<span class="pkfar">czerwona ramka</span>)` : ''}<br>
+  const head = `<div class="palinfo">${own ? `✓ Każdy model ma własną kolumnę: palety od dołu, a pod nimi własne miejsce 0 z całą rozmiarówką.` : `<span style="color:#ef4444">⚠ Modeli jest ${order.length}, a miejsc 0 (kolumn) tylko ${nC} – miejsce 0 ma ${order.length - noPk.length} modeli. Brakuje ${needCols} kolumn${rowCols ? ` (ok. ${Math.ceil(needCols / rowCols)} ${Math.ceil(needCols / rowCols) === 1 ? 'rząd' : 'rzędy'} jak rząd 1)` : ''} – dodaj je w „Regałach”.</span>`}<br>
     Palety: <b>${usedS - resN}</b> · zapas na dostawy: <b>${resN}</b> (pola w paski nad paletami swojego modelu) · wolne: <b>${free}</b> z ${slots.length}${over ? ` · <span style="color:#ef4444">nie mieści się: ${over} palet</span>` : ''}
-    ${noPk.length ? `<br><span style="color:#ef4444">bez miejsca na kartony: ${noPk.map(r => esc(short(r.p.name))).join(', ')} – dodaj rząd albo przęsła</span>` : ''}</div>`;
+    ${noPk.length ? `<br><span style="color:#ef4444">bez miejsca 0: ${noPk.map(r => esc(short(r.p.name))).join(', ')}</span>` : ''}</div>`;
   const grid = bays.map(b => { const ss = slots.filter(x => x.b === b); if (!ss.some(x => x.r) && b !== bays[0]) return ''; let h = `<div class="palbay"><b>R${b.ri + 1} · przęsło ${b.bi + 1}</b><div class="palg2" style="grid-template-columns:repeat(${b.w},1fr)">`;
     for (let y = b.h - 1; y >= 0; y--) for (let x = 0; x < b.w; x++) { const sl = ss.find(q => q.x === x && q.y === y), r = sl && sl.r;
       h += r ? `<div class="pc${sl.res ? ' res' : ''}" style="--c:${cellCol(r)}" title="${esc(r.p.name)}${sl.res ? ' – zapas na dostawę' : ''} · miejsce ${x + 1}, poziom ${y + 1}">${esc(short(r.p.name))}${sl.res ? '<i>zapas</i>' : ''}</div>` : `<div class="pc fr" title="wolne · miejsce ${x + 1}, poziom ${y + 1}"></div>`; }
     h += '</div><div class="palg2 pk0" style="grid-template-columns:repeat(' + b.w + ',1fr)">';
-    for (let x = 0; x < b.w; x++) { const cl = cols.find(c => c.b === b && c.x === x); h += `<div class="pkc">${cl && cl.pk.length ? cl.pk.map(it => `<span class="pk${it.r.c === 'b' ? ' w2' : ''}${it.far ? ' far' : ''}" style="--c:${cellCol(it.r)}" title="${esc(it.r.p.name)} – otwarte kartony${it.z ? ': ' + esc(it.z) : ''}${it.far ? ' (obok swoich palet)' : ''}">${esc(it.z || 'kartony')}</span>`).join('') : ''}</div>`; }
-    return h + '<small class="mu">poziom 0 – otwarte kartony</small></div></div>'; }).join('');
+    for (let x = 0; x < b.w; x++) { const cl = cols.find(c => c.b === b && c.x === x); h += `<div class="pkc">${cl && cl.pk.length ? cl.pk.map(it => { const has = z => it.r.zs.includes(z), ex = it.r.zs.filter(z => !['XS', 'S', 'M', 'L', 'XL', 'XXL'].includes(z));
+      return `<div class="pk0b" style="--c:${cellCol(it.r)}" title="${esc(it.r.p.name)} – miejsce 0">${[['XS', 'S'], ['M', 'M'], ['L', 'L'], ['XL', 'XXL']].map(row => row.map(z => `<span class="${has(z) ? '' : 'no'}">${z}</span>`).join('')).join('')}${ex.length ? `<em>+ ${esc(ex.join(' '))}</em>` : ''}</div>`; }).join('') : ''}</div>`; }
+    return h + '<small class="mu">miejsce 0 – otwarte kartony</small></div></div>'; }).join('');
   const lst = order.map(r => { const m = where.get(r.p.id) || [], cols = new Map(); m.forEach(sl => { const k = 'R' + (sl.b.ri + 1) + ' P' + (sl.b.bi + 1) + ' m' + (sl.x + 1); (cols.get(k) || cols.set(k, []).get(k)).push(sl.y + 1); });
-    return `<div class="palli"><b>${esc(r.p.name)}</b> <small class="mu">${r.pc} pal.${m.length > r.pc ? ' + ' + (m.length - r.pc) + ' zapas' : ''}</small><br><small>${[...cols].map(([k, ys]) => k + ' poz. ' + (ys.length > 1 ? Math.min(...ys) + '–' + Math.max(...ys) : ys[0])).join(' · ')}${pkBy.get(r) ? '<br>kartony (poz. 0): ' + pkBy.get(r) : ''}</small></div>`; }).join('');
+    return `<div class="palli"><b>${esc(r.p.name)}</b> <small class="mu">${r.pc} pal.${m.length > r.pc ? ' + ' + (m.length - r.pc) + ' zapas' : ''}</small><br><small>${[...cols].map(([k, ys]) => k + ' poz. ' + (ys.length > 1 ? Math.min(...ys) + '–' + Math.max(...ys) : ys[0])).join(' · ')}${pkBy.get(r) ? '<br>miejsce 0: ' + pkBy.get(r) + (r.zs.length ? ' – ' + r.zs.join(' ') : '') : '<br><span style="color:#ef4444">brak miejsca 0</span>'}</small></div>`; }).join('');
   $('#palPlan').innerHTML = order.length ? head + `<div class="palgrid">${grid}</div><details class="palld"><summary>Lista miejsc dla każdego modelu</summary>${lst}</details>` : '<p class="mu">Brak towaru do policzenia.</p>';
 }
 $('#vPal').addEventListener('change', e => {
