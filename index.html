@@ -348,27 +348,6 @@ dialog[open]{opacity:1;transform:none}
 
 /* Braki z BaseLinkera */
 #brBadge,#liBadge{display:inline-block;margin-left:6px;min-width:18px;padding:0 5px;border-radius:9px;background:#e5484d;color:#fff;font-size:11px;line-height:18px;vertical-align:1px}
-.palset{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:0 0 12px}.palset label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mu)}
-.palset input,.palset select,.palrows input{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx,inherit)}
-.palrows{margin:0 0 12px}.palrows>div>div{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0}.palrows input{width:110px}.palrows input.w{width:150px}
-.palcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:12px;margin-top:12px}.palmapc{grid-column:1/-1}
-.palsvg{width:100%;max-height:560px;display:block;color:var(--tx,currentColor)}.palsvg .seg{cursor:pointer}.palsvg .seg:hover rect{stroke-opacity:1;stroke-width:2}.palsvg .mn{font-size:8px;fill:currentColor;pointer-events:none}.palsvg .ml{font-size:9px;font-weight:700;fill:currentColor}
-.mleg{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;margin-top:6px}.mleg span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;background:var(--c);border:1px solid var(--bd);vertical-align:-1px}
-.palbay.hl{outline:3px solid var(--ac);outline-offset:3px;border-radius:6px}@media (max-width:900px){.palcols{grid-template-columns:1fr}}
-.palt{width:100%;border-collapse:collapse;font-size:13px}.palt th{text-align:right;font-weight:600;color:var(--mu);padding:4px 6px}.palt th:first-child,.palt td:first-child{text-align:left}.palt td{padding:5px 6px;border-top:1px solid var(--bd);text-align:right;white-space:nowrap}.palt td:first-child{white-space:normal}
-.palt select{font:inherit;font-size:12px;padding:2px;border-radius:6px;border:1px solid var(--bd);background:transparent;color:inherit}
-.palt tr.palg td{font-weight:700;color:var(--ac);padding-top:10px;border-top:0}#palSort{font:inherit;font-size:13px;padding:5px;border-radius:8px;border:1px solid var(--bd);background:transparent;color:inherit}
-.palinfo{font-size:13px;margin:0 0 10px;line-height:1.7}.palinfo input{width:70px;font:inherit;padding:3px 6px;border-radius:6px;border:1px solid var(--bd);background:transparent;color:inherit}
-.palgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.palbay>b{display:block;font-size:12px;margin-bottom:4px}
-.palg2{display:grid;gap:3px}.palg2 .pc{min-height:38px;border-radius:5px;padding:3px 4px;font-size:10.5px;line-height:1.15;background:color-mix(in srgb,var(--c) 22%,transparent);border-left:3px solid var(--c);overflow:hidden;word-break:break-word}
-.palg2 .pc.res{background:repeating-linear-gradient(135deg,transparent 0 5px,color-mix(in srgb,var(--c) 14%,transparent) 5px 10px);border-left-style:dashed;color:var(--mu)}.palg2 .pc i{display:block;font-style:normal;font-size:9.5px;opacity:.8}
-.palg2.pk0{margin-top:3px;border-top:2px solid var(--bd);padding-top:3px}.pkc{min-height:22px}.pk0b{display:grid;grid-template-columns:1fr 1fr;gap:2px;padding:3px;border-radius:5px;background:color-mix(in srgb,var(--c) 18%,transparent);border-bottom:3px solid var(--c)}
-.pk0b span{font-size:10px;font-weight:700;text-align:center;padding:1px 0;border-radius:3px;background:color-mix(in srgb,var(--c) 35%,transparent)}.pk0b span.no{background:transparent;opacity:.3;font-weight:400}.pk0b em{grid-column:span 2;font-size:9.5px;font-style:normal;text-align:center}
-.pk{font-size:10px;font-weight:700;text-align:center;padding:3px 2px;border-radius:4px;background:color-mix(in srgb,var(--c) 30%,transparent);border-bottom:2px solid var(--c);overflow:hidden;word-break:break-word}.pk.far,.pkfar{outline:1px dashed #ef4444;outline-offset:-1px}.palbay>small{display:block;font-size:10px;margin-top:2px}
-.palg2 .pc.far{outline:2px dashed #ef4444;outline-offset:-2px}
-.palg2 .pc.fr{background:transparent;border:1px dashed var(--bd)}.palld{margin-top:12px;font-size:13px}.palld summary{cursor:pointer;font-weight:600}.palli{padding:6px 0;border-top:1px solid var(--bd)}
-.palb{padding:8px 0;border-top:1px solid var(--bd);font-size:13px}.palb b{display:block;margin-bottom:2px}.palb .full{color:var(--mu)}
-#palQ{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--bd);background:transparent;color:inherit;max-width:180px}
 .brhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin:0 0 10px}
 .dleft{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 12px;padding:10px 14px;border-radius:12px;border:1px solid var(--bd,#ccd);background:color-mix(in srgb,#f39c12 10%,transparent)}
 .dleft[hidden]{display:none}.dleft.z{background:color-mix(in srgb,#2ecc71 10%,transparent)}
@@ -1070,7 +1049,6 @@ body.xmas .card:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--xgold) 45%,tr
   <button data-v="map">Gdzie ciuszek?</button>
   <button data-v="br" id="brTab" hidden>Braki<b id="brBadge" hidden></b></button>
   <button data-v="li" id="liTab" hidden>Lista<b id="liBadge" hidden></b></button>
-  <button data-v="pal" id="palTab" hidden>Palety</button>
 </nav>
 
 <section id="vWh">
@@ -1133,23 +1111,6 @@ body.xmas .card:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--xgold) 45%,tr
   </div>
 </section>
 
-<section id="vPal" hidden>
-  <div class="brhead"><b>Palety na Nadarzyn</b><span class="mu">ile sztuk, kartonów i palet każdego modelu i jak to rozłożyć na regałach</span></div>
-  <div class="palset">
-    <label>Liczyć towar<select id="palSrc"><option value="all">W11 + Nadarzyn</option><option value="w11">Tylko W11</option><option value="nd">Tylko Nadarzyn</option></select></label>
-    <label>Bluzy i spodnie – szt. w kartonie<input type="number" min="1" id="palB" value="22"></label>
-    <label>Koszulki – szt. w kartonie<input type="number" min="1" id="palK" value="80"></label>
-    <label>Inne – szt. w kartonie<input type="number" min="1" id="palI" value="80"></label>
-    <label>Kartonów na paletę<input type="number" min="1" id="palC" value="16"></label>
-  </div>
-  <div class="palrows"><b>Regały</b> <small class="mu">przęsła zapisuj jako „ile przęseł x ile palet na szerokość”, np. 9x3+1x2</small><div id="palR"></div><button type="button" id="palRAdd">+ Dodaj rząd</button></div>
-  <div class="sumrow" id="palSum"></div>
-  <div class="palcols">
-    <div class="stc card"><div class="stch"><b>Modele</b><select id="palSort" aria-label="Kolejność modeli"><option value="cut">Rodzaj, krój, kolor</option><option value="pl">Najwięcej palet</option></select><input type="search" id="palQ" placeholder="Szukaj modelu" aria-label="Szukaj modelu"></div><div id="palT"></div></div>
-    <div class="stc card palmapc"><div class="stch"><b>Mapa hali – Nadarzyn</b><small>rząd 1, przęsło 01 – prawy dolny róg; kliknij przęsło, żeby zobaczyć je w planie</small></div><div id="palMap"></div></div>
-    <div class="stc card"><div class="stch"><b>Plan rozkładu</b><small>rodzaj → krój → kolor; każde miejsce osobno, poziom 1 na dole</small></div><div id="palPlan"></div></div>
-  </div>
-</section>
 <section id="vLi" hidden>
   <div class="brhead"><b>Lista – do dołożenia</b><span id="liN" class="mu"></span><select id="liSort" class="hsort" aria-label="Kolejność listy"><option value="">Kolejność dodania</option><option value="typ">Typ ubrania</option></select></div>
   <div class="liadd">
@@ -1584,7 +1545,7 @@ const cardEls = new Map();
 // licznik zmienił wartość → krótkie „podbicie”
 function nBump(el, v) { if (v !== undefined) { if (el.textContent === String(v)) return; const first = el.textContent === ''; el.textContent = v; if (first) return; } el.classList.remove('nbump'); void el.offsetWidth; el.classList.add('nbump'); }
 // wersja strony: liczba zmian (commitów) w repozytorium razem z tą publikacją → 3.11 = 311 zmian; wpisywana przy każdej publikacji
-const PAGE_V = '3.39';
+const PAGE_V = '3.40';
 $('#ver').textContent = 'v' + PAGE_V; window.PAGE_VER = PAGE_V;
 const reduceMotion = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function tween(el, from, to) {
@@ -1956,7 +1917,6 @@ function fszOpts(cur) {
 });
 $('#fB').onclick = () => { const b = $('#fBar'); b.hidden = !b.hidden; $('#fB').setAttribute('aria-expanded', String(!b.hidden)); };
 function render() {
-  if (view === 'pal') setTimeout(renderPal); // stany się zmieniły – przelicz palety
   const q = $('#q').value.trim().toLowerCase();
   const fil = $('#fFil').value, fsz = $('#fSz').value, srt = $('#fSort').value;
   fszOpts(fsz);
@@ -3854,12 +3814,10 @@ async function loadStats() {
 function statsRefresh() { if (view === 'st' && unlocked) { clearTimeout(stTimer); stTimer = setTimeout(loadStats, 600); } }
 var stAxFit = () => {}; addEventListener('resize', () => stAxFit());
 function resetStats() { stRecs = null; ['#stSum', '#stChart', '#stAx', '#stPer', '#stProd', '#stIns'].forEach(q => { $(q).innerHTML = ''; }); }
-const viewFromHash = () => location.hash === '#statystyki' ? 'st' : /^#mapa(\/|$)/.test(location.hash) ? 'map' : location.hash === '#braki' && brView() ? 'br' : location.hash === '#lista' && slUser() ? 'li' : location.hash === '#palety' && user === 'delma' ? 'pal' : 'wh';
+const viewFromHash = () => location.hash === '#statystyki' ? 'st' : /^#mapa(\/|$)/.test(location.hash) ? 'map' : location.hash === '#braki' && brView() ? 'br' : location.hash === '#lista' && slUser() ? 'li' : 'wh';
 function showView(v) {
   if (!unlocked) return;
-  view = v; $('#vWh').hidden = v !== 'wh'; $('#vSt').hidden = v !== 'st'; $('#vMap').hidden = v !== 'map'; $('#vBr').hidden = v !== 'br'; $('#vLi').hidden = v !== 'li'; $('#vPal').hidden = v !== 'pal';
-  if (v === 'pal' && user !== 'delma') { v = view = 'wh'; $('#vPal').hidden = true; $('#vWh').hidden = false; }
-  if (v === 'pal') renderPal();
+  view = v; $('#vWh').hidden = v !== 'wh'; $('#vSt').hidden = v !== 'st'; $('#vMap').hidden = v !== 'map'; $('#vBr').hidden = v !== 'br'; $('#vLi').hidden = v !== 'li';
   if (v === 'li' && !slUser()) { v = view = 'wh'; $('#vLi').hidden = true; $('#vWh').hidden = false; }
   if (v === 'li') renderLista();
   if (v === 'br' && !brView()) { v = view = 'wh'; $('#vBr').hidden = true; $('#vWh').hidden = false; }
@@ -3875,159 +3833,7 @@ function showView(v) {
   if (v === 'st') { stAnim = true; if (stRecs) renderStats(); else $('#stPer').innerHTML = '<p class="mu" style="padding:12px;margin:0">Ładowanie…</p>'; loadStats(); }
 }
 window.addEventListener('hashchange', () => showView(viewFromHash()));
-
-// --- Palety na Nadarzyn (delma): sztuki → kartony → palety dla każdego modelu i rozkład na regałach; ustawienia w przeglądarce
-// rzędy na Nadarzynie (wg planu hali): R01 – przęsła 1–4 po 3 palety, 5–10 po 2; pozostałe – pierwsze 4 i ostatnie 4 przęsła po 2, środek po 3
-const PAL_ROWS_ND = [{ b: '4x3+6x2', h: 5 }, { b: '4x2+2x3+4x2', h: 5 }, { b: '4x2+2x3+4x2', h: 5 }, { b: '4x2+2x3+4x2', h: 5 }, { b: '4x2+2x3+4x2', h: 5 }, { b: '7x2', h: 5 }, { b: '7x2', h: 5 }, { b: '7x2', h: 5 }, { b: '4x2+8x3+4x2', h: 5 }];
-const PAL_DEF = { src: 'all', b: 22, k: 80, i: 80, c: 16, rows: PAL_ROWS_ND, cat: {} };
-let PAL = (() => { try { return Object.assign({}, PAL_DEF, JSON.parse(localStorage.getItem('w11pal') || '{}')); } catch (e) { return Object.assign({}, PAL_DEF); } })();
-if (PAL.c === 20 && !PAL.c16) { PAL.c = 16; PAL.c16 = 1; } // stare domyślne 20 → 16 kartonów
-if (!PAL.nd9) { PAL.rows = JSON.parse(JSON.stringify(PAL_ROWS_ND)); PAL.nd9 = 1; } // rzędy z planu hali Nadarzyn
-const palSave = () => { try { localStorage.setItem('w11pal', JSON.stringify(PAL)); } catch (e) {} };
-const PAL_CAT = { b: 'Bluza/spodnie', k: 'Koszulka', i: 'Inne' };
-function palCat(p) {
-  if (PAL.cat[p.id]) return PAL.cat[p.id];
-  const n = p.name || '';
-  if (/HOODIE|CREWNECK|ZIP|BLUZ|SWEAT|JOGGER|SPODNIE|PANTS|TRACKSUIT|DRES|JACKET|KURTK|PUFFER|VEST/i.test(n)) return 'b';
-  if (/T-?SHIRT|TEE\b|TANK|TOP\b|LONGSLEEVE|JERSEY|KOSZUL|SHORTS|SZORT|POLO|BRA\b|LEGGIN|RASHGUARD/i.test(n)) return 'k';
-  return 'i';
-}
-// układanie: rodzaj ubrania → krój → kolor → linia; wszystko z nazwy modelu
-const PAL_TYPES = [['ZIP HOODIE', /ZIP/i], ['Bluza z kapturem', /HOODIE|KAPTUR/i], ['Bluza', /CREWNECK|SWEAT|BLUZ/i], ['Kurtka', /JACKET|KURTK|PUFFER|VEST/i], ['Dres', /TRACKSUIT|DRES/i], ['Spodnie', /JOGGER|SPODNIE|PANTS/i], ['Szorty', /SHORTS|SZORT/i], ['Longsleeve', /LONGSLEEVE/i], ['Koszulka', /T-?SHIRT|TEE\b|KOSZUL|JERSEY|POLO/i], ['Tank top', /TANK/i], ['Top / stanik', /TOP\b|BRA\b/i], ['Legginsy', /LEGGIN/i], ['Czapka', /HAT|CAP|BEANIE|CZAPK/i]];
-const PAL_CUTS = ['STRAIGHT LEG OVERSIZE', 'OVERSIZE', 'REGULAR', 'SLIM', 'COMPRESSION', 'CROP', 'BOXY']; // kolejność szukania w nazwie
-const PAL_CUT_ORD = ['REGULAR', 'OVERSIZE', 'STRAIGHT LEG OVERSIZE', 'SLIM', 'COMPRESSION', 'CROP', 'BOXY', '']; // kolejność na regałach
-const PAL_COL = ['BLACK', 'NAVY', 'GRAY', 'GREY', 'WHITE', 'BLUE', 'GREEN', 'KHAKI', 'BROWN', 'BEIGE', 'CREAM', 'RED', 'CHERRY', 'PINK', 'PURPLE'];
-function palKey(p) {
-  const n = String(p.name || '').toUpperCase(), ti = PAL_TYPES.findIndex(([, r]) => r.test(n)), t = ti < 0 ? PAL_TYPES.length : ti;
-  const cut = PAL_CUTS.find(c => n.includes(c)) || '', after = cut ? n.slice(n.lastIndexOf(cut) + cut.length).trim() : '';
-  const col = after || n.split(/\s+/).slice(-2).join(' '), ci = PAL_COL.findIndex(c => col.includes(c));
-  return { t, tl: ti < 0 ? 'Inne' : PAL_TYPES[ti][0], col, ci: ci < 0 ? 99 : ci, cut, line: n.split(/\s+/)[0] };
-}
-const palCmp = (a, b) => { const x = palKey(a.p), y = palKey(b.p); return x.t - y.t || PAL_CUT_ORD.indexOf(x.cut) - PAL_CUT_ORD.indexOf(y.cut) || x.ci - y.ci || x.col.localeCompare(y.col) || x.line.localeCompare(y.line) || a.p.name.localeCompare(b.p.name, 'pl'); };
-// model ze stanem 0 liczy się jeszcze przez miesiąc od ostatniego ruchu (może dojechać dostawa); później pomijany
-function palRecent(p) {
-  const lim = Date.now() - 30 * 864e5;
-  return S.log.some(l => Number(l.t) > lim && (l.pid === p.id || l.sku === p.sku || (l.items && l.items.some(it => it.pid === p.id || it.sku === p.sku))));
-}
-// przęsła rzędu: „9x3+1x2” → [3,3,…,3,2]
-const palBays = t => String(t || '').split('+').flatMap(x => { const m = x.trim().match(/^(\d+)\s*[x×*]\s*(\d+)$/i); return m ? Array(Math.min(+m[1], 99)).fill(+m[2]) : []; });
-function renderPal() {
-  if (view !== 'pal') return;
-  $('#palSrc').value = PAL.src; $('#palSort').value = PAL.sort === 'pl' ? 'pl' : 'cut'; $('#palB').value = PAL.b; $('#palK').value = PAL.k; $('#palI').value = PAL.i; $('#palC').value = PAL.c;
-  if (!$('#palR').contains(document.activeElement)) $('#palR').innerHTML = PAL.rows.map((r, i) => `<div>R${String(i + 1).padStart(2, '0')}: przęsła <input class="w" data-r="${i}" data-f="b" value="${esc(r.b)}"> wysokość <input type="number" min="1" data-r="${i}" data-f="h" value="${r.h}"> palet <small class="mu">= ${palBays(r.b).length} przęseł, ${palBays(r.b).reduce((a, w) => a + w, 0) * r.h} miejsc</small>${PAL.rows.length > 1 ? ` <button type="button" data-del="${i}">✕</button>` : ''}</div>`).join('');
-  const per = { b: Math.max(1, +PAL.b || 22), k: Math.max(1, +PAL.k || 80), i: Math.max(1, +PAL.i || 80) }, cpp = Math.max(1, +PAL.c || 16);
-  const rows = S.products.map(p => {
-    const w = Object.values(toObj(p.sizes)).reduce((a, v) => a + Math.max(0, Number(v) || 0), 0), n = Object.values(toObj(p.nd)).reduce((a, v) => a + Math.max(0, Number(v) || 0), 0);
-    const q = PAL.src === 'w11' ? w : PAL.src === 'nd' ? n : w + n, c = palCat(p), k = Math.ceil(q / per[c]);
-    const sz = {}; [toObj(p.sizes), toObj(p.nd)].forEach((m, i) => { if (PAL.src === (i ? 'w11' : 'nd')) return; for (const z in m) if (Number(m[z]) > 0) sz[z] = (sz[z] || 0) + Number(m[z]); });
-    const zs = Object.keys(sz).sort((a, b) => (SIZES.indexOf(a) + 1 || 99) - (SIZES.indexOf(b) + 1 || 99));
-    return { p, q, c, k, pl: k / cpp, pc: Math.ceil(k / cpp), zs };
-  }).filter(r => r.q > 0 || palRecent(r.p)).sort((a, b) => b.pl - a.pl || a.p.name.localeCompare(b.p.name, 'pl'));
-  const skipN = S.products.length - rows.length;
-  const tq = rows.reduce((a, r) => a + r.q, 0), tk = rows.reduce((a, r) => a + r.k, 0), tp = rows.reduce((a, r) => a + r.pc, 0), mix = Math.ceil(tk / cpp);
-  const bays = PAL.rows.flatMap((r, ri) => palBays(r.b).map((w, bi) => ({ ri, bi, cap: w * Math.max(1, +r.h || 1), w, h: Math.max(1, +r.h || 1) }))), cap = bays.reduce((a, b) => a + b.cap, 0);
-  const tile = (l, v, sub, c = '') => `<div class="tile ${c}"><small>${l}</small><b>${v}</b><small>${sub || '&nbsp;'}</small></div>`;
-  $('#palSum').innerHTML = tile('Sztuk', tq.toLocaleString('pl-PL'), rows.length + ' modeli', 'cin') + tile('Kartonów', tk.toLocaleString('pl-PL'), '', 'cavg') + tile('Palet', tp.toLocaleString('pl-PL'), mix < tp ? 'łącząc resztki: ' + mix : '', 'cout')
-    + tile('Miejsc na regałach', cap.toLocaleString('pl-PL'), cap ? Math.round(tp / cap * 100) + '% zajęte' + (tp > cap ? ' – brakuje ' + (tp - cap) : '') : '', 'cnet');
-  const f = $('#palQ').value.trim().toLowerCase(), byCut = PAL.sort !== 'pl';
-  const tbl = byCut ? rows.slice().sort(palCmp) : rows; let lastT = null;
-  $('#palT').innerHTML = `<table class="palt"><tr><th>Model</th><th>Rodzaj</th><th>Szt.</th><th>Kart.</th><th>Palety</th></tr>${tbl.filter(r => !f || (r.p.name + ' ' + r.p.sku).toLowerCase().includes(f)).map(r => { const k = palKey(r.p), h = byCut && k.tl !== lastT ? `<tr class="palg"><td colspan="5">${esc(k.tl)}</td></tr>` : ''; lastT = k.tl; return h + `<tr><td>${esc(r.p.name)} <small class="mu">${esc(r.p.sku)}</small></td><td><select data-pc="${esc(r.p.id)}">${Object.entries(PAL_CAT).map(([k, v]) => `<option value="${k}"${k === r.c ? ' selected' : ''}>${v}</option>`).join('')}</select></td><td>${r.q}</td><td>${r.k}</td><td><b>${r.pc}</b> <small class="mu">(${r.pl.toLocaleString('pl-PL', { maximumFractionDigits: 1 })})</small></td></tr>`; }).join('')}</table>`;
-  // plan: każde miejsce paletowe osobno (rząd, przęsło, miejsce w szerokości, poziom od dołu); model stoi w kolumnie od dołu do góry
-  // poziom 0 (pod paletami): otwarte kartony z całą rozmiarówką – jedno miejsce na model, pod jego kolumną
-  const order = rows.slice().sort(palCmp); // rodzaj → krój → kolor: np. bluzy regular czarne, navy, szare, potem oversize
-  const slots = []; bays.forEach(b => { for (let x = 0; x < b.w; x++) for (let y = 0; y < b.h; y++) slots.push({ b, x, y }); });
-  const colL = []; bays.forEach(b => { for (let x = 0; x < b.w; x++) colL.push({ b, x, ss: slots.filter(q => q.b === b && q.x === x) }); });
-  const hh = Math.max(1, ...bays.map(b => b.h)), nC = colL.length, sumPc = order.reduce((a, r) => a + r.pc, 0);
-  const own = order.length <= nC; let over = 0; const where = new Map(), colOf = []; // colOf[ci] = modele w kolumnie, od dołu
-  order.forEach((r, i) => { r.hue = Math.round(i * 137.5) % 360; r.n = r.pc; r.k = 0; });
-  if (own) {
-    // każdy model ma co najmniej jedną własną kolumnę (miejsce 0 + palety nad nim); więcej kolumn tylko gdy palety się nie mieszczą
-    order.forEach(r => { r.k = 1; });
-    let extra = nC - order.length;
-    for (const r of order.slice().sort((a, b) => b.pc - a.pc)) { const want = Math.max(1, Math.ceil(r.pc / hh)) - 1, add = Math.min(want, extra); r.k += add; extra -= add; }
-    let ci = 0; const spill = [];
-    // zapas nad paletami: tyle miejsc, ile model ma palet (min. 1), w jego kolumnach; reszta zostaje wolna
-    order.forEach(r => { const mine = [], zap = Math.max(1, r.pc); let k = 0; for (let c = 0; c < r.k; c++, ci++) { colOf[ci] = [r]; for (const sl of colL[ci].ss) { if (k < r.pc + zap) { sl.r = r; sl.res = k >= r.pc; mine.push(sl); } k++; } } if (r.pc > k) spill.push([r, ci - 1, r.pc - k]); where.set(r.p.id, mine); });
-    // palety, które nie zmieściły się nad własnym miejscem 0, stają na wolnych miejscach w najbliższych kolumnach
-    spill.forEach(([r, c0, n]) => { for (let d = 1; d < nC && n > 0; d++) for (const ci2 of [c0 + d, c0 - d]) { if (ci2 < 0 || ci2 >= nC) continue; for (const sl of colL[ci2].ss) if (!sl.r && n > 0) { sl.r = r; sl.res = false; sl.far = true; where.get(r.p.id).push(sl); n--; } } over += n; });
-  } else {
-    // modeli więcej niż kolumn: modele stoją po kolei, mniejsze dzielą kolumnę (model nie dzieli się między kolumny, jeśli się mieści);
-    // wolne miejsca rozdzielone jako zapas: najpierw +1 dla każdego (od największych), reszta proporcjonalnie do palet
-    // uw – pilnuje, żeby kartony modeli z jednej kolumny zmieściły się na jej poziomie 0 (4 jednostki: bluza 2, koszulka 1)
-    const pack = uw => { const out = []; let c = 0, f = 0, u = 0;
-      for (const r of order) { let need = r.n; const mu = r.c === 'b' ? 2 : 1;
-        if ((need <= hh && f + need > hh) || (need > hh && f) || (uw && f && u + mu > 4)) { c++; f = 0; u = 0; }
-        u += mu;
-        const pos = []; while (need > 0) { pos.push([c, f]); f++; need--; if (f >= hh) { c++; f = 0; u = 0; } } out.push(pos); }
-      return { out, used: c + (f ? 1 : 0) }; };
-    const big = order.slice().sort((a, b) => b.pc - a.pc); order.forEach(r => { r.n = r.pc + Math.max(1, r.pc); }); // zapas: tyle, ile palet (min. 1); gdy się nie mieści – zmniejszany
-    const fit = uw => { let P = pack(uw), guard = 0; while (P.used > nC && guard++ < 5000) { const r = big.slice().sort((a, b) => (b.n - b.pc) - (a.n - a.pc))[0]; if (!r || r.n <= r.pc) break; r.n--; P = pack(uw); } return P; };
-    const P = fit(false);
-    order.forEach((r, i) => { const mine = []; P.out[i].forEach(([c, y], k) => { if (c >= nC) { if (k < r.pc) over++; return; } const sl = colL[c].ss[y]; if (!sl) { if (k < r.pc) over++; return; } sl.r = r; sl.res = k >= r.pc; mine.push(sl); (colOf[c] = colOf[c] || []).includes(r) || colOf[c].push(r); }); where.set(r.p.id, mine); });
-  }
-  const usedS = slots.filter(x => x.r).length, free = slots.length - usedS, resN = slots.filter(x => x.res).length;
-  // poziom 0: jedno miejsce (szerokość palety) = jeden model; półki od góry: XS S · M M · L L · XL XXL, 2 kartony w głąb
-  // dostaje je model z dolnej palety kolumny (przy własnych kolumnach – każdy model)
-  const cols = colL.map(c => ({ b: c.b, x: c.x, pk: [] })), pkBy = new Map();
-  colL.forEach((c, ci) => { const r = colOf[ci] && colOf[ci][0]; if (r && !pkBy.has(r)) { cols[ci].pk.push({ r }); pkBy.set(r, 'R' + (c.b.ri + 1) + ' P' + (c.b.bi + 1) + ' m' + (c.x + 1)); } });
-  const noPk = order.filter(r => !pkBy.has(r) && where.get(r.p.id).length);
-  const short = n => String(n).replace(/^CORE\s+/i, '');
-  const cellCol = r => `hsl(${r.hue} 70% 50%)`;
-  const needCols = Math.max(0, order.length - nC), rowCols = bays.length && PAL.rows[0] ? palBays(PAL.rows[0].b).reduce((a, w) => a + w, 0) : 0;
-  const head = `<div class="palinfo">${own ? `✓ Każdy model ma własne miejsce 0 z całą rozmiarówką i kolumnę palet nad nim.${slots.some(x => x.far) ? ` <span style="color:#ef4444">⚠ ${slots.filter(x => x.far).length} palet nie zmieściło się nad swoim miejscem 0 – stoją w najbliższych kolumnach (czerwona ramka).</span>` : ''}` : `<span style="color:#ef4444">⚠ Modeli jest ${order.length}, a miejsc 0 (kolumn) tylko ${nC} – miejsce 0 ma ${order.length - noPk.length} modeli. Brakuje ${needCols} kolumn${rowCols ? ` (ok. ${Math.ceil(needCols / rowCols)} ${Math.ceil(needCols / rowCols) === 1 ? 'rząd' : 'rzędy'} jak rząd 1)` : ''} – dodaj je w „Regałach”.</span>`}<br>
-    ${skipN ? `Pominięte: ${skipN} modeli ze stanem 0 bez ruchu od ponad miesiąca.<br>` : ''}Palety: <b>${usedS - resN}</b> · zapas na dostawy: <b>${resN}</b> (pola w paski nad paletami swojego modelu) · wolne: <b>${free}</b> z ${slots.length}${over ? ` · <span style="color:#ef4444">nie mieści się: ${over} palet</span>` : ''}
-    ${noPk.length ? `<br><span style="color:#ef4444">bez miejsca 0: ${noPk.map(r => esc(short(r.p.name))).join(', ')}</span>` : ''}</div>`;
-  const grid = bays.map(b => { const ss = slots.filter(x => x.b === b); if (!ss.some(x => x.r) && b !== bays[0]) return ''; let h = `<div class="palbay" id="palbay-${b.ri}-${b.bi}"><b>R${String(b.ri + 1).padStart(2, '0')} · przęsło ${String(b.bi + 1).padStart(2, '0')}</b><div class="palg2" style="grid-template-columns:repeat(${b.w},1fr)">`;
-    for (let y = b.h - 1; y >= 0; y--) for (let x = 0; x < b.w; x++) { const sl = ss.find(q => q.x === x && q.y === y), r = sl && sl.r;
-      h += r ? `<div class="pc${sl.res ? ' res' : ''}${sl.far ? ' far' : ''}" style="--c:${cellCol(r)}" title="${esc(r.p.name)}${sl.res ? ' – zapas na dostawę' : ''}${sl.far ? ' – nie zmieściło się nad swoim miejscem 0' : ''} · miejsce ${x + 1}, poziom ${y + 1}">${esc(short(r.p.name))}${sl.res ? '<i>zapas</i>' : ''}</div>` : `<div class="pc fr" title="wolne · miejsce ${x + 1}, poziom ${y + 1}"></div>`; }
-    h += '</div><div class="palg2 pk0" style="grid-template-columns:repeat(' + b.w + ',1fr)">';
-    for (let x = 0; x < b.w; x++) { const cl = cols.find(c => c.b === b && c.x === x); h += `<div class="pkc">${cl && cl.pk.length ? cl.pk.map(it => { const has = z => it.r.zs.includes(z), ex = it.r.zs.filter(z => !['XS', 'S', 'M', 'L', 'XL', 'XXL'].includes(z));
-      return `<div class="pk0b" style="--c:${cellCol(it.r)}" title="${esc(it.r.p.name)} – miejsce 0">${[['XS', 'S'], ['M', 'M'], ['L', 'L'], ['XL', 'XXL']].map(row => row.map(z => `<span class="${has(z) ? '' : 'no'}">${z}</span>`).join('')).join('')}${ex.length ? `<em>+ ${esc(ex.join(' '))}</em>` : ''}</div>`; }).join('') : ''}</div>`; }
-    return h + '<small class="mu">miejsce 0 – otwarte kartony</small></div></div>'; }).join('');
-  const lst = order.map(r => { const m = where.get(r.p.id) || [], cols = new Map(); m.forEach(sl => { const k = 'R' + (sl.b.ri + 1) + ' P' + (sl.b.bi + 1) + ' m' + (sl.x + 1); (cols.get(k) || cols.set(k, []).get(k)).push(sl.y + 1); });
-    return `<div class="palli"><b>${esc(r.p.name)}</b> <small class="mu">${r.pc} pal.${m.length > r.pc ? ' + ' + (m.length - r.pc) + ' zapas' : ''}</small><br><small>${[...cols].map(([k, ys]) => k + ' poz. ' + (ys.length > 1 ? Math.min(...ys) + '–' + Math.max(...ys) : ys[0])).join(' · ')}${pkBy.get(r) ? '<br>miejsce 0: ' + pkBy.get(r) + (r.zs.length ? ' – ' + r.zs.join(' ') : '') : '<br><span style="color:#ef4444">brak miejsca 0</span>'}</small></div>`; }).join('');
-  $('#palPlan').innerHTML = order.length ? head + `<div class="palgrid">${grid}</div><details class="palld"><summary>Lista miejsc dla każdego modelu</summary>${lst}</details>` : '<p class="mu">Brak towaru do policzenia.</p>';
-  palMap(bays, slots);
-}
-// mapa hali jak na planie: R01 sam po prawej, dalej pary plecami do siebie (R02|R03, R04|R05…), przęsło 01 na dole; przejście po przęśle 08
-function palMap(bays, slots) {
-  const el = $('#palMap'); if (!el) return;
-  const short = n => String(n).replace(/^CORE\s+/i, '');
-  const RW = 26, U = 9, GAP = 22, AISLE = 30, rows = PAL.rows.map((r, ri) => ({ ri, bs: bays.filter(b => b.ri === ri) }));
-  const segH = b => b.w * U + 6;
-  const low = Math.max(0, ...rows.map(r => r.bs.slice(0, 8).reduce((a, b) => a + segH(b), 0))), high = Math.max(0, ...rows.map(r => r.bs.slice(8).reduce((a, b) => a + segH(b), 0)));
-  const H = low + (high ? GAP + high : 0) + 34;
-  let x = 0; const xs = []; rows.forEach((r, i) => { xs[i] = x; x += RW + (i === 0 || i % 2 === 0 ? AISLE : 2); });
-  const W = x - AISLE + 10;
-  const crossY = H - 22 - low - GAP;
-  let svg = `<svg viewBox="0 0 ${W} ${H}" class="palsvg" role="img" aria-label="Mapa hali Nadarzyn">${high ? `<rect x="0" y="${crossY}" width="${W}" height="${GAP}" fill="#22c55e" opacity=".18"/><text x="4" y="${crossY + GAP / 2 + 3}" class="mn">przejście</text>` : ''}`;
-  rows.forEach((r, i) => {
-    const X = W - 10 - xs[i] - RW; let y = H - 22;
-    svg += `<text x="${X + RW / 2}" y="${H - 6}" text-anchor="middle" class="ml">R${String(r.ri + 1).padStart(2, '0')}</text>`;
-    r.bs.forEach((b, k) => {
-      if (k === 8) y = crossY; // przejście poprzeczne za przęsłem 08 – na jednej wysokości dla wszystkich rzędów
-      const h = segH(b), ss = slots.filter(q => q.b === b), used = ss.filter(q => q.r && !q.res).length, res = ss.filter(q => q.res).length, ms = [...new Set(ss.filter(q => q.r).map(q => q.r))];
-      const f = used ? (used / b.cap > .99 ? '#ef4444' : used / b.cap > .5 ? '#f59e0b' : '#22c55e') : res ? '#93c5fd' : 'transparent';
-      y -= h;
-      svg += `<g class="seg" data-ri="${b.ri}" data-bi="${b.bi}"><title>R${String(b.ri + 1).padStart(2, '0')} przęsło ${String(b.bi + 1).padStart(2, '0')} (${b.w} × ${b.h} = ${b.cap} miejsc): ${used} palet, ${res} zapas${ms.length ? '\n' + ms.map(m => short(m.p.name)).join('\n') : ''}</title><rect x="${X}" y="${y + 1}" width="${RW}" height="${h - 2}" rx="2" fill="${f}" fill-opacity="${used ? .55 : .35}" stroke="currentColor" stroke-opacity=".35"/><text x="${X + RW / 2}" y="${y + h / 2 + 3}" text-anchor="middle" class="mn">${String(b.bi + 1).padStart(2, '0')}</text></g>`;
-    });
-  });
-  el.innerHTML = svg + '</svg><div class="mleg"><span style="--c:#22c55e">do połowy</span><span style="--c:#f59e0b">ponad połowę</span><span style="--c:#ef4444">pełne</span><span style="--c:#93c5fd">sam zapas</span><span style="--c:transparent">wolne</span></div>';
-}
-$('#palMap') && ($('#palMap').onclick = e => { const g = e.target.closest('.seg'); if (!g) return; const t = document.getElementById('palbay-' + g.dataset.ri + '-' + g.dataset.bi); if (t) { t.scrollIntoView({ behavior: 'smooth', block: 'center' }); t.classList.add('hl'); setTimeout(() => t.classList.remove('hl'), 1600); } });
-$('#vPal').addEventListener('change', e => {
-  const t = e.target;
-  if (t.dataset.pc) { PAL.cat[t.dataset.pc] = t.value; }
-  else if (t.dataset.r) { const r = PAL.rows[+t.dataset.r]; if (r) r[t.dataset.f] = t.dataset.f === 'h' ? Math.max(1, +t.value || 1) : t.value; t.blur(); }
-  else if (t.id === 'palSrc') PAL.src = t.value;
-  else if (t.id === 'palSort') PAL.sort = t.value;
-  else if (['palB', 'palK', 'palI', 'palC'].includes(t.id)) PAL[t.id.slice(3).toLowerCase()] = Math.max(1, +t.value || 1);
-  palSave(); renderPal();
-});
-$('#palQ').oninput = () => renderPal();
-$('#palRAdd').onclick = () => { PAL.rows.push({ b: '10x3', h: 5 }); palSave(); renderPal(); };
-$('#palR').onclick = e => { const b = e.target.closest('[data-del]'); if (!b) return; PAL.rows.splice(+b.dataset.del, 1); palSave(); renderPal(); };
-document.querySelector('.tabs').onclick = e => { const b = e.target.closest('button[data-v]'); if (b) location.hash = { st: '#statystyki', map: '#mapa', wh: '#magazyn', br: '#braki', li: '#lista', pal: '#palety' }[b.dataset.v]; };
+document.querySelector('.tabs').onclick = e => { const b = e.target.closest('button[data-v]'); if (b) location.hash = { st: '#statystyki', map: '#mapa', wh: '#magazyn', br: '#braki', li: '#lista' }[b.dataset.v]; };
 $('#stSeg').onclick = e => {
   const b = e.target.closest('button[data-p]'); if (!b) return;
   per = b.dataset.p; stAnim = true;
@@ -4705,7 +4511,7 @@ function showWho() {
   $('#rstBox').hidden = user !== 'delma';
   document.body.classList.toggle('ro', !!user && !canEdit());
   setTimeout(stApply, 0); setTimeout(audApply, 0);
-  $('#slH').hidden = $('#slDr').hidden = $('#slHB').hidden = !slUser(); $('#brTab').hidden = !brView(); $('#liTab').hidden = !slUser(); $('#palTab').hidden = user !== 'delma'; $('#secB').hidden = user !== 'delma'; presPanel(user === 'delma'); if (!slUser()) slWipe(); else { slWipe(); slShow(false); }
+  $('#slH').hidden = $('#slDr').hidden = $('#slHB').hidden = !slUser(); $('#brTab').hidden = !brView(); $('#liTab').hidden = !slUser(); $('#secB').hidden = user !== 'delma'; presPanel(user === 'delma'); if (!slUser()) slWipe(); else { slWipe(); slShow(false); }
   $('#who').innerHTML = user ? 'Zalogowano jako <b>' + esc(cap(user)) + '</b>' + (canEdit() ? '' : '<span class="role">' + esc(roleName()) + '</span>') + ' · <a href="#" id="lo">Wyloguj</a>' : '';
 }
 // --- obecność: kto jest zalogowany i gdzie jest (zakładka / okno / gra). Zapis: każdy swój wpis; odczyt: tylko delma (reguły)
