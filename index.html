@@ -996,7 +996,7 @@ details[open]>summary .chev{transform:rotate(90deg)}
 .mres{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;margin-bottom:6px}
 .mres.on{border-color:var(--ac);box-shadow:0 0 0 2px rgba(15,95,215,.2)}
 .nmleg{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;margin:0 0 8px}.nmleg span{display:inline-flex;align-items:center;gap:5px}.nmleg i{width:14px;height:12px;border-radius:3px;border:1px solid rgba(0,0,0,.25)}
-.nmsc{overflow:auto;-webkit-overflow-scrolling:touch;max-height:76vh;border-radius:6px}
+.nmsc{overflow:auto;-webkit-overflow-scrolling:touch;max-height:76vh;border-radius:6px;scrollbar-width:none;cursor:grab;user-select:none}.nmsc::-webkit-scrollbar{display:none}.nmsc.drag{cursor:grabbing}.nmsc.drag .nmc{cursor:grabbing}
 .nmmap{display:flex;align-items:flex-end;gap:0;min-width:max-content;padding:4px 2px 2px}
 .nmcol{display:flex;flex-direction:column;width:150px}.nmcol+.nmcol{margin-left:3px}
 .nmal{width:34px;align-self:stretch;display:flex;align-items:flex-end;justify-content:center;font-size:11px;font-weight:700;color:var(--in);writing-mode:vertical-rl;transform:rotate(180deg);padding-top:6px}
@@ -1587,7 +1587,7 @@ const cardEls = new Map();
 // licznik zmienił wartość → krótkie „podbicie”
 function nBump(el, v) { if (v !== undefined) { if (el.textContent === String(v)) return; const first = el.textContent === ''; el.textContent = v; if (first) return; } el.classList.remove('nbump'); void el.offsetWidth; el.classList.add('nbump'); }
 // wersja strony: liczba zmian (commitów) w repozytorium razem z tą publikacją → 3.11 = 311 zmian; wpisywana przy każdej publikacji
-const PAGE_V = '3.41';
+const PAGE_V = '3.42';
 $('#ver').textContent = 'v' + PAGE_V; window.PAGE_VER = PAGE_V;
 const reduceMotion = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function tween(el, from, to) {
@@ -2594,16 +2594,45 @@ $('#opList').onclick = e => {
 };
 $('#opBack').onclick = () => { $('#opQ').value = ''; showPick(); $('#opQ').focus(); };
 // --- wklejanie listy z wiadomości: model po SKU (literówki O/0, I/1 poprawiane), ilość i rozmiar w kilku zapisach:
-// „2x NAZWA SKU L”, „NAZWA SKU” + linijki „XL - 8”, „8 sztuk NAZWA rozmiar L SKU”; czego nie rozpozna – pokazuje na czerwono
+// „2x NAZWA SKU L”, „NAZWA SKU” + linijki „XL - 8”, „8 sztuk NAZWA rozmiar L SKU”, „NAZWA L - 8”; bez SKU model szukany po nazwie; czego nie rozpozna – pokazuje na czerwono
 const PS_SZ = '(XXL|XL|XS|S|M|L)';
 const psNorm = k => String(k || '').toUpperCase().replace(/[OQ]/g, '0').replace(/[IL]/g, '1');
 function psProd(code) {
   const u = code.toUpperCase();
   return S.products.find(p => p.sku.toUpperCase() === u || (p.oldSku || '').toUpperCase() === u) || S.products.find(p => psNorm(p.sku) === psNorm(u) || (p.oldSku && psNorm(p.oldSku) === psNorm(u))) || null;
 }
+// model po nazwie w linijce bez SKU: słowa spoza nazw modeli (ilości, rozmiary, „zabrałem”) są pomijane,
+// przy kilku pasujących wygrywa najkrótsza nazwa; remis = niejednoznaczne
+const PS_STOP = /^(?:\d+x?|x|szt|sztuk[ia]?|rozmiar|rozm|xs|s|m|l|xl|xxl|na|do|i|z|w)$/;
+function psByName(l) {
+  const vocab = new Set(S.products.flatMap(p => fWords(p.name))), V = [...vocab];
+  let keep = [], at = -1;
+  for (const m of l.matchAll(/[^\s,;()]+/g)) {
+    const ts = fAlias(fNorm(m[0])).split(/[^a-z0-9]+/).filter(t => t && !PS_STOP.test(t) && (t.length >= 3 || t === 'ov'));
+    const ok = ts.filter(t => vocab.has(t) || V.some(w => fWordOk(t, w)));
+    if (ok.length) { keep.push(...ok); at = m.index + m[0].length; }
+  }
+  if (keep.length < 2) return null;
+  const c = S.products.filter(p => { const nw = fWords(p.name); return keep.every(t => nw.some(w => fWordOk(t, w))); }).sort((a, b) => fWords(a.name).length - fWords(b.name).length);
+  if (!c.length) return null;
+  if (c[1] && fWords(c[1].name).length === fWords(c[0].name).length) return { amb: c.filter(p => fWords(p.name).length === fWords(c[0].name).length).slice(0, 3) };
+  return { p: c[0], at };
+}
 function psParse(txt) {
   txt = String(txt || '').replace(/\r/g, '');
-  const reSku = /\b[A-Z]{2}[A-Z0-9]{7,11}-[A-Z0-9]{2}X\b/gi, ms = [...txt.matchAll(reSku)], out = [], bad = [];
+  const reSku = /\b[A-Z]{2}[A-Z0-9]{7,11}-[A-Z0-9]{2}X\b/gi, out = [], bad = [];
+  // linijki z samą nazwą: dopisuję SKU zaraz po nazwie, dalej działa jak zwykłe SKU
+  const LS = txt.split('\n');
+  LS.forEach((l, i) => {
+    if (!l.trim() || new RegExp(reSku.source, 'i').test(l)) return;
+    const nx = LS.slice(i + 1).find(x => x.trim());
+    if (nx && new RegExp('^\\s*' + reSku.source, 'i').test(nx)) return;
+    const r = psByName(l); if (!r) return;
+    if (r.amb) { bad.push(l.trim() + ' – pasuje kilka modeli: ' + r.amb.map(p => p.name).join(' / ')); LS[i] = ''; return; }
+    LS[i] = l.slice(0, r.at) + ' ' + r.p.sku + ' ' + l.slice(r.at);
+  });
+  txt = LS.join('\n');
+  const ms = [...txt.matchAll(reSku)];
   const qtyRe = /(\d+)\s*(?:x\b|x(?=[A-Za-z])|szt(?:uk[ia]?|\.)?\b)/gi, szLine = new RegExp('^\\s*' + PS_SZ + '\\s*[-–:=]?\\s*(\\d+)\\s*(?:szt\\.?)?\\s*$', 'i');
   let from = 0;
   ms.forEach((m, i) => {
@@ -2618,8 +2647,9 @@ function psParse(txt) {
     const p = psProd(m[0]), nm = pre.slice(last && !post.length ? last.index : 0).replace(/\s+/g, ' ').trim().slice(0, 90);
     if (!p) { bad.push(m[0] + (nm ? ' – ' + nm : '')); return; }
     if (post.length) { post.forEach(([z, q]) => out.push({ p, z, q, raw: m[0] })); return; }
-    const zm = same.match(new RegExp('^' + PS_SZ + '\\b', 'i')) || pre.match(new RegExp('rozmiar\\s*' + PS_SZ + '\\b', 'i')) || (pre.trim().split('\n').pop() || '').match(new RegExp('\\b' + PS_SZ + '\\s*$', 'i'));
-    const q = last ? +last[1] : 0, z = zm ? zm[1].toUpperCase() : '';
+    const zm = same.match(new RegExp('^(?:rozmiar\\s*)?' + PS_SZ + '\\b', 'i')) || pre.match(new RegExp('rozmiar\\s*' + PS_SZ + '\\b', 'i')) || (pre.trim().split('\n').pop() || '').match(new RegExp('\\b' + PS_SZ + '\\s*$', 'i'));
+    const sq = same.match(new RegExp('^(?:rozmiar\\s*)?' + PS_SZ + '\\s*[-–:=x×]?\\s*(\\d+)\\s*(?:szt\\.?|sztuk[ia]?)?\\s*$', 'i'));
+    const q = last ? +last[1] : sq ? +sq[2] : 0, z = zm ? zm[1].toUpperCase() : '';
     if (!z || !q) { bad.push(m[0] + ' ' + p.name + (z ? '' : ' – brak rozmiaru') + (q ? '' : ' – brak ilości')); return; }
     out.push({ p, z, q, raw: m[0] });
   });
@@ -4661,6 +4691,14 @@ async function nmPut(k, id) {
   const upd = { [k]: id };
   nmWhere(sl, id).forEach(o => { if (o !== k) upd[o] = null; });
   await nmSave(upd);
+}
+// przesuwanie mapy myszką (palcem przewija się samo)
+{ const sc = $('#nmSc'); let d = null, moved = false;
+  sc.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button !== 0) return; d = { x: e.clientX, y: e.clientY, l: sc.scrollLeft, t: sc.scrollTop }; moved = false; });
+  addEventListener('pointermove', e => { if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; if (!moved && Math.hypot(dx, dy) < 5) return; moved = true; sc.classList.add('drag'); sc.scrollLeft = d.l - dx; sc.scrollTop = d.t - dy; e.preventDefault(); });
+  addEventListener('pointerup', () => { if (!d) return; d = null; sc.classList.remove('drag'); if (moved) setTimeout(() => { moved = false; }, 0); });
+  sc.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); } }, true);
+  sc.addEventListener('wheel', e => { if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; if (sc.scrollHeight <= sc.clientHeight + 2) { sc.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 }
 $('#nmMap').onclick = async e => {
   const b = e.target.closest('.nmc'); if (!b) return;
