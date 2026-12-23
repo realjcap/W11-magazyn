@@ -362,6 +362,7 @@ dialog[open]{opacity:1;transform:none}
 .palg2.pk0{margin-top:3px;border-top:2px solid var(--bd);padding-top:3px}.pkc{min-height:22px}.pk0b{display:grid;grid-template-columns:1fr 1fr;gap:2px;padding:3px;border-radius:5px;background:color-mix(in srgb,var(--c) 18%,transparent);border-bottom:3px solid var(--c)}
 .pk0b span{font-size:10px;font-weight:700;text-align:center;padding:1px 0;border-radius:3px;background:color-mix(in srgb,var(--c) 35%,transparent)}.pk0b span.no{background:transparent;opacity:.3;font-weight:400}.pk0b em{grid-column:span 2;font-size:9.5px;font-style:normal;text-align:center}
 .pk{font-size:10px;font-weight:700;text-align:center;padding:3px 2px;border-radius:4px;background:color-mix(in srgb,var(--c) 30%,transparent);border-bottom:2px solid var(--c);overflow:hidden;word-break:break-word}.pk.far,.pkfar{outline:1px dashed #ef4444;outline-offset:-1px}.palbay>small{display:block;font-size:10px;margin-top:2px}
+.palg2 .pc.far{outline:2px dashed #ef4444;outline-offset:-2px}
 .palg2 .pc.fr{background:transparent;border:1px dashed var(--bd)}.palld{margin-top:12px;font-size:13px}.palld summary{cursor:pointer;font-weight:600}.palli{padding:6px 0;border-top:1px solid var(--bd)}
 .palb{padding:8px 0;border-top:1px solid var(--bd);font-size:13px}.palb b{display:block;margin-bottom:2px}.palb .full{color:var(--mu)}
 #palQ{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--bd);background:transparent;color:inherit;max-width:180px}
@@ -1579,7 +1580,7 @@ const cardEls = new Map();
 // licznik zmienił wartość → krótkie „podbicie”
 function nBump(el, v) { if (v !== undefined) { if (el.textContent === String(v)) return; const first = el.textContent === ''; el.textContent = v; if (first) return; } el.classList.remove('nbump'); void el.offsetWidth; el.classList.add('nbump'); }
 // wersja strony: liczba zmian (commitów) w repozytorium razem z tą publikacją → 3.11 = 311 zmian; wpisywana przy każdej publikacji
-const PAGE_V = '3.34';
+const PAGE_V = '3.35';
 $('#ver').textContent = 'v' + PAGE_V; window.PAGE_VER = PAGE_V;
 const reduceMotion = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function tween(el, from, to) {
@@ -3896,6 +3897,11 @@ function palKey(p) {
   return { t, tl: ti < 0 ? 'Inne' : PAL_TYPES[ti][0], col, ci: ci < 0 ? 99 : ci, cut, line: n.split(/\s+/)[0] };
 }
 const palCmp = (a, b) => { const x = palKey(a.p), y = palKey(b.p); return x.t - y.t || PAL_CUT_ORD.indexOf(x.cut) - PAL_CUT_ORD.indexOf(y.cut) || x.ci - y.ci || x.col.localeCompare(y.col) || x.line.localeCompare(y.line) || a.p.name.localeCompare(b.p.name, 'pl'); };
+// model ze stanem 0 liczy się jeszcze przez miesiąc od ostatniego ruchu (może dojechać dostawa); później pomijany
+function palRecent(p) {
+  const lim = Date.now() - 30 * 864e5;
+  return S.log.some(l => Number(l.t) > lim && (l.pid === p.id || l.sku === p.sku || (l.items && l.items.some(it => it.pid === p.id || it.sku === p.sku))));
+}
 // przęsła rzędu: „9x3+1x2” → [3,3,…,3,2]
 const palBays = t => String(t || '').split('+').flatMap(x => { const m = x.trim().match(/^(\d+)\s*[x×*]\s*(\d+)$/i); return m ? Array(Math.min(+m[1], 99)).fill(+m[2]) : []; });
 function renderPal() {
@@ -3909,7 +3915,8 @@ function renderPal() {
     const sz = {}; [toObj(p.sizes), toObj(p.nd)].forEach((m, i) => { if (PAL.src === (i ? 'w11' : 'nd')) return; for (const z in m) if (Number(m[z]) > 0) sz[z] = (sz[z] || 0) + Number(m[z]); });
     const zs = Object.keys(sz).sort((a, b) => (SIZES.indexOf(a) + 1 || 99) - (SIZES.indexOf(b) + 1 || 99));
     return { p, q, c, k, pl: k / cpp, pc: Math.ceil(k / cpp), zs };
-  }).filter(r => r.q > 0).sort((a, b) => b.pl - a.pl || a.p.name.localeCompare(b.p.name, 'pl'));
+  }).filter(r => r.q > 0 || palRecent(r.p)).sort((a, b) => b.pl - a.pl || a.p.name.localeCompare(b.p.name, 'pl'));
+  const skipN = S.products.length - rows.length;
   const tq = rows.reduce((a, r) => a + r.q, 0), tk = rows.reduce((a, r) => a + r.k, 0), tp = rows.reduce((a, r) => a + r.pc, 0), mix = Math.ceil(tk / cpp);
   const bays = PAL.rows.flatMap((r, ri) => palBays(r.b).map((w, bi) => ({ ri, bi, cap: w * Math.max(1, +r.h || 1), w, h: Math.max(1, +r.h || 1) }))), cap = bays.reduce((a, b) => a + b.cap, 0);
   const tile = (l, v, sub, c = '') => `<div class="tile ${c}"><small>${l}</small><b>${v}</b><small>${sub || '&nbsp;'}</small></div>`;
@@ -3927,12 +3934,14 @@ function renderPal() {
   const own = order.length <= nC; let over = 0; const where = new Map(), colOf = []; // colOf[ci] = modele w kolumnie, od dołu
   order.forEach((r, i) => { r.hue = Math.round(i * 137.5) % 360; r.n = r.pc; r.k = 0; });
   if (own) {
-    // każdy model ma własne kolumny; wolne kolumny dostają po kolei modele najbardziej „zapchane” (palety / miejsca)
-    order.forEach(r => { r.k = Math.max(1, Math.ceil(r.pc / hh)); });
-    let extra = nC - order.reduce((a, r) => a + r.k, 0);
+    // każdy model ma co najmniej jedną własną kolumnę (miejsce 0 + palety nad nim); wolne kolumny dostają modele, którym najbardziej brakuje miejsca
+    order.forEach(r => { r.k = 1; });
+    let extra = nC - order.length;
     while (extra > 0) { let best = null; order.forEach(r => { if (!best || r.pc / (r.k * hh) > best.pc / (best.k * hh)) best = r; }); best.k++; extra--; }
-    let ci = 0;
-    order.forEach(r => { const mine = []; let k = 0; for (let c = 0; c < r.k; c++, ci++) { colOf[ci] = [r]; for (const sl of colL[ci].ss) { sl.r = r; sl.res = k >= r.pc; mine.push(sl); k++; } } where.set(r.p.id, mine); });
+    let ci = 0; const spill = [];
+    order.forEach(r => { const mine = []; let k = 0; for (let c = 0; c < r.k; c++, ci++) { colOf[ci] = [r]; for (const sl of colL[ci].ss) { if (k < r.pc) { sl.r = r; sl.res = false; mine.push(sl); } k++; } } if (r.pc > k) spill.push([r, ci - 1, r.pc - k]); where.set(r.p.id, mine); });
+    // palety, które nie zmieściły się nad własnym miejscem 0, stają na wolnych miejscach w najbliższych kolumnach
+    spill.forEach(([r, c0, n]) => { for (let d = 1; d < nC && n > 0; d++) for (const ci2 of [c0 + d, c0 - d]) { if (ci2 < 0 || ci2 >= nC) continue; for (const sl of colL[ci2].ss) if (!sl.r && n > 0) { sl.r = r; sl.res = false; sl.far = true; where.get(r.p.id).push(sl); n--; } } over += n; });
   } else {
     // modeli więcej niż kolumn: modele stoją po kolei, mniejsze dzielą kolumnę (model nie dzieli się między kolumny, jeśli się mieści);
     // wolne miejsca rozdzielone jako zapas: najpierw +1 dla każdego (od największych), reszta proporcjonalnie do palet
@@ -3961,12 +3970,12 @@ function renderPal() {
   const short = n => String(n).replace(/^CORE\s+/i, '');
   const cellCol = r => `hsl(${r.hue} 70% 50%)`;
   const needCols = Math.max(0, order.length - nC), rowCols = bays.length && PAL.rows[0] ? palBays(PAL.rows[0].b).reduce((a, w) => a + w, 0) : 0;
-  const head = `<div class="palinfo">${own ? `✓ Każdy model ma własną kolumnę: palety od dołu, a pod nimi własne miejsce 0 z całą rozmiarówką.` : `<span style="color:#ef4444">⚠ Modeli jest ${order.length}, a miejsc 0 (kolumn) tylko ${nC} – miejsce 0 ma ${order.length - noPk.length} modeli. Brakuje ${needCols} kolumn${rowCols ? ` (ok. ${Math.ceil(needCols / rowCols)} ${Math.ceil(needCols / rowCols) === 1 ? 'rząd' : 'rzędy'} jak rząd 1)` : ''} – dodaj je w „Regałach”.</span>`}<br>
-    Palety: <b>${usedS - resN}</b> · zapas na dostawy: <b>${resN}</b> (pola w paski nad paletami swojego modelu) · wolne: <b>${free}</b> z ${slots.length}${over ? ` · <span style="color:#ef4444">nie mieści się: ${over} palet</span>` : ''}
+  const head = `<div class="palinfo">${own ? `✓ Każdy model ma własne miejsce 0 z całą rozmiarówką i kolumnę palet nad nim.${slots.some(x => x.far) ? ` <span style="color:#ef4444">⚠ ${slots.filter(x => x.far).length} palet nie zmieściło się nad swoim miejscem 0 – stoją w najbliższych kolumnach (czerwona ramka).</span>` : ''}` : `<span style="color:#ef4444">⚠ Modeli jest ${order.length}, a miejsc 0 (kolumn) tylko ${nC} – miejsce 0 ma ${order.length - noPk.length} modeli. Brakuje ${needCols} kolumn${rowCols ? ` (ok. ${Math.ceil(needCols / rowCols)} ${Math.ceil(needCols / rowCols) === 1 ? 'rząd' : 'rzędy'} jak rząd 1)` : ''} – dodaj je w „Regałach”.</span>`}<br>
+    ${skipN ? `Pominięte: ${skipN} modeli ze stanem 0 bez ruchu od ponad miesiąca.<br>` : ''}Palety: <b>${usedS - resN}</b> · zapas na dostawy: <b>${resN}</b> (pola w paski nad paletami swojego modelu) · wolne: <b>${free}</b> z ${slots.length}${over ? ` · <span style="color:#ef4444">nie mieści się: ${over} palet</span>` : ''}
     ${noPk.length ? `<br><span style="color:#ef4444">bez miejsca 0: ${noPk.map(r => esc(short(r.p.name))).join(', ')}</span>` : ''}</div>`;
   const grid = bays.map(b => { const ss = slots.filter(x => x.b === b); if (!ss.some(x => x.r) && b !== bays[0]) return ''; let h = `<div class="palbay"><b>R${b.ri + 1} · przęsło ${b.bi + 1}</b><div class="palg2" style="grid-template-columns:repeat(${b.w},1fr)">`;
     for (let y = b.h - 1; y >= 0; y--) for (let x = 0; x < b.w; x++) { const sl = ss.find(q => q.x === x && q.y === y), r = sl && sl.r;
-      h += r ? `<div class="pc${sl.res ? ' res' : ''}" style="--c:${cellCol(r)}" title="${esc(r.p.name)}${sl.res ? ' – zapas na dostawę' : ''} · miejsce ${x + 1}, poziom ${y + 1}">${esc(short(r.p.name))}${sl.res ? '<i>zapas</i>' : ''}</div>` : `<div class="pc fr" title="wolne · miejsce ${x + 1}, poziom ${y + 1}"></div>`; }
+      h += r ? `<div class="pc${sl.res ? ' res' : ''}${sl.far ? ' far' : ''}" style="--c:${cellCol(r)}" title="${esc(r.p.name)}${sl.res ? ' – zapas na dostawę' : ''}${sl.far ? ' – nie zmieściło się nad swoim miejscem 0' : ''} · miejsce ${x + 1}, poziom ${y + 1}">${esc(short(r.p.name))}${sl.res ? '<i>zapas</i>' : ''}</div>` : `<div class="pc fr" title="wolne · miejsce ${x + 1}, poziom ${y + 1}"></div>`; }
     h += '</div><div class="palg2 pk0" style="grid-template-columns:repeat(' + b.w + ',1fr)">';
     for (let x = 0; x < b.w; x++) { const cl = cols.find(c => c.b === b && c.x === x); h += `<div class="pkc">${cl && cl.pk.length ? cl.pk.map(it => { const has = z => it.r.zs.includes(z), ex = it.r.zs.filter(z => !['XS', 'S', 'M', 'L', 'XL', 'XXL'].includes(z));
       return `<div class="pk0b" style="--c:${cellCol(it.r)}" title="${esc(it.r.p.name)} – miejsce 0">${[['XS', 'S'], ['M', 'M'], ['L', 'L'], ['XL', 'XXL']].map(row => row.map(z => `<span class="${has(z) ? '' : 'no'}">${z}</span>`).join('')).join('')}${ex.length ? `<em>+ ${esc(ex.join(' '))}</em>` : ''}</div>`; }).join('') : ''}</div>`; }
