@@ -995,6 +995,27 @@ details[open]>summary .chev{transform:rotate(90deg)}
 #mapZone h3 button{padding:4px 10px;font-size:13px}
 .mres{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;margin-bottom:6px}
 .mres.on{border-color:var(--ac);box-shadow:0 0 0 2px rgba(15,95,215,.2)}
+.nmleg{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;margin:0 0 8px}.nmleg span{display:inline-flex;align-items:center;gap:5px}.nmleg i{width:14px;height:12px;border-radius:3px;border:1px solid rgba(0,0,0,.25)}
+.nmsc{overflow:auto;-webkit-overflow-scrolling:touch;max-height:76vh;border-radius:6px}
+.nmmap{display:flex;align-items:flex-end;gap:0;min-width:max-content;padding:4px 2px 2px}
+.nmcol{display:flex;flex-direction:column;width:150px}.nmcol+.nmcol{margin-left:3px}
+.nmal{width:34px;align-self:stretch;display:flex;align-items:flex-end;justify-content:center;font-size:11px;font-weight:700;color:var(--in);writing-mode:vertical-rl;transform:rotate(180deg);padding-top:6px}
+.nmbay{height:136px;display:flex;flex-direction:column-reverse;gap:2px;position:relative;border-top:2px solid #2a54a0;padding:14px 0 2px}
+.nmbay>b{position:absolute;left:0;top:0;font-size:10px;color:#c05a00;line-height:13px}
+.nmbay.x{background:repeating-linear-gradient(45deg,transparent 0 8px,color-mix(in srgb,var(--rd) 30%,transparent) 8px 10px),color-mix(in srgb,var(--mu) 18%,transparent);border-radius:4px}
+.nmbay.x>b{color:var(--rd)}
+.nmc{flex:1;min-height:0;border:1px solid rgba(0,0,0,.18);border-radius:4px;padding:3px 5px 2px 6px;font:700 10px/1.2 system-ui,sans-serif;color:#18222d;text-align:left;cursor:pointer;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;margin:0;width:100%;box-shadow:none}
+.nmc small{font-weight:500;font-size:9px;opacity:.75;align-self:flex-end}
+.nmc.fr{background:transparent!important;border:1px dashed var(--bd);color:var(--mu);font-weight:500}
+.nmc.fr.rs{border-color:currentColor}
+.nmc.hot{outline:3px solid var(--ac);outline-offset:-1px;z-index:2}
+.nmc.dim{opacity:.35}
+.nmc.pk{animation:nmpk 1.2s ease 2}
+@keyframes nmpk{50%{transform:scale(1.06);box-shadow:0 0 0 4px var(--ac)}}
+.nmnm{text-align:center;font-weight:800;font-size:15px;padding:4px 0 0;background:var(--card)}
+.nmas{background:color-mix(in srgb,var(--ac) 14%,var(--card));border:1px solid var(--ac);border-radius:8px;padding:8px 10px;margin:0 0 10px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:14px}
+.nmsz{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.nmsz span{border:1px solid var(--bd);border-radius:6px;padding:3px 8px;font-size:13px}
+#nmDR .mres,#nmUn .mres{margin-bottom:4px}
 .mres small{text-align:right}
 .mapinfo{margin:0 0 12px;font-size:14px;min-height:1.4em}
 .maptools{margin-bottom:12px}
@@ -1046,7 +1067,7 @@ body.xmas .card:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--xgold) 45%,tr
 <nav class="tabs">
   <button class="on" data-v="wh">Magazyn</button>
   <button data-v="st">Statystyki</button>
-  <button data-v="map">Gdzie ciuszek?</button>
+  <button data-v="nm">Mapa</button>
   <button data-v="br" id="brTab" hidden>Braki<b id="brBadge" hidden></b></button>
   <button data-v="li" id="liTab" hidden>Lista<b id="liBadge" hidden></b></button>
 </nav>
@@ -1131,6 +1152,16 @@ body.xmas .card:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--xgold) 45%,tr
   <div id="brBar" class="brbar" hidden><span id="brBarN"></span><button type="button" id="brAll" class="e">Zaznacz wszystkie</button><button type="button" id="brNone" class="e">Odznacz</button><span id="brMS" class="brms" title="Daj gwiazdkę wszystkim zaznaczonym"></span><button type="button" id="brMDel" class="e" hidden>✕ Usuń zaznaczone z etykiet</button></div>
   <div id="brFlt" class="brflt" hidden></div>
   <div id="brList"></div>
+</section>
+
+<section id="vNm" hidden>
+  <div class="bar"><input type="search" id="nmQ" placeholder="Nazwa lub SKU, np. hoodie navy" autocomplete="off"></div>
+  <div id="nmRes"></div>
+  <div id="nmAs" class="nmas" hidden><span id="nmAsT"></span><button type="button" id="nmAsX">Anuluj</button></div>
+  <p id="nmInfo" class="mapinfo"></p>
+  <div class="panel" style="padding:8px"><div id="nmLeg" class="nmleg"></div><div class="nmsc" id="nmSc"><div id="nmMap" class="nmmap"></div></div></div>
+  <div class="bar" id="nmEdBar" hidden><button class="rw" id="nmUnB">Bez miejsca <b id="nmUnN"></b></button><button class="rw" id="nmImp">Wczytaj plan z pliku</button><input type="file" id="nmImpF" accept=".json,application/json" hidden></div>
+  <div class="panel" id="nmUn" hidden></div>
 </section>
 
 <section id="vMap" hidden>
@@ -1302,6 +1333,17 @@ body.xmas .card:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--xgold) 45%,tr
   </form>
 </dialog>
 
+<dialog id="nmD">
+  <h2 id="nmDT"></h2>
+  <div id="nmDB"></div>
+  <div id="nmDE" hidden>
+    <label class="f"><small>Zmień model na tym miejscu</small><input type="search" id="nmDQ" placeholder="Szukaj modelu…" autocomplete="off"></label>
+    <div id="nmDR"></div>
+    <label class="f"><small>Puste miejsce zostawione na nowości z sekcji</small><select id="nmDG"></select></label>
+    <button type="button" class="d" id="nmDX">Opróżnij miejsce</button>
+  </div>
+  <div class="bar" style="justify-content:flex-end;margin:12px 0 0"><button type="button" id="nmDC">Zamknij</button></div>
+</dialog>
 <dialog id="mapHelp">
   <h2>Legenda mapy</h2>
   <div class="lgd">
@@ -1545,7 +1587,7 @@ const cardEls = new Map();
 // licznik zmienił wartość → krótkie „podbicie”
 function nBump(el, v) { if (v !== undefined) { if (el.textContent === String(v)) return; const first = el.textContent === ''; el.textContent = v; if (first) return; } el.classList.remove('nbump'); void el.offsetWidth; el.classList.add('nbump'); }
 // wersja strony: liczba zmian (commitów) w repozytorium razem z tą publikacją → 3.11 = 311 zmian; wpisywana przy każdej publikacji
-const PAGE_V = '3.40';
+const PAGE_V = '3.41';
 $('#ver').textContent = 'v' + PAGE_V; window.PAGE_VER = PAGE_V;
 const reduceMotion = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function tween(el, from, to) {
@@ -1730,7 +1772,7 @@ function rebuild() {
   S.log = Object.keys(LG).sort().reverse().map(k => ({ ...cleanLogEntry(LG[k] && typeof LG[k] === 'object' ? LG[k] : {}), k: okId(k) ? k : null })).sort((a, b) => (b.t || 0) - (a.t || 0)); // wg czasu – wpis z cofniętą datą trafia na swoje miejsce
   if (unlocked) { rr(); if ($('#swd').open) renderSw(); if (view === 'br') renderBraki(); liSweep(); if (view === 'li') renderLista(); if (typeof brSweepSoon === 'function') brSweepSoon(); }
 }
-function rr() { render(); maybeMigrate(); if (view === 'map') renderMap(); }
+function rr() { render(); maybeMigrate(); if (view === 'map') renderMap(); if (view === 'nm') renderNm(); }
 // małe powiadomienia o zmianach zrobionych przez inne osoby
 let logSeen = null;
 function toast(text) {
@@ -1820,6 +1862,7 @@ function startDb() {
   R.child('photos').on('value', s => { PH = s.val() || {}; rebuild(); }, () => {});
   R.child('badc').on('value', s => { BADC = s.val() || {}; if (unlocked) render(); if (view === 'st' && stRecs) renderStats(); }, () => {});
   R.child('map/zones').on('value', s => { MZ = s.val() || {}; rebuild(); }, () => {});
+  R.child('map/nad').on('value', s => { NM = s.val() || {}; if (view === 'nm') renderNm(); }, () => {});
   // braki: osobna gałąź poza magazynem – czytają ją tylko delma i rudy (reguły bazy)
   if (brView()) db.ref(ROOT + '-brnd').on('value', s => { BND = s.val() || {}; renderBraki(); if ($('#brBar') && !$('#brBar').hidden) brBarRender(); }, () => {});
   if (brView()) db.ref(ROOT + '-brman').on('value', s => { BM = s.val() || {}; renderBraki(); brSweepSoon(); }, () => {});
@@ -1847,7 +1890,7 @@ $('#logN').onchange = () => {
 function stopDb() {
   if (!R) return;
   listening = false;
-  R.child('products').off(); R.child('photos').off(); R.child('badc').off(); BADC = {}; R.child('map/zones').off(); db.ref(ROOT + '-braki').off(); brLoaded = false; db.ref(ROOT + '-lista').off(); R.child('dleft').off(); DL = null; $('#dLeft').hidden = true; LI = {}; if (logQ) logQ.off();
+  R.child('products').off(); R.child('photos').off(); R.child('badc').off(); BADC = {}; R.child('map/zones').off(); R.child('map/nad').off(); NM = {}; db.ref(ROOT + '-braki').off(); brLoaded = false; db.ref(ROOT + '-lista').off(); R.child('dleft').off(); DL = null; $('#dLeft').hidden = true; LI = {}; if (logQ) logQ.off();
   P = {}; PH = {}; LG = {}; MZ = {}; loaded = false; migChecked = false; logSeen = null; $('#toasts').innerHTML = ''; rebuild();
 }
 if (R) {
@@ -1872,7 +1915,7 @@ function cardInner(p) {
         <div class="act">
           <button class="g rw" data-a="in">Dostawa</button>
           <button class="r rw" data-a="out">Wysyłka</button>
-          <button class="e" data-a="map" aria-label="Pokaż na mapie" title="Gdzie ciuszek?">${MAPICON}</button>
+          <button class="e" data-a="map" aria-label="Pokaż na mapie" title="Pokaż na mapie">${MAPICON}</button>
           ${brView() ? `<button class="e" data-a="print" aria-label="Drukuj formatkę" title="Drukuj formatkę na etykieciarce">${PRNICON}</button>` : ''}
           <button class="e ed rw" data-a="edit" aria-label="Edytuj" title="Edytuj model">${EDICON}</button>${user === 'delma' ? `
           <button class="e bcb${BADC[p.id] === true ? ' on' : ''}" data-a="badc" aria-label="Oznacz: źle policzone" title="${BADC[p.id] === true ? 'Zdejmij oznaczenie „Chujowo policzone”' : 'Oznacz: Chujowo policzone (widzą wszyscy)'}">😢</button>` : ''}
@@ -2861,9 +2904,8 @@ $('#pdOk').onclick = async e => {
   } catch (x) { return say('Nie udało się zapisać w bazie.'); }
   const isNew = !ed;
   $('#pd').close();
-  if (isNew && S.zones.length && await dlg('Model „' + name + '” został dodany. Przypisać go teraz do słupków na mapie?', true, 'Tak, przypisz', 'Nie teraz')) {
-    mapAssignNext = id; mapMode = 'view'; mapSel = null; mapPick = null;
-    if (location.hash === '#mapa/' + id) showView('map'); else location.hash = '#mapa/' + id;
+  if (isNew && canEdit() && await dlg('Model „' + name + '” został dodany. Wybrać mu teraz miejsce na mapie?', true, 'Tak, wybierz', 'Nie teraz')) {
+    nmAs = id; if (location.hash === '#mapa') showView('nm'); else location.hash = '#mapa';
   }
 };
 // rozłączenie (tylko delma): stare SKU wraca jako osobny model ze swoim stanem („stare” sztuki), kodami i miejscami
@@ -3814,10 +3856,10 @@ async function loadStats() {
 function statsRefresh() { if (view === 'st' && unlocked) { clearTimeout(stTimer); stTimer = setTimeout(loadStats, 600); } }
 var stAxFit = () => {}; addEventListener('resize', () => stAxFit());
 function resetStats() { stRecs = null; ['#stSum', '#stChart', '#stAx', '#stPer', '#stProd', '#stIns'].forEach(q => { $(q).innerHTML = ''; }); }
-const viewFromHash = () => location.hash === '#statystyki' ? 'st' : /^#mapa(\/|$)/.test(location.hash) ? 'map' : location.hash === '#braki' && brView() ? 'br' : location.hash === '#lista' && slUser() ? 'li' : 'wh';
+const viewFromHash = () => location.hash === '#statystyki' ? 'st' : /^#mapa(\/|$)/.test(location.hash) ? 'nm' : location.hash === '#braki' && brView() ? 'br' : location.hash === '#lista' && slUser() ? 'li' : 'wh';
 function showView(v) {
   if (!unlocked) return;
-  view = v; $('#vWh').hidden = v !== 'wh'; $('#vSt').hidden = v !== 'st'; $('#vMap').hidden = v !== 'map'; $('#vBr').hidden = v !== 'br'; $('#vLi').hidden = v !== 'li';
+  view = v; $('#vWh').hidden = v !== 'wh'; $('#vSt').hidden = v !== 'st'; $('#vMap').hidden = v !== 'map'; $('#vNm').hidden = v !== 'nm'; $('#vBr').hidden = v !== 'br'; $('#vLi').hidden = v !== 'li';
   if (v === 'li' && !slUser()) { v = view = 'wh'; $('#vLi').hidden = true; $('#vWh').hidden = false; }
   if (v === 'li') renderLista();
   if (v === 'br' && !brView()) { v = view = 'wh'; $('#vBr').hidden = true; $('#vWh').hidden = false; }
@@ -3830,10 +3872,11 @@ function showView(v) {
     if (m) { mapPend = m[1]; mapSel = null; $('#mapQ').value = ''; }
     renderMap();
   }
+  if (v === 'nm') { const m = location.hash.match(/^#mapa\/([A-Za-z0-9_-]{1,40})$/); if (m) nmGo(m[1]); else renderNm(); }
   if (v === 'st') { stAnim = true; if (stRecs) renderStats(); else $('#stPer').innerHTML = '<p class="mu" style="padding:12px;margin:0">Ładowanie…</p>'; loadStats(); }
 }
 window.addEventListener('hashchange', () => showView(viewFromHash()));
-document.querySelector('.tabs').onclick = e => { const b = e.target.closest('button[data-v]'); if (b) location.hash = { st: '#statystyki', map: '#mapa', wh: '#magazyn', br: '#braki', li: '#lista' }[b.dataset.v]; };
+document.querySelector('.tabs').onclick = e => { const b = e.target.closest('button[data-v]'); if (b) location.hash = { st: '#statystyki', map: '#mapa', nm: '#mapa', wh: '#magazyn', br: '#braki', li: '#lista' }[b.dataset.v]; };
 $('#stSeg').onclick = e => {
   const b = e.target.closest('button[data-p]'); if (!b) return;
   per = b.dataset.p; stAnim = true;
@@ -4514,6 +4557,162 @@ function showWho() {
   $('#slH').hidden = $('#slDr').hidden = $('#slHB').hidden = !slUser(); $('#brTab').hidden = !brView(); $('#liTab').hidden = !slUser(); $('#secB').hidden = user !== 'delma'; presPanel(user === 'delma'); if (!slUser()) slWipe(); else { slWipe(); slShow(false); }
   $('#who').innerHTML = user ? 'Zalogowano jako <b>' + esc(cap(user)) + '</b>' + (canEdit() ? '' : '<span class="role">' + esc(roleName()) + '</span>') + ' · <a href="#" id="lo">Wyloguj</a>' : '';
 }
+// --- mapa Nadarzyn: rzędy R01–R07, przęsła z miejscami paletowymi (słupek = poziom 0 + 5 pięter nad nim)
+// map/nad/s/<R01-02-1> = id modelu albo '#<sekcja>' (puste miejsce zostawione na nowości)
+let NM = {}, nmSel = null, nmAs = null, nmCell = null, nmPk = null;
+const NMR = { R01: [3, 2, 3, 3, 3, 3, 3, 3, 2, 2], R02: [2, 2, 3, 3, 3, 3, 3, 0, 0, 0], R03: [2, 2, 3, 3, 3, 3, 3, 0, 0, 0], R04: [2, 2, 3, 3, 3, 3, 3, 0, 2, 2], R05: [2, 2, 3, 3, 3, 3, 3, 0, 2, 2], R06: [2, 2, 3, 3, 3, 3, 3], R07: [2, 2, 3, 3, 3, 3, 3] };
+const NMCOLS = ['R07', 'R06', 'C', 'R05', 'R04', 'B', 'R03', 'R02', 'A', 'R01'];
+const NMG = ['Inne', 'Bluzy', 'Kurtki', 'Spodnie', 'Spodenki', 'Longsleeve', 'Koszulki oversize', 'Koszulki regular', 'Koszulki slim', 'Tank topy'];
+const NMC = ['#e3e3e3', '#CECBF6', '#D1D1D1', '#9FE1CB', '#B5D4F4', '#F4C0D1', '#FAC775', '#F5C4B3', '#C0DD97', '#AFA9EC'];
+// sekcja z nazwy modelu
+function nmGrp(n) {
+  n = String(n || '').toUpperCase();
+  if (/JACKET|KURTK/.test(n)) return 2;
+  if (/HOODIE|CREWNECK|BLUZ/.test(n)) return 1;
+  if (/JOGGER|SPODNIE|PANTS/.test(n)) return 3;
+  if (/SHORTS|SPODENK/.test(n)) return 4;
+  if (/LONGSLEEVE/.test(n)) return 5;
+  if (/TANK/.test(n)) return 9;
+  if (/OVERSIZE|JERSEY/.test(n)) return 6;
+  if (/SLIM|COMPRESSION/.test(n)) return 8;
+  if (/T-SHIRT|KOSZUL/.test(n)) return 7;
+  return 0;
+}
+const nmSlots = () => { const o = {}; Object.entries(toObj(NM.s)).forEach(([k, v]) => { if (/^R0[1-7]-\d{2}-[1-3]$/.test(k) && typeof v === 'string' && v.length <= 40) o[k] = v; }); return o; };
+const nmWhere = (sl, id) => Object.keys(sl).filter(k => sl[k] === id).sort();
+const nmShort = n => String(n).replace(/^CORE /, '').replace(/ OVERSIZE /, ' OV ').replace(/ REGULAR /, ' REG ');
+function nmSave(upd) {
+  if (!canEdit()) return roDeny();
+  if (!online()) return;
+  return R.child('map/nad/s').update(upd).catch(() => say('Nie udało się zapisać mapy. Sprawdź połączenie i reguły bazy.'));
+}
+function renderNm() {
+  if (view !== 'nm' || !unlocked) return;
+  const sl = nmSlots(), byId = new Map(S.products.map(p => [p.id, p])), ed = canEdit();
+  const q = $('#nmQ').value.trim().toLowerCase(), sel = nmSel ? byId.get(nmSel) : null;
+  if (nmSel && !sel && loaded) nmSel = null;
+  if (sel && !$('#nmQ').value) $('#nmQ').value = sel.name;
+  const act = sel ? [sel] : q ? S.products.filter(p => pmatch(p, q)) : [];
+  const hot = new Set(act.map(p => p.id));
+  $('#nmLeg').innerHTML = NMG.slice(1).map((n, i) => `<span><i style="background:${NMC[i + 1]}"></i>${n}</span>`).join('') + '<span><i style="background:transparent;border-style:dashed"></i>wolne</span>';
+  let h = '';
+  NMCOLS.forEach(c => {
+    if (!NMR[c]) { h += `<div class="nmal">alejka ${c}</div>`; return; }
+    let col = '';
+    NMR[c].forEach((w, i) => {
+      const nr = String(i + 1).padStart(2, '0');
+      if (!w) { col = `<div class="nmbay x"><b>${nr} nie do użytku</b></div>` + col; return; }
+      let cells = '';
+      for (let m = 1; m <= w; m++) {
+        const k = c + '-' + nr + '-' + m, v = sl[k], p = v && v[0] !== '#' ? byId.get(v) : null;
+        if (p) {
+          const g = nmGrp(p.name);
+          cells += `<button type="button" class="nmc${hot.has(p.id) ? ' hot' : act.length ? ' dim' : ''}${nmPk === k ? ' pk' : ''}" data-s="${k}" style="background:${NMC[g]}" title="${k}: ${esc(p.name)}">${esc(nmShort(p.name))}<small>${sum(p)} szt.</small></button>`;
+        } else {
+          const g = v && v[0] === '#' ? Number(v.slice(1)) || 0 : 0;
+          cells += `<button type="button" class="nmc fr${g ? ' rs' : ''}${act.length ? ' dim' : ''}" data-s="${k}"${g ? ` style="color:color-mix(in srgb,${NMC[g]} 45%,var(--tx))"` : ''} title="${k}: wolne">wolne${g ? ' – ' + NMG[g].toLowerCase() : ''}<small>${k}</small></button>`;
+        }
+      }
+      col = `<div class="nmbay"><b>${nr}</b>${cells}</div>` + col;
+    });
+    h += `<div class="nmcol">${col}<div class="nmnm">${c}</div></div>`;
+  });
+  const mp = $('#nmMap');
+  if (mp.__h !== h) { mp.innerHTML = h; mp.__h = h; }
+  nmPk = null;
+  // wyniki wyszukiwania
+  $('#nmRes').innerHTML = q && !sel ? act.slice(0, 8).map(p => { const w = nmWhere(sl, p.id); return `<button type="button" class="mres" data-id="${esc(p.id)}"><span>${esc(p.name)} <small class="mu">SKU ${esc(p.sku)}</small></span><small class="${w.length ? '' : 'mu'}">${w.length ? w.join(', ') : 'brak miejsca'}</small></button>`; }).join('')
+    + (act.length > 8 ? `<p class="mu" style="margin:0 0 8px;font-size:13px">…i ${act.length - 8} więcej, zawęź wyszukiwanie</p>` : '') : '';
+  const asP = nmAs ? byId.get(nmAs) : null;
+  if (nmAs && !asP) nmAs = null;
+  $('#nmAs').hidden = !asP;
+  if (asP) $('#nmAsT').textContent = 'Dotknij miejsca dla: ' + asP.name;
+  let info;
+  if (!Object.keys(sl).length) info = ed ? 'Mapa jest pusta. Kliknij „Wczytaj plan z pliku”, żeby wczytać rozkład.' : 'Mapa nie jest jeszcze uzupełniona.';
+  else if (sel) { const w = nmWhere(sl, sel.id); info = sel.name + ': ' + (w.length ? w.join(', ') : 'brak miejsca na mapie') + '.'; }
+  else if (q && !act.length) info = 'Nic nie pasuje do wyszukiwania.';
+  else if (q) info = 'Pasuje ' + act.length + ' modeli – podświetlone na mapie.';
+  else info = 'Wpisz nazwę lub SKU albo dotknij miejsca na mapie. Przęsło 01 jest na dole, numer miejsca liczy się od dołu.';
+  $('#nmInfo').textContent = info;
+  $('#nmEdBar').hidden = !ed;
+  const un = ed ? S.products.filter(p => !nmWhere(sl, p.id).length).sort((a, b) => a.name.localeCompare(b.name, 'pl')) : [];
+  $('#nmUnN').textContent = un.length || '';
+  if (!$('#nmUn').hidden) $('#nmUn').innerHTML = `<h3 style="margin:0 0 8px;font-size:15px">Modele bez miejsca (${un.length})</h3>` + (un.length ? un.map(p => `<button type="button" class="mres" data-as="${esc(p.id)}"><span>${esc(p.name)} <small class="mu">SKU ${esc(p.sku)}</small></span><small>${sum(p)} szt. · wybierz miejsce</small></button>`).join('') : '<p class="mu" style="margin:0;font-size:14px">Każdy model ma miejsce.</p>');
+}
+function nmGo(id) {
+  const p = S.products.find(x => x.id === id);
+  if (!p) { nmSel = loaded ? null : id; renderNm(); return; }
+  nmSel = id; $('#nmQ').value = p.name;
+  const w = nmWhere(nmSlots(), id);
+  nmPk = w[0] || null; renderNm();
+  if (w[0]) setTimeout(() => { const el = document.querySelector('#nmMap [data-s="' + w[0] + '"]'); if (el) el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' }); }, 30);
+}
+$('#nmQ').oninput = () => { nmSel = null; try { history.replaceState(null, '', location.pathname + location.search + '#mapa'); } catch (e) {} renderNm(); };
+$('#nmRes').onclick = e => { const b = e.target.closest('.mres'); if (!b) return; $('#nmQ').blur(); try { history.replaceState(null, '', location.pathname + location.search + '#mapa/' + b.dataset.id); } catch (x) {} nmGo(b.dataset.id); };
+$('#nmAsX').onclick = () => { nmAs = null; renderNm(); };
+$('#nmUnB').onclick = () => { $('#nmUn').hidden = !$('#nmUn').hidden; renderNm(); };
+$('#nmUn').onclick = e => { const b = e.target.closest('[data-as]'); if (!b) return; nmAs = b.dataset.as; renderNm(); $('#nmSc').scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+// przypisanie modelu do miejsca: model ma jedno miejsce, stare zostaje zwolnione
+async function nmPut(k, id) {
+  const sl = nmSlots(), p = S.products.find(x => x.id === id); if (!p) return;
+  const cur = sl[k], curP = cur && cur[0] !== '#' ? S.products.find(x => x.id === cur) : null;
+  if (curP && curP.id === id) return;
+  if (curP && !await dlg('Na ' + k + ' stoi ' + curP.name + '. Zastąpić go modelem ' + p.name + '? ' + curP.name + ' trafi do listy „Bez miejsca”.', true, 'Zastąp', 'Anuluj')) return;
+  const upd = { [k]: id };
+  nmWhere(sl, id).forEach(o => { if (o !== k) upd[o] = null; });
+  await nmSave(upd);
+}
+$('#nmMap').onclick = async e => {
+  const b = e.target.closest('.nmc'); if (!b) return;
+  const k = b.dataset.s;
+  if (nmAs && canEdit()) { const id = nmAs; nmAs = null; await nmPut(k, id); renderNm(); return; }
+  nmOpen(k);
+};
+function nmOpen(k) {
+  nmCell = k;
+  const sl = nmSlots(), v = sl[k], p = v && v[0] !== '#' ? S.products.find(x => x.id === v) : null, g = v && v[0] === '#' ? Number(v.slice(1)) || 0 : 0;
+  $('#nmDT').textContent = 'Miejsce ' + k;
+  $('#nmDB').innerHTML = p ? `<p style="margin:0 0 4px;font-weight:700">${esc(p.name)}</p><p class="mu" style="margin:0;font-size:13px">SKU ${esc(p.sku)} · ${NMG[nmGrp(p.name)]} · razem ${sum(p)} szt.</p><div class="nmsz">${sizeKeys(p).map(z => `<span>${esc(z)}: <b>${p.sizes[z] || 0}</b></span>`).join('')}</div><button type="button" id="nmDW">Pokaż w magazynie</button>`
+    : `<p class="mu" style="margin:0">Wolne miejsce${g ? ', zostawione na nowości: ' + NMG[g].toLowerCase() : ''}.</p>`;
+  const ed = canEdit();
+  $('#nmDE').hidden = !ed;
+  if (ed) {
+    $('#nmDQ').value = ''; $('#nmDR').innerHTML = '';
+    $('#nmDG').innerHTML = '<option value="">—</option>' + NMG.slice(1).map((n, i) => `<option value="${i + 1}"${g === i + 1 ? ' selected' : ''}>${n}</option>`).join('');
+    $('#nmDG').closest('label').hidden = !!p;
+    $('#nmDX').hidden = !v;
+  }
+  $('#nmD').showModal();
+}
+const sizeKeys = p => Object.keys(p.sizes || {}).sort((a, b) => { const ia = ORDER.indexOf(a), ib = ORDER.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b); });
+$('#nmDC').onclick = () => $('#nmD').close();
+$('#nmDB').onclick = e => { if (!e.target.closest('#nmDW')) return; const v = nmSlots()[nmCell]; $('#nmD').close(); if (v) { $('#q').value = (S.products.find(x => x.id === v) || {}).sku || ''; location.hash = '#magazyn'; setTimeout(render, 0); } };
+$('#nmDQ').oninput = () => {
+  const q = $('#nmDQ').value.trim().toLowerCase(), sl = nmSlots();
+  $('#nmDR').innerHTML = q ? S.products.filter(p => pmatch(p, q)).slice(0, 6).map(p => { const w = nmWhere(sl, p.id); return `<button type="button" class="mres" data-id="${esc(p.id)}"><span>${esc(p.name)}</span><small class="mu">${w.length ? 'teraz ' + w.join(', ') : 'bez miejsca'}</small></button>`; }).join('') : '';
+};
+$('#nmDR').onclick = async e => { const b = e.target.closest('.mres'); if (!b) return; const k = nmCell; $('#nmD').close(); await nmPut(k, b.dataset.id); };
+$('#nmDG').onchange = async () => { const g = $('#nmDG').value; await nmSave({ [nmCell]: g ? '#' + g : null }); $('#nmD').close(); };
+$('#nmDX').onclick = async () => { const k = nmCell, v = nmSlots()[k], p = v && v[0] !== '#' ? S.products.find(x => x.id === v) : null; if (p && !await dlg('Zdjąć ' + p.name + ' z miejsca ' + k + '?', true, 'Zdejmij', 'Anuluj')) return; await nmSave({ [k]: null }); $('#nmD').close(); };
+// plan z pliku: { s: { "R01-01-1": { id, n } | "#1" } } – model szukany po id, a gdy go nie ma, po nazwie
+$('#nmImp').onclick = () => { if (!canEdit()) return roDeny(); $('#nmImpF').value = ''; $('#nmImpF').click(); };
+$('#nmImpF').onchange = async () => {
+  const f = $('#nmImpF').files[0]; if (!f) return;
+  let d; try { d = JSON.parse(await f.text()); } catch (x) { return say('To nie jest poprawny plik planu.'); }
+  const src = toObj(d && d.s), out = {}, miss = [], byN = new Map(S.products.map(p => [p.name.trim().toUpperCase(), p.id])), ids = new Set(S.products.map(p => p.id));
+  Object.entries(src).forEach(([k, v]) => {
+    if (!/^R0[1-7]-\d{2}-[1-3]$/.test(k)) return;
+    if (typeof v === 'string' && /^#\d$/.test(v)) { out[k] = v; return; }
+    if (!v || typeof v !== 'object') return;
+    const id = ids.has(v.id) ? v.id : byN.get(String(v.n || '').trim().toUpperCase());
+    if (id) out[k] = id; else miss.push(k + ' ' + (v.n || '?'));
+  });
+  const n = Object.values(out).filter(v => v[0] !== '#').length;
+  if (!await dlg('Wczytać plan? ' + n + ' modeli na miejscach' + (miss.length ? ', nie znaleziono ' + miss.length + ' (' + miss.slice(0, 3).join(', ') + (miss.length > 3 ? '…' : '') + ')' : '') + '. Obecny układ na mapie zostanie zastąpiony.', true, 'Wczytaj', 'Anuluj')) return;
+  if (!online()) return;
+  try { await R.child('map/nad/s').set(out); toast('Plan wczytany na mapę'); } catch (x) { say('Nie udało się zapisać mapy. Sprawdź połączenie i reguły bazy.'); }
+};
+
 // --- obecność: kto jest zalogowany i gdzie jest (zakładka / okno / gra). Zapis: każdy swój wpis; odczyt: tylko delma (reguły)
 // ROOT-presence/<uid>/<sesja> = { name, where, at }; wpis znika sam po zamknięciu karty (onDisconnect)
 const PRES_ID = Math.random().toString(36).slice(2, 10);
@@ -4526,7 +4725,7 @@ function presWhere() {
   const games = { gm: 'Gra: Dzik na batonach', w3: 'Gra: Owca WK 3D', fl: 'Gra: Flappy Dzik', sl: 'Gra: Slender: Magazyn', fn: 'Gra: 5 nocek w kanciapie', dz: 'Gra: dzik.io', brl: 'Gra: Dzik Royale', ah: 'Gra: Air Hockey', vc: 'Gra: GTA Vice City', hub: 'Game Hub' };
   for (const [id, n] of Object.entries(games)) { const d = document.getElementById(id); if (d && d.open) return n; }
   const dl = { log: 'Historia', op: 'Dostawa / wysyłka / event', pd: 'Dodawanie / edycja modelu', scanD: 'Skaner kodów', exm: 'Eksport', prd: 'Druk etykiet', led: 'Edycja historii' };
-  const base = { wh: 'Magazyn', st: 'Statystyki', br: 'Braki', map: 'Mapa' }[view] || 'Magazyn';
+  const base = { wh: 'Magazyn', st: 'Statystyki', br: 'Braki', map: 'Mapa', nm: 'Mapa' }[view] || 'Magazyn';
   for (const [id, n] of Object.entries(dl)) { const d = document.getElementById(id); if (d && d.open) return base + ' → ' + n; }
   return base + ($('#slDr') && $('#slDr').classList.contains('open') ? ' + Slack' : '');
 }
@@ -4651,7 +4850,7 @@ if (auth) {
       unlocked = true; showWho(); startDb(); rr(); showView(viewFromHash());
       if (ramNext) { ramNext = false; ramLogin().then(() => { if (user) lockUI(false); }); } else lockUI(false);
     } else {
-      presStop(); ahPresStop(); user = null; unlocked = false; showWho(); stopDb(); cardEls.clear(); resetStats(); view = 'wh'; $('#vWh').hidden = false; $('#vSt').hidden = true; $('#vMap').hidden = true; $('#vBr').hidden = true; $('#vLi').hidden = true; LI = {}; BR = null; $('#brBadge').hidden = true;
+      presStop(); ahPresStop(); user = null; unlocked = false; showWho(); stopDb(); cardEls.clear(); resetStats(); view = 'wh'; $('#vWh').hidden = false; $('#vSt').hidden = true; $('#vMap').hidden = true; $('#vNm').hidden = true; $('#vBr').hidden = true; $('#vLi').hidden = true; LI = {}; nmAs = null; nmSel = null; $('#nmQ').value = ''; $('#nmMap').innerHTML = ''; BR = null; $('#brBadge').hidden = true;
       mapMode = 'view'; mapSel = null; mapPend = null; mapZ = null; mapDrag = null; mapPick = null; mapVbReset(); $('#mapQ').value = ''; $('#mapZone').innerHTML = ''; $('#mapZone').hidden = true; $('#mapRes').innerHTML = ''; $('#mapSvg').innerHTML = ''; $('#mapSvg').__h = '';
       $('#grid').innerHTML = ''; $('#tot').hidden = true; ['cM', 'cS', 'cE'].forEach(id => { $('#' + id).__v = undefined; }); lockUI(true);
     }
