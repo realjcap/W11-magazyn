@@ -1587,7 +1587,7 @@ const cardEls = new Map();
 // licznik zmienił wartość → krótkie „podbicie”
 function nBump(el, v) { if (v !== undefined) { if (el.textContent === String(v)) return; const first = el.textContent === ''; el.textContent = v; if (first) return; } el.classList.remove('nbump'); void el.offsetWidth; el.classList.add('nbump'); }
 // wersja strony: liczba zmian (commitów) w repozytorium razem z tą publikacją → 3.11 = 311 zmian; wpisywana przy każdej publikacji
-const PAGE_V = '3.44';
+const PAGE_V = '3.45';
 $('#ver').textContent = 'v' + PAGE_V; window.PAGE_VER = PAGE_V;
 const reduceMotion = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function tween(el, from, to) {
@@ -1864,7 +1864,6 @@ function startDb() {
   R.child('map/zones').on('value', s => { MZ = s.val() || {}; rebuild(); }, () => {});
   R.child('map/nad').on('value', s => { NM = s.val() || {}; if (view === 'nm') renderNm(); }, () => {});
   // braki: osobna gałąź poza magazynem – czytają ją tylko delma i rudy (reguły bazy)
-  if (brView()) db.ref(ROOT + '-brnd').on('value', s => { BND = s.val() || {}; renderBraki(); if ($('#brBar') && !$('#brBar').hidden) brBarRender(); }, () => {});
   if (brView()) db.ref(ROOT + '-brman').on('value', s => { BM = s.val() || {}; renderBraki(); brSweepSoon(); }, () => {});
   if (brView()) db.ref(ROOT + '-braki').on('value', s => { BR = s.val() || null; brLoaded = true; renderBraki(); brMapUpdate(); brSweepSoon(); }, () => {});
   // lista do dołożenia: osobna gałąź, tylko delma i rudy (reguły bazy)
@@ -5298,10 +5297,7 @@ function brBL(all) { return BR && BR.orders ? Object.values(BR.orders).filter(o 
 function brDate(v) { v = Number(v) || 0; return v > 1.5e12 && v < Date.now() + 864e5 ? v : 0; }
 // braki z etykiet (zamówienie już wysłane w BaseLinkerze): -brman, wyglądają jak zamówienie z uwagą „1 x MODEL SKU: … | Rozmiar: S”
 let BM = {};
-// fioletowa gwiazdka: „chyba jest w Nadarzynie” – zapisana tylko w W11 (-brnd), BaseLinker jej nie widzi
-let BND = {};
-const brNd = id => !!(BND && BND[id]);
-function brNdSet(ids, on) { if (!canEdit() || !db) return; const up = {}; ids.forEach(id => { up[id] = on ? { t: firebase.database.ServerValue.TIMESTAMP, by: user || '' } : null; }); db.ref(ROOT + '-brnd').update(up).then(() => toast(on ? 'Fioletowa ★ – sprawdzić w Nadarzynie' : 'Zdjęto fioletową ★')).catch(x => say('Nie udało się zapisać: ' + (x.message || x))); }
+const brNd = () => false;
 function brMan(all) {
   const g = new Map();
   Object.entries(BM || {}).sort((a, b) => (Number(a[1] && a[1].t) || 0) - (Number(b[1] && b[1].t) || 0)).forEach(([k, m]) => {
@@ -5315,7 +5311,7 @@ function brMan(all) {
   return [...g.values()];
 }
 const brManOf = id => brMan(true).find(o => o.id === id);
-let brStarF = ''; try { brStarF = localStorage.getItem('w11-br-star') || ''; } catch (e) {}
+let brStarF = ''; try { brStarF = localStorage.getItem('w11-br-star') || ''; if (brStarF === 'nd') brStarF = ''; } catch (e) {}
 let brManOnly = false; try { brManOnly = localStorage.getItem('w11-br-man') === '1'; } catch (e) {}
 // historia braków do statystyk (-brev): nowe zamówienia, gwiazdki, braki z etykiet
 function brEv(a, o) { if (!db || !brView()) return; db.ref(ROOT + '-brev').push(Object.assign({ t: firebase.database.ServerValue.TIMESTAMP, a }, o)).catch(() => {}); }
@@ -5374,7 +5370,7 @@ function renderBraki() {
   // filtr gwiazdki: „-” = bez gwiazdki; zielona pokazuje też ukryte zielone
   // „bez gwiazdki” = bez gwiazdki w BaseLinkerze i bez fioletowej
   const sf = brStarF, all = brOrders(true), sc = k => all.filter(o => (o.star || '-') === k && !(k === '-' && brNd(o.id))).length;
-  const SFO = [['', 'Wszystkie', all.filter(o => o.star !== 'green').length], ['-', 'Bez gwiazdki', sc('-')], ['orange', 'Pomarańczowa', sc('orange')], ['white', 'Biała', sc('white')], ['blue', 'Niebieska', sc('blue')], ['red', 'Czerwona', sc('red')], ['green', 'Zielona', sc('green')], ['nd', 'Fioletowa – Nadarzyn', all.filter(o => brNd(o.id)).length]];
+  const SFO = [['', 'Wszystkie', all.filter(o => o.star !== 'green').length], ['-', 'Bez gwiazdki', sc('-')], ['orange', 'Pomarańczowa', sc('orange')], ['white', 'Biała', sc('white')], ['blue', 'Niebieska', sc('blue')], ['red', 'Czerwona', sc('red')], ['green', 'Zielona', sc('green')]];
   const sfIco = v => v === '' ? '<span class="sfi all">★</span>' : v === '-' ? '<span class="sfi none">☆</span>' : `<span class="sfi s-${v === 'nd' ? 'purple' : v}">★</span>`;
   const cur = SFO.find(x => x[0] === sf) || SFO[0];
   $('#brStarF .sfbtn').innerHTML = sfIco(cur[0]) + ' ' + cur[1] + ' <b>' + cur[2] + '</b> <span class="sfar">▾</span>';
@@ -5597,10 +5593,9 @@ $('#vBr').addEventListener('change', e => {
   c.checked ? brSel.add(c.dataset.id) : brSel.delete(c.dataset.id);
   c.closest('.brord').classList.toggle('brsl', c.checked); brBarRender();
 });
-$('#brMS').innerHTML = ['', ...BR_STARS].map(c => `<button type="button" data-mc="${c}" class="brstar ${c}" title="${c ? 'Daj gwiazdkę: ' + c : 'Usuń gwiazdkę'} – wszystkim zaznaczonym">${c ? '★' : '☆'}</button>`).join('') + '<i class="brpsep"></i><button type="button" data-mnd="1" class="brstar purple" title="Fioletowa (Nadarzyn) – wszystkim zaznaczonym; drugi klik zdejmuje">★</button>';
+$('#brMS').innerHTML = ['', ...BR_STARS].map(c => `<button type="button" data-mc="${c}" class="brstar ${c}" title="${c ? 'Daj gwiazdkę: ' + c : 'Usuń gwiazdkę'} – wszystkim zaznaczonym">${c ? '★' : '☆'}</button>`).join('');
 $('#brMS').addEventListener('click', async e => {
   e.stopPropagation();
-  if (e.target.closest('[data-mnd]')) { if (!canEdit()) return; const ids = [...brSel]; if (!ids.length) return; const on = !ids.every(brNd); brNdSet(ids, on); brSel.clear(); renderBraki(); brBarRender(); return; }
   const b = e.target.closest('[data-mc]'); if (!b || !canEdit()) return;
   const man = new Set(brMan(true).map(o => o.id)), ids = [...brSel].filter(id => !brMoving.has(id) && !man.has(id)); if (!ids.length) return; // braki z etykiet nie mają gwiazdek
   const c = b.dataset.mc;
@@ -5629,9 +5624,9 @@ $('#vBr').addEventListener('click', e => {
 });
 // --- gwiazdki z W11 → BaseLinker: polecenie trafia do bazy (-brcmd), a laptop z rozszerzeniem je wykonuje w karcie BaseLinkera
 const brPend = {}; // zamówienie → kolor, na który czekamy
-document.body.insertAdjacentHTML('beforeend', '<div id="brPick" class="brpick" hidden>' + ['', ...BR_STARS].map(c => `<button type="button" data-c="${c}" class="brstar ${c}" title="${c ? c : 'bez gwiazdki'}">${c ? '★' : '☆'}</button>`).join('') + '<i class="brpsep"></i><button type="button" data-nd="1" class="brstar purple" title="Fioletowa – chyba jest w Nadarzynie (tylko na stronie, nie idzie do BaseLinkera)">★</button></div>');
+document.body.insertAdjacentHTML('beforeend', '<div id="brPick" class="brpick" hidden>' + ['', ...BR_STARS].map(c => `<button type="button" data-c="${c}" class="brstar ${c}" title="${c ? c : 'bez gwiazdki'}">${c ? '★' : '☆'}</button>`).join('') + '</div>');
 $('#brPick').onclick = async e => {
-  const p = $('#brPick'), n = e.target.closest('[data-nd]'); if (n) { p.hidden = true; return brNdSet([p.dataset.id], !brNd(p.dataset.id)); }
+  const p = $('#brPick');
   const b = e.target.closest('[data-c]'); p.hidden = true; if (!b || !canEdit()) return;
   brSetStar(p.dataset.id, b.dataset.c);
 };
@@ -6052,7 +6047,6 @@ window.addEventListener('message', e => {
   const noauto = {}; Object.entries(BR && BR.noauto || {}).forEach(([id, t]) => { if (Date.now() - t < 6 * 3600e3) noauto[id] = t; });
   db.ref(ROOT + '-braki').set({ at, by: user, orders, used, part, noauto }).catch(() => {});
   // fioletowe gwiazdki zamówień, których już nie ma na brakach – sprzątamy
-  { const live = new Set(orders.map(o => o.id).concat(brMan(true).map(o => o.id))), up = {}; Object.entries(BND || {}).forEach(([id, v]) => { if (!live.has(id) && Date.now() - (Number(v && v.t) || 0) > 3600e3) up[id] = null; }); if (Object.keys(up).length) db.ref(ROOT + '-brnd').update(up).catch(() => {}); }
 });
 
 // --- wystrój świąteczny
