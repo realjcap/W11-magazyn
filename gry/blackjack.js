@@ -1,35 +1,21 @@
 // ===== BLACKJACK – z krupierem, na żetony bez wartości =====
-// Ładowany dopiero po kliknięciu kafelka. Korzysta z globalnych: lbMe, hubOpen.
+// Ładowany dopiero po kliknięciu kafelka, po kasyno.js (KS). Korzysta z globalnego hubOpen.
 // Zasady: 6 talii, krupier dobiera do 16 i stoi na każdej 17, blackjack płaci 3:2, ubezpieczenie 2:1,
 // podwojenie na dwóch kartach (także po rozdzieleniu), do 4 rąk, rozdzielone asy dostają po jednej karcie.
-// Stan żetonów, rekord i statystyki: localStorage, osobno dla każdego konta.
 window.BJ = (() => {
-  const START = 1000, MIN = 10, DECKS = 6, MAXH = 4, CHIPS = [10, 50, 100, 500];
-  const SU = ['♠', '♥', '♦', '♣'], RK = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
-  const FIG = { J: 'Walet', Q: 'Dama', K: 'Król' }, SUN = ['pik', 'kier', 'karo', 'trefl'];
-  let el, built = false, busy = false, uid = '', snd = true;
+  const { START, wait, fmt, cardEl } = KS, MIN = 10, DECKS = 6, MAXH = 4, CHIPS = [10, 50, 100, 500];
+  let el, built = false, busy = false, uid = '';
   let D = null;                      // zapis: bank, rekord, statystyki
   let shoe = [], phase = 'bet';      // bet – stawianie, ins – pytanie o ubezpieczenie, play – gra, deal – krupier / animacje
   let bet = 0, hands = [], cur = 0, dealer = [], ins = 0;
   const q = s => el.querySelector(s);
-  const wait = ms => new Promise(r => setTimeout(r, ms));
-  const fmt = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ' ');
 
   // ---------------- zapis ----------------
-  const key = () => 'w11-bj-' + (uid || 'x');
-  function load() {
-    let s = null; try { s = JSON.parse(localStorage.getItem(key())); } catch (e) {}
-    const n = (v, d) => Number.isFinite(v) && v >= 0 ? v : d; s = s || {};
-    D = { bank: n(s.bank, START), best: n(s.best, START), g: n(s.g, 0), w: n(s.w, 0), bj: n(s.bj, 0), bet: n(s.bet, 50) };
-  }
-  function save() { try { localStorage.setItem(key(), JSON.stringify(D)); } catch (e) {} }
+  function load() { D = KS.load(uid); }
+  function save() { KS.save(D, uid); }
 
   // ---------------- karty ----------------
-  function rnd(n) { const a = new Uint32Array(1), lim = Math.floor(4294967296 / n) * n; do crypto.getRandomValues(a); while (a[0] >= lim); return a[0] % n; }
-  function shuffle() {
-    shoe = []; for (let d = 0; d < DECKS; d++) for (let s = 0; s < 4; s++) for (let r = 0; r < 13; r++) shoe.push({ s, r });
-    for (let i = shoe.length - 1; i > 0; i--) { const j = rnd(i + 1); [shoe[i], shoe[j]] = [shoe[j], shoe[i]]; }
-  }
+  function shuffle() { shoe = KS.deck(DECKS); }
   const draw = () => { if (!shoe.length) shuffle(); const c = shoe.pop(); return { s: c.s, r: c.r }; };
   const val = c => c.r === 0 ? 11 : Math.min(10, c.r + 1);
   function total(cs) { // suma i czy as liczy się jeszcze za 11
@@ -63,17 +49,6 @@ window.BJ = (() => {
 .bjc .kdd+.kdd{margin-left:calc(var(--cw)*-.66)}
 .bjh.act{background:rgba(255,224,138,.13);box-shadow:0 0 0 2px #ffe08a}
 .bjh.wt{opacity:.62}
-.kdd{position:relative;flex:none;width:var(--cw);height:calc(var(--cw)*1.42);perspective:700px}
-.kdd>i{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .32s ease;font-style:normal}
-.kdd.dn>i{transform:rotateY(180deg)}
-.kdf,.kdb{position:absolute;inset:0;border-radius:calc(var(--cw)*.09);backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 2px 7px rgba(0,0,0,.4)}
-.kdf{background:#fdfbf4;color:#1b1d22}.kdf.r{color:#c4202f}
-.kdf b{position:absolute;left:7%;top:4%;font:800 calc(var(--cw)*.29)/.95 Georgia,serif;text-align:center;min-width:24%;letter-spacing:-.05em}
-.kdf b s{display:block;text-decoration:none;font:400 calc(var(--cw)*.23)/1 system-ui,sans-serif;letter-spacing:0}
-.kdf u{position:absolute;right:9%;bottom:5%;text-decoration:none;font:400 calc(var(--cw)*.6)/1 system-ui,sans-serif}
-.kdf.fg u{right:7%;bottom:6%;width:58%;height:56%;display:flex;align-items:center;justify-content:center;font:700 calc(var(--cw)*.5)/1 Georgia,serif;border:1.5px solid currentColor;border-radius:calc(var(--cw)*.06);background:color-mix(in srgb,currentColor 9%,transparent)}
-.kdb{transform:rotateY(180deg);background:repeating-linear-gradient(45deg,#7d1a26 0 5px,#8e2331 5px 10px);border:calc(var(--cw)*.05) solid #fdfbf4;box-sizing:border-box}
-.kdb:after{content:"";position:absolute;inset:22% 8%;background:#fdfbf4;-webkit-mask:var(--boarm) center/contain no-repeat;mask:var(--boarm) center/contain no-repeat;opacity:.92}
 .bjv{min-width:34px;padding:3px 10px;border-radius:20px;background:rgba(0,0,0,.42);font:700 14px/1.3 system-ui,sans-serif;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
 .bjv:empty{visibility:hidden}.bjv:empty:after{content:"0"}
 .bjb{font:600 12.5px/1.3 system-ui,sans-serif;color:#ffe08a;white-space:nowrap}
@@ -94,21 +69,18 @@ window.BJ = (() => {
 .bjbet{display:flex;flex-direction:column;align-items:center;min-width:86px;font-size:12px;color:#b9d3c4}.bjbet b{font-size:24px;line-height:1.1;color:#ffe08a;font-variant-numeric:tabular-nums}
 @container (max-width:560px){#bjTop{padding:15px 16px 0}#bjA{gap:7px;padding:6px 12px 18px}#bjA .a{min-width:calc(50% - 8px);flex:1}#bjA .a.sm,#bjA .bjbet~.a.go{min-width:0;flex:1 1 auto;padding:8px 9px;font-size:14px}.bjbet{min-width:58px}.bjch{width:100%;justify-content:center;gap:10px}}
 @media(max-height:520px){#bj{padding:8px 12px}#bj .gh{margin-bottom:4px}#bjT{height:calc(100dvh - 128px);min-height:200px}#bjTop{position:absolute;left:0;right:0;pointer-events:none}#bjArc{display:none}.bjs,.bjs.h2,.bjs.h3{--cw:44px;flex-direction:row;justify-content:center;gap:28px;padding:0 90px}.bjrow{width:auto;gap:8px}#bjM{font-size:14px;min-height:20px}#bjA{min-height:62px;padding:4px 12px 14px;flex-wrap:nowrap}#bjA .a{min-width:0;min-height:42px;padding:6px 12px;font-size:14px}#bjA .chp{width:42px;height:42px;font-size:12px}.bjbet{min-width:60px}}
-@media(prefers-reduced-motion:reduce){.kdd>i{transition:none}.bjr{animation:none}}`;
+@media(prefers-reduced-motion:reduce){.bjr{animation:none}}`;
 
   function build() {
     if (built) return; built = true;
-    const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+    KS.css(CSS);
     el = document.createElement('dialog'); el.id = 'bj';
     el.innerHTML = `<div class="gh"><h2>Blackjack</h2><button type="button" id="bjS" class="e"></button></div>
       <div id="bjT" tabindex="-1"><div id="bjTop"><div>Żetony<b id="bjBank"></b></div><div id="bjStat"></div></div>
         <div class="bjs" id="bjSt"><div class="bjrow" id="bjD"></div><div id="bjArc">Blackjack płaci 3 do 2<small>Krupier dobiera do 16 i stoi na 17</small></div><div class="bjrow" id="bjP"></div></div>
         <div id="bjM" aria-live="polite"></div><div id="bjA"></div></div>
-      <div class="gbt"><button type="button" id="bjHub" class="e">← Game Hub</button><span class="mu">Żetony są tylko do zabawy</span><button type="button" id="bjX">Zamknij</button></div>`;
+      <div class="gbt"><button type="button" id="bjHub" class="e">← Kasyno</button><span class="mu">Żetony są tylko do zabawy</span><button type="button" id="bjX">Zamknij</button></div>`;
     document.body.appendChild(el);
-    try { snd = localStorage.getItem('w11-bj-snd') !== '0'; } catch (e) {}
-    const sb = () => { q('#bjS').textContent = snd ? '🔊 Dźwięk' : '🔇 Dźwięk'; };
-    sb(); q('#bjS').onclick = () => { snd = !snd; try { localStorage.setItem('w11-bj-snd', snd ? '1' : '0'); } catch (e) {} sb(); };
     q('#bjX').onclick = () => el.close();
     q('#bjHub').onclick = () => { el.close(); hubOpen(); };
     q('#bjA').onclick = e => { const b = e.target.closest('button[data-a]'); if (b && !b.disabled) act(b.dataset.a); };
@@ -120,37 +92,11 @@ window.BJ = (() => {
       const b = q('#bjA [data-a="' + a + '"]'); if (b && !b.disabled) { e.preventDefault(); act(a); }
     });
   }
-  let ac = null;
-  function sfx(k) {
-    if (!snd || !el.open) return;
-    try {
-      ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
-      const t = ac.currentTime;
-      if (k === 'card') { // szelest karty
-        const n = Math.floor(ac.sampleRate * .07), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
-        const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; f.type = 'bandpass'; f.frequency.value = 2600; g.gain.value = .22; s.connect(f).connect(g).connect(ac.destination); s.start(t); return;
-      }
-      const T = { chip: [[1900, 0, .05], [2500, .04, .06]], win: [[523, 0, .14], [659, .1, .14], [784, .2, .28]], bj: [[523, 0, .12], [659, .09, .12], [784, .18, .12], [1047, .27, .4]], lose: [[294, 0, .16], [220, .14, .28]], push: [[440, 0, .14]] }[k] || [];
-      T.forEach(([f, at, dur]) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.1, t + at); g.gain.exponentialRampToValueAtTime(.001, t + at + dur); o.connect(g).connect(ac.destination); o.start(t + at); o.stop(t + at + dur + .02); });
-    } catch (e) {}
-  }
+  const sfx = k => { if (el.open) KS.sfx(k); };
 
   // ---------------- stół ----------------
-  function cardEl(c, down) {
-    const d = document.createElement('div'); d.className = 'kdd' + (down ? ' dn' : '');
-    const r = RK[c.r], name = (c.r === 0 ? 'As' : FIG[r] || r) + ' ' + SUN[c.s];
-    // zakryta karta nie zdradza wartości w kodzie strony – twarz dostaje dopiero przy odkryciu
-    d.innerHTML = `<i><span class="kdf"></span><span class="kdb"></span></i>`;
-    d.face = () => { const f = d.querySelector('.kdf'); f.className = 'kdf' + (c.s === 1 || c.s === 2 ? ' r' : '') + (FIG[r] ? ' fg' : ''); f.innerHTML = `<b>${r}<s>${SU[c.s]}\uFE0E</s></b><u>${FIG[r] ? r : SU[c.s] + '\uFE0E'}</u>`; d.setAttribute('role', 'img'); d.setAttribute('aria-label', name); };
-    if (down) { d.setAttribute('role', 'img'); d.setAttribute('aria-label', 'Zakryta karta'); } else d.face();
-    return d;
-  }
   function handEl() { const d = document.createElement('div'); d.className = 'bjh'; d.innerHTML = '<div class="bjc"></div><div class="bjv"></div><div class="bjb"></div>'; return d; }
-  function fly(d) { // karta leci z podajnika w prawym górnym rogu
-    if (!el.open || !d.animate || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-    const t = q('#bjT').getBoundingClientRect(), r = d.getBoundingClientRect();
-    d.animate([{ transform: `translate(${t.right - r.left - 30}px,${t.top - r.top - r.height}px) rotate(24deg)` }, { transform: 'none' }], { duration: 270, easing: 'cubic-bezier(.2,.7,.3,1)' });
-  }
+  const fly = d => { if (el.open) KS.fly(d, q('#bjT'), .97, -.2); }; // z podajnika w prawym górnym rogu
   async function give(h, down) { // jedna karta dla ręki gracza albo krupiera (h = null)
     const c = draw(), box = h ? h.el : q('#bjD .bjh'); (h ? h.cards : dealer).push(c);
     c.el = cardEl(c, down); box.querySelector('.bjc').appendChild(c.el); fly(c.el); sfx('card');
@@ -193,7 +139,7 @@ window.BJ = (() => {
 
   // ---------------- rozgrywka ----------------
   async function act(a) {
-    if (busy) return; busy = true;
+    if (busy) return; busy = true; load();
     try {
       if (phase === 'bet') {
         if (a === 'deal') await deal();
@@ -253,9 +199,10 @@ window.BJ = (() => {
   }
   async function reveal() {
     const c = dealer[1]; if (!c || !c.el.classList.contains('dn')) return;
-    c.el.face(); void c.el.offsetWidth; c.el.classList.remove('dn'); sfx('card'); await wait(380); labels();
+    c.el.open(); sfx('card'); await wait(380); labels();
   }
   function settle() {
+    load(); // portfel jest wspólny z pokerem – mógł się zmienić przy zamkniętym stole
     const d = total(dealer).t, db = dBJ(); let back = 0, put = ins;
     if (ins && db) back += ins * 3;
     hands.forEach(h => {
@@ -270,7 +217,7 @@ window.BJ = (() => {
       const b = document.createElement('div'); b.className = 'bjr ' + k; b.textContent = r; h.el.appendChild(b);
     });
     const net = back - put, bjw = hands.length === 1 && isBJ(hands[0]) && !db;
-    D.bank += back; if (net > 0) D.w++; D.best = Math.max(D.best, D.bank); save();
+    D.bank += back; if (net > 0) D.w++; save();
     phase = 'bet'; bet = Math.min(D.bet, Math.floor(D.bank / MIN) * MIN);
     const dt = db ? 'Krupier ma blackjacka. ' : d > 21 ? 'Krupier ma furę. ' : '';
     msg(D.bank < MIN ? dt + 'Koniec żetonów.' : dt + (net > 0 ? 'Wygrywasz ' + fmt(net) + '.' : net < 0 ? 'Tracisz ' + fmt(-net) + '.' : 'Wychodzisz na zero.'), net > 0 ? 'w' : '');
@@ -278,9 +225,10 @@ window.BJ = (() => {
   }
 
   function open() {
-    build(); const u = (typeof lbMe === 'function' && lbMe()) || '';
+    build(); KS.sndBtn(q('#bjS')); const u = KS.uid();
     // nowe konto albo pierwsze otwarcie: świeży stół; w przeciwnym razie wracamy do przerwanego rozdania
     if (!D || (u !== uid && !busy)) { uid = u; load(); phase = 'bet'; clean(); bet = Math.min(D.bet, Math.floor(D.bank / MIN) * MIN); msg('Postaw żetony i kliknij „Rozdaj”.'); }
+    else if (!busy) { load(); if (phase === 'bet') bet = Math.min(bet || D.bet, Math.floor(D.bank / MIN) * MIN); }
     el.showModal(); q('#bjT').focus({ preventScroll: true }); ui();
   }
   return { open };

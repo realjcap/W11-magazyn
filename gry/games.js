@@ -203,7 +203,7 @@ function hubOpen() {
   if (!$('#hubCan').src) $('#hubCan').src = FL_CAN;
   $('#hubFlBest').textContent = FL.G.best ? 'Twój rekord: ' + FL.G.best : 'Jeszcze nie grałeś';
   $('#hubBest').textContent = GM.best ? 'Twój rekord: ' + GM.best : 'Jeszcze nie grałeś';
-  { let r = 0; try { r = Number((JSON.parse(localStorage.getItem('w11-bj-' + (lbMe() || 'x'))) || {}).best) || 0; } catch (e) {} $('#hubBjBest').textContent = r ? 'Twój rekord: ' + r + ' żetonów' : 'Jeszcze nie grałeś'; }
+  hubTab(hubK);
   $('#hub').showModal();
   playsShow();
   vcGift();
@@ -320,6 +320,7 @@ $('#hub').addEventListener('click', e => {
   if (t.dataset.g === 'brl' && BRL_OK()) { $('#hub').close(); brlOpen(); }
   if (t.dataset.g === 'ah') { $('#hub').close(); ahOpen(); }
   if (t.dataset.g === 'bj') { $('#hub').close(); bjOpen(); }
+  if (t.dataset.g === 'pk') { $('#hub').close(); pkOpen(); }
 });
 $('#hubX').onclick = () => $('#hub').close();
 // Vice City: silnik w ramce (ładowany dopiero po otwarciu, czyszczony po zamknięciu), na wierzchu własny ekran startowy
@@ -2487,13 +2488,24 @@ function ahOpen(acc) {
   if (acc) playRec('ah');
   ahP.then(() => window.AH.open(acc)).catch(() => say('Nie udało się wczytać gry. Sprawdź internet.'));
 }
-// Blackjack – osobny plik gry/blackjack.js
-const BJ_V = '6b6ffe6b75';
-let bjP = null;
-function bjOpen() {
-  bjP = bjP || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'gry/blackjack.js?v=' + BJ_V; s.onload = ok; s.onerror = () => { bjP = null; no(); }; document.head.appendChild(s); });
-  bjP.then(() => window.BJ.open()).catch(() => say('Nie udało się wczytać gry. Sprawdź internet.'));
+// Kasyno: wspólne karty i portfel (gry/kasyno.js) + osobny plik każdej gry
+const KS_V = '85c9e53a55';
+const BJ_V = '158de55a3c';
+const PK_V = '21aa383187';
+const ksP = {};
+function ksLoad(f, v) { return ksP[f] = ksP[f] || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'gry/' + f + '.js?v=' + v; s.onload = ok; s.onerror = () => { delete ksP[f]; no(); }; document.head.appendChild(s); }); }
+function ksOpen(f, v, g) { ksLoad('kasyno', KS_V).then(() => ksLoad(f, v)).then(() => window[g].open()).catch(() => say('Nie udało się wczytać gry. Sprawdź internet.')); }
+const bjOpen = () => ksOpen('blackjack', BJ_V, 'BJ'), pkOpen = () => ksOpen('poker', PK_V, 'PK');
+// zakładki huba: Gry / Kasyno
+let hubK = false;
+function hubTab(k) {
+  hubK = k; $('#hubG').classList.toggle('ks', k); $('#hubTabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String((b.dataset.t === 'ks') === k)));
+  $('#hubCash').hidden = !k; if (!k) return;
+  let d = {}; try { d = JSON.parse(localStorage.getItem('w11-bj-' + (lbMe() || 'x'))) || {}; } catch (e) {}
+  const n = v => String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, ' ');
+  $('#hubCash').innerHTML = `Twoje żetony: <b>${n(d.bank >= 0 ? d.bank : 1000)}</b> · rekord: ${n(d.best >= 0 ? d.best : 1000)}`;
 }
+$('#hubTabs').onclick = e => { const b = e.target.closest('button'); if (b) hubTab(b.dataset.t === 'ks'); };
 $('#brlXx').onclick = () => $('#brl').close();
 $('#brlHub').onclick = () => { $('#brl').close(); hubOpen(); };
 const DZ = (() => {

@@ -698,7 +698,11 @@ dialog[open]{opacity:1;transform:none}
 .brlst{display:flex;gap:16px;justify-content:center;margin:14px 0}.brlst span{font-size:12px;opacity:.85}.brlst b{display:block;font-size:22px}
 .hubi.brlic{font-size:44px}
 .hubi.ahic svg{width:64px;height:54px}
-.hubi.bjic i{width:36px;height:50px;border-radius:5px;background:#fdfbf4;color:#1b1d22;font:800 19px/1 Georgia,serif;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.4);transform:rotate(-9deg)}.hubi.bjic i+i{margin-left:-12px;color:#c4202f;transform:rotate(9deg)}.hubi.bjic s{text-decoration:none;font:400 17px/1 system-ui,sans-serif}
+.hubi.bjic i{width:36px;height:50px;border-radius:5px;background:#fdfbf4;color:#1b1d22;font:800 19px/1 Georgia,serif;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.4);transform:rotate(-9deg)}.hubi.bjic i+i{margin-left:-12px;color:#c4202f;transform:rotate(9deg)}.hubi.pkic i:nth-child(2){transform:none;color:#c4202f;z-index:1}.hubi.pkic i:nth-child(3){color:#1b1d22;transform:rotate(9deg);z-index:2}
+#hubTabs{display:flex;gap:4px;padding:4px;margin:0 0 12px;border-radius:12px;background:color-mix(in srgb,var(--mu) 16%,transparent)}#hubTabs button{flex:1;border:0;border-radius:9px;background:transparent;color:var(--tx);font-weight:700;padding:9px 12px}#hubTabs button[aria-selected=true]{background:var(--card);box-shadow:0 1px 5px rgba(0,0,0,.22)}
+#hubCash{text-align:center;font-size:14px;color:var(--mu);margin:0 0 12px}#hubCash b{color:var(--tx);font-size:17px}
+.hubg:not(.ks) .hubt.k,.hubg.ks .hubt:not(.k){display:none}
+.hubi.bjic s{text-decoration:none;font:400 17px/1 system-ui,sans-serif}
 #blg{position:fixed;right:12px;bottom:12px;z-index:900;width:min(440px,calc(100vw - 24px));height:min(62vh,560px);display:flex;flex-direction:column;background:#0d1322;color:#dbe3f3;border:1px solid #2a3654;border-radius:14px;box-shadow:0 16px 48px rgba(0,0,0,.45);font:12.5px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow:hidden}
 #blg[hidden]{display:none}.blgh{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid #222c45;font-family:system-ui,sans-serif}.blgh b{flex:1;font-size:13px}
 .blgh button{font:600 12px system-ui,sans-serif;padding:4px 9px;border-radius:8px;border:1px solid #33415f;background:#162038;color:#dbe3f3;cursor:pointer}
@@ -1395,17 +1399,20 @@ body.xmas .card:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--xgold) 45%,tr
 <div id="ahPop" popover="manual" hidden><p>🏒 <b></b> zaprasza Cię do meczu w Air Hockey</p><div><button type="button" id="ahPopY">Dołącz</button><button type="button" id="ahPopN">Odrzuć</button></div></div>
 <dialog id="hub">
   <div class="hubh"><b>DZIK</b> GAME HUB</div>
-  <div class="hubg">
+  <div id="hubTabs" role="tablist"><button type="button" role="tab" data-t="g" aria-selected="true">Gry</button><button type="button" role="tab" data-t="ks" aria-selected="false">Kasyno</button></div>
+  <div id="hubCash" hidden></div>
+  <div class="hubg" id="hubG">
     <button type="button" class="hubt hubvc" data-g="vc" id="hubVc"><span class="hubi"><img src="gry/vc-logo.png" alt="" style="height:70px"></span><b>GTA: Vice City</b><small>Działa w przeglądarce</small><small class="hublk">🔒 Brak dostępu</small></button>
     <button type="button" class="hubt" data-g="snake"><span class="hubi"><img id="hubImg" alt=""></span><b>Dzik na batonach</b><small>Snake z power-upami</small><small id="hubBest" class="hubs"></small></button>
     <button type="button" class="hubt" data-g="w3"><span class="hubi"><img id="hubFace" class="pix" alt=""></span><b>Owca WK 3D</b><small>Strzelanka w stylu Wolfensteina</small></button>
     <button type="button" class="hubt" data-g="brl" id="hubBrl" hidden><span class="hubi brlic">🏝️</span><b>Dzik Royale</b><small>Battle royale na wyspie z magazynem</small></button>
     <button type="button" class="hubt" data-g="dz" id="hubDz" hidden><span class="hubi dzic">dz<i>.io</i></span><b>dzik.io</b><small>Rośnij na wspólnej arenie</small></button>
     <button type="button" class="hubt" data-g="ah"><span class="hubi ahic"><svg viewBox="0 0 64 54" aria-hidden="true"><rect x="6" y="3" width="52" height="48" rx="8" fill="#0e1a3a" stroke="#2b3c6b" stroke-width="2"/><line x1="6" y1="27" x2="58" y2="27" stroke="#5b74b0" stroke-width="1.5"/><rect x="22" y="2" width="20" height="3" fill="#ff6b9d"/><rect x="22" y="49" width="20" height="3" fill="#4ff0ff"/><circle cx="24" cy="38" r="8" fill="#4ff0ff"/><circle cx="24" cy="38" r="3.5" fill="#0e1a3a"/><circle cx="38" cy="20" r="4.5" fill="#f4f7ff"/></svg></span><b>Air Hockey</b><small>1 na 1 – z botem albo online</small></button>
-    <button type="button" class="hubt" data-g="bj"><span class="hubi bjic"><i>A<s>♠</s></i><i>J<s>♥</s></i></span><b>Blackjack</b><small>Zagraj z krupierem na żetony</small><small id="hubBjBest" class="hubs"></small></button>
     <button type="button" class="hubt" data-g="fl"><span class="hubi"><img id="hubCan" class="can" alt=""></span><b>Flappy Dzik</b><small>Lot przez magazyn</small><small id="hubFlBest" class="hubs"></small></button>
     <button type="button" class="hubt" data-g="sl"><span class="hubi"><span class="slic"></span></span><b>Slender: Magazyn</b><small>Horror 3D</small></button>
     <button type="button" class="hubt" data-g="fn" id="hubFn"><span class="hubi fnic">5</span><b>5 nocek w kanciapie</b><small>Nocna zmiana w kanciapie</small></button>
+    <button type="button" class="hubt k" data-g="bj"><span class="hubi bjic"><i>A<s>♠</s></i><i>J<s>♥</s></i></span><b>Blackjack</b><small>Sam na sam z krupierem</small></button>
+    <button type="button" class="hubt k" data-g="pk"><span class="hubi bjic pkic"><i>10<s>♣</s></i><i>K<s>♦</s></i><i>A<s>♠</s></i></span><b>Poker</b><small>Texas Hold’em z botami</small></button>
   </div>
   <div class="gbt"><span></span><button type="button" id="hubX">Zamknij</button></div>
 </dialog>
@@ -1571,7 +1578,7 @@ const cardEls = new Map();
 // iPhone (Safari): po zamknięciu klawiatury albo przy chowającym się pasku widoczny obszar bywa przesunięty względem strony
 // i okna (dialog) wychodziły górą poza ekran. Okna zwykłe (bez gier) ustawiamy więc w widocznym obszarze, z własnym przewijaniem.
 {
-  const vv = window.visualViewport, SKIP = new Set(['hub', 'fn', 'sl', 'vc', 'brl', 'ah', 'bj', 'dz', 'fl', 'w3', 'gm']);
+  const vv = window.visualViewport, SKIP = new Set(['hub', 'fn', 'sl', 'vc', 'brl', 'ah', 'bj', 'pk', 'dz', 'fl', 'w3', 'gm']);
   const fit = d => {
     if (!vv || !d.open || SKIP.has(d.id)) return; try { if (!d.matches(':modal')) return; } catch (x) {}
     const H = vv.height, top = vv.offsetTop;
@@ -1589,7 +1596,7 @@ const cardEls = new Map();
 // licznik zmienił wartość → krótkie „podbicie”
 function nBump(el, v) { if (v !== undefined) { if (el.textContent === String(v)) return; const first = el.textContent === ''; el.textContent = v; if (first) return; } el.classList.remove('nbump'); void el.offsetWidth; el.classList.add('nbump'); }
 // wersja strony: liczba zmian (commitów) w repozytorium razem z tą publikacją → 3.11 = 311 zmian; wpisywana przy każdej publikacji
-const PAGE_V = '3.47';
+const PAGE_V = '3.48';
 $('#ver').textContent = 'v' + PAGE_V; window.PAGE_VER = PAGE_V;
 const reduceMotion = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function tween(el, from, to) {
@@ -4774,7 +4781,7 @@ async function presLoadUsers() { // lista kont z datą ostatniego logowania – 
   try { presUsers = (await slApi('/users')).users || []; presRender(); } catch (e) { presUsers = null; clearTimeout(presLoadUsers.r); presLoadUsers.r = setTimeout(presLoadUsers, 20000); }
 }
 function presWhere() {
-  const games = { gm: 'Gra: Dzik na batonach', w3: 'Gra: Owca WK 3D', fl: 'Gra: Flappy Dzik', sl: 'Gra: Slender: Magazyn', fn: 'Gra: 5 nocek w kanciapie', dz: 'Gra: dzik.io', brl: 'Gra: Dzik Royale', ah: 'Gra: Air Hockey', bj: 'Gra: Blackjack', vc: 'Gra: GTA Vice City', hub: 'Game Hub' };
+  const games = { gm: 'Gra: Dzik na batonach', w3: 'Gra: Owca WK 3D', fl: 'Gra: Flappy Dzik', sl: 'Gra: Slender: Magazyn', fn: 'Gra: 5 nocek w kanciapie', dz: 'Gra: dzik.io', brl: 'Gra: Dzik Royale', ah: 'Gra: Air Hockey', bj: 'Kasyno: Blackjack', pk: 'Kasyno: Poker', vc: 'Gra: GTA Vice City', hub: 'Game Hub' };
   for (const [id, n] of Object.entries(games)) { const d = document.getElementById(id); if (d && d.open) return n; }
   const dl = { log: 'Historia', op: 'Dostawa / wysyłka / event', pd: 'Dodawanie / edycja modelu', scanD: 'Skaner kodów', exm: 'Eksport', prd: 'Druk etykiet', led: 'Edycja historii' };
   const base = { wh: 'Magazyn', st: 'Statystyki', br: 'Braki', map: 'Mapa', nm: 'Mapa' }[view] || 'Magazyn';
@@ -4940,7 +4947,7 @@ $('#lf').onsubmit = async e => {
   const draw = () => { x.clearRect(0, 0, 108, 60); im.legs.forEach(l => x.drawImage(l.im, l.x / 5, l.y / 5, l.w / 5, l.h / 5)); x.drawImage(im.body, 0, 0, 108, 60); document.documentElement.style.setProperty('--boarm', 'url(' + c.toDataURL() + ')'); };
   im.body.complete ? draw() : im.body.addEventListener('load', draw);
 })();
-const GAMES_V = 'a1bf1a592d'; // zmienia się przy każdej zmianie games.js (omija cache przeglądarki)
+const GAMES_V = '7a968dbf2c'; // zmienia się przy każdej zmianie games.js (omija cache przeglądarki)
 let gamesP = null;
 function loadGames() {
   return gamesP || (gamesP = new Promise((ok, no) => {
