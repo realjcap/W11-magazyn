@@ -1601,7 +1601,7 @@ const cardEls = new Map();
 // licznik zmienił wartość → krótkie „podbicie”
 function nBump(el, v) { if (v !== undefined) { if (el.textContent === String(v)) return; const first = el.textContent === ''; el.textContent = v; if (first) return; } el.classList.remove('nbump'); void el.offsetWidth; el.classList.add('nbump'); }
 // wersja strony: liczba zmian (commitów) w repozytorium razem z tą publikacją → 3.11 = 311 zmian; wpisywana przy każdej publikacji
-const PAGE_V = '3.50';
+const PAGE_V = '3.51';
 $('#ver').textContent = 'v' + PAGE_V; window.PAGE_VER = PAGE_V;
 const reduceMotion = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function tween(el, from, to) {
@@ -3870,10 +3870,26 @@ function stInsights() {
   stBraki();
 }
 // --- statystyki braków (z historii -brev; zbierana od wdrożenia tej funkcji)
-let BREV = null, brevT = 0;
-async function brevLoad() {
-  if (!brView() || !db || (BREV && Date.now() - brevT < 60000)) return;
-  try { const s = await db.ref(ROOT + '-brev').limitToLast(30000).once('value'); BREV = Object.values(s.val() || {}).filter(e => e && e.t > 0); brevT = Date.now(); } catch (e) { BREV = BREV || []; }
+// Wpisy tylko dochodzą (reguły bazy nie dają ich zmieniać), więc zostają w przeglądarce, a z bazy idą tylko te od ostatniego zapamiętanego czasu
+let BREV = null, brevT = 0, brevRun = null, brevC = null;
+const brevIdb = () => new Promise(ok => { try { const q = indexedDB.open('w11-braki', 1); q.onupgradeneeded = () => q.result.createObjectStore('h'); q.onsuccess = () => ok(q.result); q.onerror = q.onblocked = () => ok(null); setTimeout(() => ok(null), 3000); } catch (e) { ok(null); } });
+const brevGet = d => new Promise(ok => { if (!d) return ok(null); try { const q = d.transaction('h').objectStore('h').get('brev'); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); } catch (e) { ok(null); } });
+function brevLoad() {
+  if (!brView() || !db || (BREV && Date.now() - brevT < 60000)) return Promise.resolve();
+  return brevRun = brevRun || brevGo().finally(() => { brevRun = null; });
+}
+async function brevGo() {
+  const d = await brevIdb();
+  try {
+    if (!brevC) brevC = await brevGet(d) || {};
+    const last = Object.values(brevC).reduce((a, e) => Math.max(a, e && e.t || 0), 0), ref = db.ref(ROOT + '-brev');
+    const v = (await (last ? ref.orderByChild('t').startAt(last) : ref.limitToLast(30000)).once('value')).val() || {}, add = Object.keys(v).filter(k => !brevC[k] && v[k] && v[k].t > 0);
+    add.forEach(k => { brevC[k] = v[k]; });
+    const ks = Object.keys(brevC).sort(); ks.slice(0, Math.max(0, ks.length - 30000)).forEach(k => { delete brevC[k]; });
+    BREV = ks.slice(-30000).map(k => brevC[k]); brevT = Date.now();
+    if (add.length && d) try { d.transaction('h', 'readwrite').objectStore('h').put(brevC, 'brev'); } catch (e) {}
+  } catch (e) { BREV = BREV || []; }
+  if (d) setTimeout(() => d.close(), 1000);
 }
 async function stBraki() {
   const el = $('#stBr'); if (!brView()) { el.hidden = true; return; }
