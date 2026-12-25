@@ -60,20 +60,20 @@ window.BJ = (() => {
 .bjrow{display:flex;justify-content:center;gap:clamp(6px,3cqw,34px);width:100%}
 .bjh{position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;padding:5px;border-radius:12px;transition:opacity .25s,background .25s}
 .bjc{display:flex;height:calc(var(--cw)*1.42);min-width:var(--cw)}
-.bjc .cd+.cd{margin-left:calc(var(--cw)*-.66)}
+.bjc .kdd+.kdd{margin-left:calc(var(--cw)*-.66)}
 .bjh.act{background:rgba(255,224,138,.13);box-shadow:0 0 0 2px #ffe08a}
 .bjh.wt{opacity:.62}
-.cd{position:relative;flex:none;width:var(--cw);height:calc(var(--cw)*1.42);perspective:700px}
-.cd>i{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .32s ease;font-style:normal}
-.cd.dn>i{transform:rotateY(180deg)}
-.cf,.cb{position:absolute;inset:0;border-radius:calc(var(--cw)*.09);backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 2px 7px rgba(0,0,0,.4)}
-.cf{background:#fdfbf4;color:#1b1d22}.cf.r{color:#c4202f}
-.cf b{position:absolute;left:7%;top:4%;font:800 calc(var(--cw)*.29)/.95 Georgia,serif;text-align:center;min-width:24%;letter-spacing:-.05em}
-.cf b s{display:block;text-decoration:none;font:400 calc(var(--cw)*.23)/1 system-ui,sans-serif;letter-spacing:0}
-.cf u{position:absolute;right:9%;bottom:5%;text-decoration:none;font:400 calc(var(--cw)*.6)/1 system-ui,sans-serif}
-.cf.fg u{right:7%;bottom:6%;width:58%;height:56%;display:flex;align-items:center;justify-content:center;font:700 calc(var(--cw)*.5)/1 Georgia,serif;border:1.5px solid currentColor;border-radius:calc(var(--cw)*.06);background:color-mix(in srgb,currentColor 9%,transparent)}
-.cb{transform:rotateY(180deg);background:repeating-linear-gradient(45deg,#7d1a26 0 5px,#8e2331 5px 10px);border:calc(var(--cw)*.05) solid #fdfbf4;box-sizing:border-box}
-.cb:after{content:"";position:absolute;inset:22% 8%;background:#fdfbf4;-webkit-mask:var(--boarm) center/contain no-repeat;mask:var(--boarm) center/contain no-repeat;opacity:.92}
+.kdd{position:relative;flex:none;width:var(--cw);height:calc(var(--cw)*1.42);perspective:700px}
+.kdd>i{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .32s ease;font-style:normal}
+.kdd.dn>i{transform:rotateY(180deg)}
+.kdf,.kdb{position:absolute;inset:0;border-radius:calc(var(--cw)*.09);backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 2px 7px rgba(0,0,0,.4)}
+.kdf{background:#fdfbf4;color:#1b1d22}.kdf.r{color:#c4202f}
+.kdf b{position:absolute;left:7%;top:4%;font:800 calc(var(--cw)*.29)/.95 Georgia,serif;text-align:center;min-width:24%;letter-spacing:-.05em}
+.kdf b s{display:block;text-decoration:none;font:400 calc(var(--cw)*.23)/1 system-ui,sans-serif;letter-spacing:0}
+.kdf u{position:absolute;right:9%;bottom:5%;text-decoration:none;font:400 calc(var(--cw)*.6)/1 system-ui,sans-serif}
+.kdf.fg u{right:7%;bottom:6%;width:58%;height:56%;display:flex;align-items:center;justify-content:center;font:700 calc(var(--cw)*.5)/1 Georgia,serif;border:1.5px solid currentColor;border-radius:calc(var(--cw)*.06);background:color-mix(in srgb,currentColor 9%,transparent)}
+.kdb{transform:rotateY(180deg);background:repeating-linear-gradient(45deg,#7d1a26 0 5px,#8e2331 5px 10px);border:calc(var(--cw)*.05) solid #fdfbf4;box-sizing:border-box}
+.kdb:after{content:"";position:absolute;inset:22% 8%;background:#fdfbf4;-webkit-mask:var(--boarm) center/contain no-repeat;mask:var(--boarm) center/contain no-repeat;opacity:.92}
 .bjv{min-width:34px;padding:3px 10px;border-radius:20px;background:rgba(0,0,0,.42);font:700 14px/1.3 system-ui,sans-serif;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
 .bjv:empty{visibility:hidden}.bjv:empty:after{content:"0"}
 .bjb{font:600 12.5px/1.3 system-ui,sans-serif;color:#ffe08a;white-space:nowrap}
@@ -94,7 +94,7 @@ window.BJ = (() => {
 .bjbet{display:flex;flex-direction:column;align-items:center;min-width:86px;font-size:12px;color:#b9d3c4}.bjbet b{font-size:24px;line-height:1.1;color:#ffe08a;font-variant-numeric:tabular-nums}
 @container (max-width:560px){#bjTop{padding:15px 16px 0}#bjA{gap:7px;padding:6px 12px 18px}#bjA .a{min-width:calc(50% - 8px);flex:1}#bjA .a.sm,#bjA .bjbet~.a.go{min-width:0;flex:1 1 auto;padding:8px 9px;font-size:14px}.bjbet{min-width:58px}.bjch{width:100%;justify-content:center;gap:10px}}
 @media(max-height:520px){#bj{padding:8px 12px}#bj .gh{margin-bottom:4px}#bjT{height:calc(100dvh - 128px);min-height:200px}#bjTop{position:absolute;left:0;right:0;pointer-events:none}#bjArc{display:none}.bjs,.bjs.h2,.bjs.h3{--cw:44px;flex-direction:row;justify-content:center;gap:28px;padding:0 90px}.bjrow{width:auto;gap:8px}#bjM{font-size:14px;min-height:20px}#bjA{min-height:62px;padding:4px 12px 14px;flex-wrap:nowrap}#bjA .a{min-width:0;min-height:42px;padding:6px 12px;font-size:14px}#bjA .chp{width:42px;height:42px;font-size:12px}.bjbet{min-width:60px}}
-@media(prefers-reduced-motion:reduce){.cd>i{transition:none}.bjr{animation:none}}`;
+@media(prefers-reduced-motion:reduce){.kdd>i{transition:none}.bjr{animation:none}}`;
 
   function build() {
     if (built) return; built = true;
@@ -137,11 +137,11 @@ window.BJ = (() => {
 
   // ---------------- stół ----------------
   function cardEl(c, down) {
-    const d = document.createElement('div'); d.className = 'cd' + (down ? ' dn' : '');
+    const d = document.createElement('div'); d.className = 'kdd' + (down ? ' dn' : '');
     const r = RK[c.r], name = (c.r === 0 ? 'As' : FIG[r] || r) + ' ' + SUN[c.s];
     // zakryta karta nie zdradza wartości w kodzie strony – twarz dostaje dopiero przy odkryciu
-    d.innerHTML = `<i><span class="cf"></span><span class="cb"></span></i>`;
-    d.face = () => { const f = d.querySelector('.cf'); f.className = 'cf' + (c.s === 1 || c.s === 2 ? ' r' : '') + (FIG[r] ? ' fg' : ''); f.innerHTML = `<b>${r}<s>${SU[c.s]}\uFE0E</s></b><u>${FIG[r] ? r : SU[c.s] + '\uFE0E'}</u>`; d.setAttribute('role', 'img'); d.setAttribute('aria-label', name); };
+    d.innerHTML = `<i><span class="kdf"></span><span class="kdb"></span></i>`;
+    d.face = () => { const f = d.querySelector('.kdf'); f.className = 'kdf' + (c.s === 1 || c.s === 2 ? ' r' : '') + (FIG[r] ? ' fg' : ''); f.innerHTML = `<b>${r}<s>${SU[c.s]}\uFE0E</s></b><u>${FIG[r] ? r : SU[c.s] + '\uFE0E'}</u>`; d.setAttribute('role', 'img'); d.setAttribute('aria-label', name); };
     if (down) { d.setAttribute('role', 'img'); d.setAttribute('aria-label', 'Zakryta karta'); } else d.face();
     return d;
   }

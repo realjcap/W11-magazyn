@@ -2488,7 +2488,7 @@ function ahOpen(acc) {
   ahP.then(() => window.AH.open(acc)).catch(() => say('Nie udało się wczytać gry. Sprawdź internet.'));
 }
 // Blackjack – osobny plik gry/blackjack.js
-const BJ_V = '72a23fda7d';
+const BJ_V = '6b6ffe6b75';
 let bjP = null;
 function bjOpen() {
   bjP = bjP || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'gry/blackjack.js?v=' + BJ_V; s.onload = ok; s.onerror = () => { bjP = null; no(); }; document.head.appendChild(s); });
