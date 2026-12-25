@@ -203,6 +203,7 @@ function hubOpen() {
   if (!$('#hubCan').src) $('#hubCan').src = FL_CAN;
   $('#hubFlBest').textContent = FL.G.best ? 'Twój rekord: ' + FL.G.best : 'Jeszcze nie grałeś';
   $('#hubBest').textContent = GM.best ? 'Twój rekord: ' + GM.best : 'Jeszcze nie grałeś';
+  { let r = 0; try { r = Number((JSON.parse(localStorage.getItem('w11-bj-' + (lbMe() || 'x'))) || {}).best) || 0; } catch (e) {} $('#hubBjBest').textContent = r ? 'Twój rekord: ' + r + ' żetonów' : 'Jeszcze nie grałeś'; }
   $('#hub').showModal();
   playsShow();
   vcGift();
@@ -318,6 +319,7 @@ $('#hub').addEventListener('click', e => {
   if (t.dataset.g === 'dz' && DZ_OK()) { $('#hub').close(); DZ.open(); }
   if (t.dataset.g === 'brl' && BRL_OK()) { $('#hub').close(); brlOpen(); }
   if (t.dataset.g === 'ah') { $('#hub').close(); ahOpen(); }
+  if (t.dataset.g === 'bj') { $('#hub').close(); bjOpen(); }
 });
 $('#hubX').onclick = () => $('#hub').close();
 // Vice City: silnik w ramce (ładowany dopiero po otwarciu, czyszczony po zamknięciu), na wierzchu własny ekran startowy
@@ -2484,6 +2486,13 @@ function ahOpen(acc) {
   ahP = ahP || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'gry/hockey.js?v=' + AH_V; s.onload = ok; s.onerror = () => { ahP = null; no(); }; document.head.appendChild(s); });
   if (acc) playRec('ah');
   ahP.then(() => window.AH.open(acc)).catch(() => say('Nie udało się wczytać gry. Sprawdź internet.'));
+}
+// Blackjack – osobny plik gry/blackjack.js
+const BJ_V = '72a23fda7d';
+let bjP = null;
+function bjOpen() {
+  bjP = bjP || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'gry/blackjack.js?v=' + BJ_V; s.onload = ok; s.onerror = () => { bjP = null; no(); }; document.head.appendChild(s); });
+  bjP.then(() => window.BJ.open()).catch(() => say('Nie udało się wczytać gry. Sprawdź internet.'));
 }
 $('#brlXx').onclick = () => $('#brl').close();
 $('#brlHub').onclick = () => { $('#brl').close(); hubOpen(); };
