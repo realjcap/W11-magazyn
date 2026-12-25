@@ -1601,7 +1601,7 @@ const cardEls = new Map();
 // licznik zmienił wartość → krótkie „podbicie”
 function nBump(el, v) { if (v !== undefined) { if (el.textContent === String(v)) return; const first = el.textContent === ''; el.textContent = v; if (first) return; } el.classList.remove('nbump'); void el.offsetWidth; el.classList.add('nbump'); }
 // wersja strony: liczba zmian (commitów) w repozytorium razem z tą publikacją → 3.11 = 311 zmian; wpisywana przy każdej publikacji
-const PAGE_V = '3.49';
+const PAGE_V = '3.50';
 $('#ver').textContent = 'v' + PAGE_V; window.PAGE_VER = PAGE_V;
 const reduceMotion = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function tween(el, from, to) {
@@ -1850,7 +1850,7 @@ async function uploadAll(prods, logs, zones) {
     const ph1 = safePhoto(p.photo); if (ph1) ph[id] = ph1;
   });
   logs.slice().reverse().forEach(l => { const k = l && typeof l._k === 'string' && okId(l._k) && !lg[l._k] ? l._k : R.child('log').push().key; lg[k] = cleanLogEntry(l || {}); });
-  const up = { products: pr, photos: ph, log: lg };
+  const up = { products: pr, photos: ph, log: lg, 'map/pv': Object.fromEntries(Object.keys(pr).map(id => [id, phHash(ph[id])])) };
   if (Array.isArray(zones)) up['map/zones'] = Object.fromEntries(zones.filter(z => z && okId(String(z.id))).map(z => { const g = zoneGeo({ x: Number(z.x) || 0, y: Number(z.y) || 0, rot: z.rot === true || z.rot === 1, c: cells(z.c, Number(z.w) || 0, 5, 66), r: cells(z.r, Number(z.h) || 0, 4, 66) }); const mo = tokStr(tokSet(z.mo instanceof Set ? [...z.mo].join(',') : z.mo)), mx = tokStr(tokSet(z.mx instanceof Set ? [...z.mx].join(',') : z.mx)); return [String(z.id), { id: String(z.id), name: txt(z.name, 40), ...g, rot: g.rot, ...(mo ? { mo } : {}), ...(mx ? { mx } : {}) }]; }));
   await R.update(up);
 }
@@ -1868,12 +1868,49 @@ async function maybeMigrate() {
 try {
   firebase.initializeApp(FB); db = firebase.database(); R = db.ref(ROOT);
 } catch (e) { setConn('brak połączenia z Firebase'); }
+// --- zdjęcia: trzymane w przeglądarce (IndexedDB), z bazy pobierane są tylko nowe i zmienione.
+// map/pv/<id modelu> = znacznik zdjęcia ('-' – model bez zdjęcia); inny znacznik niż zapamiętany = trzeba pobrać
+let phDb = null, phC = {}, phRef = null, phRun = 0, phReady = false;
+const phIdb = () => new Promise(ok => { try { const q = indexedDB.open('w11-zdjecia', 1); q.onupgradeneeded = () => q.result.createObjectStore('p'); q.onsuccess = () => ok(q.result); q.onerror = q.onblocked = () => ok(null); setTimeout(() => ok(null), 3000); } catch (e) { ok(null); } });
+const phAll = d => new Promise(ok => { if (!d) return ok({}); try { const o = {}, c = d.transaction('p').objectStore('p').openCursor(); c.onsuccess = () => { const r = c.result; if (!r) return ok(o); o[r.key] = r.value; r.continue(); }; c.onerror = () => ok({}); } catch (e) { ok({}); } });
+function phKeep(id, v, d) { phC[id] = { v, d }; if (d) PH[id] = d; else delete PH[id]; try { phDb && phDb.transaction('p', 'readwrite').objectStore('p').put({ v, d }, id); } catch (e) {} }
+function phDrop(id) { delete phC[id]; delete PH[id]; try { phDb && phDb.transaction('p', 'readwrite').objectStore('p').delete(id); } catch (e) {} }
+function phHash(d) { if (!d) return '-'; let h = 2166136261; for (let i = 0; i < d.length; i++) h = Math.imul(h ^ d.charCodeAt(i), 16777619); return d.length.toString(36) + (h >>> 0).toString(36); }
+async function phMark(id, d) { const v = phHash(d); phKeep(id, v, d || null); await R.child('map/pv/' + id).set(v); }
+async function phStart() {
+  const run = ++phRun; phReady = false; if (!phDb) phDb = await phIdb(); const c = await phAll(phDb); if (run !== phRun) return;
+  phC = c; PH = {}; Object.entries(c).forEach(([id, x]) => { if (x && x.d) PH[id] = x.d; }); rebuild();
+  phRef = R.child('map/pv'); phRef.on('value', s => phSync(s.val(), run), () => {});
+}
+function phStop() { phRun++; if (phRef) phRef.off(); phRef = null; phReady = false; }
+let phBusy = null; const phAsked = new Set();
+function phSync(pv, run) { // kolejne zmiany czekają na swoją kolej
+  phBusy = (phBusy || Promise.resolve()).then(() => run === phRun ? phLoad(pv, run) : 0).catch(e => console.warn('zdjęcia', e));
+}
+async function phLoad(pv, run) {
+  if (!pv) { // pierwszy raz: całość z bazy i spis znaczników
+    const all = (await R.child('photos').once('value')).val() || {}; if (run !== phRun) return;
+    Object.keys(phC).forEach(id => { if (!all[id]) phDrop(id); }); const up = {};
+    Object.entries(all).forEach(([id, d]) => { up[id] = phHash(d); phKeep(id, up[id], d); });
+    phReady = true; rebuild(); if (canEdit() && Object.keys(up).length) R.child('map/pv').update(up).catch(() => {});
+    return;
+  }
+  Object.keys(phC).forEach(id => { if (!(id in pv)) phDrop(id); });
+  const need = Object.keys(pv).filter(id => !phC[id] || phC[id].v !== pv[id]);
+  for (let i = 0; i < need.length; i += 8) {
+    await Promise.all(need.slice(i, i + 8).map(async id => { const d = pv[id] === '-' ? null : (await R.child('photos/' + id).once('value')).val(); if (run === phRun) phKeep(id, pv[id], d); }));
+    if (run !== phRun) return; rebuild();
+  }
+  phReady = true; if (!need.length) rebuild();
+  // model bez znacznika (np. dodany na starej wersji strony)
+  if (canEdit() && loaded) for (const id of Object.keys(P).filter(id => !(id in pv) && !phAsked.has(id))) { phAsked.add(id); const d = (await R.child('photos/' + id).once('value')).val(); if (run !== phRun) return; await phMark(id, d); }
+}
 let listening = false, logQ = null;
 function startDb() {
   if (!R || listening) return;
   listening = true;
   R.child('products').on('value', s => { P = s.val() || {}; loaded = true; rebuild(); if (BR) brMapUpdate(); }, e => setConn('błąd bazy: ' + e.code));
-  R.child('photos').on('value', s => { PH = s.val() || {}; rebuild(); }, () => {});
+  phStart();
   R.child('badc').on('value', s => { BADC = s.val() || {}; if (unlocked) render(); if (view === 'st' && stRecs) renderStats(); }, () => {});
   R.child('map/zones').on('value', s => { MZ = s.val() || {}; rebuild(); }, () => {});
   R.child('map/nad').on('value', s => { NM = s.val() || {}; if (view === 'nm') renderNm(); }, () => {});
@@ -1903,7 +1940,7 @@ $('#logN').onchange = () => {
 function stopDb() {
   if (!R) return;
   listening = false;
-  R.child('products').off(); R.child('photos').off(); R.child('badc').off(); BADC = {}; R.child('map/zones').off(); R.child('map/nad').off(); NM = {}; db.ref(ROOT + '-braki').off(); brLoaded = false; db.ref(ROOT + '-lista').off(); R.child('dleft').off(); DL = null; $('#dLeft').hidden = true; LI = {}; if (logQ) logQ.off();
+  R.child('products').off(); phStop(); R.child('badc').off(); BADC = {}; R.child('map/zones').off(); R.child('map/nad').off(); NM = {}; db.ref(ROOT + '-braki').off(); brLoaded = false; db.ref(ROOT + '-lista').off(); R.child('dleft').off(); DL = null; $('#dLeft').hidden = true; LI = {}; if (logQ) logQ.off();
   P = {}; PH = {}; LG = {}; MZ = {}; loaded = false; migChecked = false; logSeen = null; $('#toasts').innerHTML = ''; rebuild();
 }
 if (R) {
@@ -2943,7 +2980,7 @@ $('#pdOk').onclick = async e => {
       await R.child('products/' + id).set(oldSku ? { id, name, sku, oldSku, sizes: n } : { id, name, sku, sizes: n });
       await logEv('add', name, sku, 'rozmiary: ' + sizes.join(', '));
     }
-    if (photo) await R.child('photos/' + id).set(photo);
+    if (photo) { await R.child('photos/' + id).set(photo); await phMark(id, photo); } else if (!ed) await phMark(id, null);
   } catch (x) { return say('Nie udało się zapisać w bazie.'); }
   const isNew = !ed;
   $('#pd').close();
@@ -3016,7 +3053,7 @@ $('#pmgB').onclick = async () => {
       return all;
     });
     if (!res.committed) { if (err) say(err); return; }
-    try { await R.child('photos/' + b.id).remove(); } catch (x) {}
+    try { await R.child('photos/' + b.id).remove(); await R.child('map/pv/' + b.id).remove(); } catch (x) {}
     await logEv('merge', a.name, a.sku, 'stare SKU ' + b.sku + ' (' + b.name + '), ' + sum(b) + ' szt.');
     $('#pd').close();
   } catch (x) { say('Nie udało się połączyć modeli.'); }
@@ -3058,7 +3095,7 @@ $('#pdDel').onclick = async e => {
   const gone = ed;
   const st = [...Object.entries(gone.sizes).filter(([, n]) => n > 0).map(([k, n]) => k + ' × ' + n), ...Object.entries(gone.ev || {}).filter(([, n]) => n > 0).map(([k, n]) => k + ' × ' + n + ' (event)')];
   try {
-    await R.child('products/' + gone.id).remove(); await R.child('photos/' + gone.id).remove();
+    await R.child('products/' + gone.id).remove(); await R.child('photos/' + gone.id).remove(); await R.child('map/pv/' + gone.id).remove();
     await logEv('del', gone.name, gone.sku, 'stan w chwili usunięcia: ' + (st.join(', ') || 'brak'));
   }
   catch (x) { return say('Nie udało się usunąć.'); }
@@ -3494,6 +3531,7 @@ async function fullLog(keys) {
 }
 async function exportJson() {
   const log = await fullLog(true); if (!log) return false; // _k = klucz wpisu: po wczytaniu kopii cofnięcia i edycje wskazują dalej właściwe wpisy
+  if (!phReady) return say('Zdjęcia jeszcze się wczytują – spróbuj za chwilę, żeby kopia była pełna.');
   saveBlob(new Blob([JSON.stringify({ products: S.products, log, zones: S.zones.map(z => ({ ...z, mo: tokStr(z.mo), mx: tokStr(z.mx) })) })], { type: 'application/json' }), 'magazyn-' + stamp() + '.json');
   return true;
 }
@@ -5308,7 +5346,11 @@ const BR_STALE = 10 * 60 * 1000;
 const BR_STARS = ['orange', 'white', 'green', 'blue', 'red'];
 // all = true: także zamówienia z zieloną gwiazdką (domyślnie pomijane – są już ogarnięte)
 function brOrders(all) { return brBL(all).concat(brMan(all)); }
-function brBL(all) { return BR && BR.orders ? Object.values(BR.orders).filter(o => o && typeof o === 'object').map(o => ({ id: txt(o.id, 20), shop: txt(o.shop, 20), c: txt(o.c, 600), p: txt(o.p, 600), star: BR_STARS.includes(o.star) ? o.star : '', f: brDate(o.ds) || Number(o.f) || 0, d: brDate(o.d), ds: brDate(o.ds) })).filter(o => all || o.star !== 'green') : []; }
+const brRows = () => { // zamówienia w kolejności z BaseLinkera (BR.ord – numery po przecinku)
+  const L = Object.values(BR && BR.orders || {}).filter(o => o && typeof o === 'object'); if (!BR || typeof BR.ord !== 'string') return L;
+  const at = new Map(BR.ord.split(',').map((id, i) => [id, i])); return L.sort((a, b) => (at.has(a.id) ? at.get(a.id) : 1e9) - (at.has(b.id) ? at.get(b.id) : 1e9));
+};
+function brBL(all) { return BR && BR.orders ? brRows().map(o => ({ id: txt(o.id, 20), shop: txt(o.shop, 20), c: txt(o.c, 600), p: txt(o.p, 600), star: BR_STARS.includes(o.star) ? o.star : '', f: brDate(o.ds) || Number(o.f) || 0, d: brDate(o.d), ds: brDate(o.ds) })).filter(o => all || o.star !== 'green') : []; }
 // d – data złożenia, ds – od kiedy w statusie (z kolumny „Data złożenia (w statusie)” w BaseLinkerze); 0 – nie odczytano
 function brDate(v) { v = Number(v) || 0; return v > 1.5e12 && v < Date.now() + 864e5 ? v : 0; }
 // braki z etykiet (zamówienie już wysłane w BaseLinkerze): -brman, wyglądają jak zamówienie z uwagą „1 x MODEL SKU: … | Rozmiar: S”
@@ -6061,8 +6103,15 @@ window.addEventListener('message', e => {
     if (BREV) BREV.forEach(e => { if (e.a === 'new' && e.id && (!evF.has(e.id) || e.t < evF.get(e.id))) evF.set(e.id, e.t); }); else brevLoad();
     orders.forEach(o => { const f = prevF.get(o.id); o.f = f || (prevF.has(o.id) || !had ? evF.get(o.id) || 0 : at); }); }
   const noauto = {}; Object.entries(BR && BR.noauto || {}).forEach(([id, t]) => { if (Date.now() - t < 6 * 3600e3) noauto[id] = t; });
-  db.ref(ROOT + '-braki').set({ at, by: user, orders, used, part, noauto }).catch(() => {});
-  // fioletowe gwiazdki zamówień, których już nie ma na brakach – sprzątamy
+  // do bazy idą tylko różnice – każda otwarta strona pobiera wszystko, co tu zapiszemy
+  const byId = {}; orders.forEach(o => { byId[o.id] = o; }); const ord = orders.map(o => o.id).join(',');
+  if (!BR || typeof BR.ord !== 'string') { db.ref(ROOT + '-braki').set({ at, by: user, orders: byId, ord, used, part, noauto }).catch(() => {}); return; }
+  const flat = v => v && typeof v === 'object' ? JSON.stringify(Object.keys(v).sort().map(k => [k, v[k]]).filter(x => x[1] !== null && x[1] !== undefined)) : JSON.stringify(v === undefined ? null : v), up = { at };
+  if (BR.by !== user) up.by = user; if (BR.ord !== ord) up.ord = ord;
+  Object.entries({ orders: byId, used, part, noauto }).forEach(([k, now]) => {
+    const was = BR[k] || {}; Object.keys(now).forEach(i => { if (flat(was[i]) !== flat(now[i])) up[k + '/' + i] = now[i]; }); Object.keys(was).forEach(i => { if (!(i in now)) up[k + '/' + i] = null; });
+  });
+  db.ref(ROOT + '-braki').update(up).catch(() => {});
 });
 
 // --- wystrój świąteczny
