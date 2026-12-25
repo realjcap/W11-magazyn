@@ -359,7 +359,7 @@ window.AH = (() => {
     OUT = null; menu();
   }
   function incoming(all) {
-    const t = now(), L = Object.entries(all).filter(([u, v]) => v && t - (v.at || 0) < 45000);
+    const t = now(), L = Object.entries(all).filter(([u, v]) => v && !v.g && t - (v.at || 0) < 45000);
     if (!L.length || G.mode === 'play' || G.mode === 'lobby') { INC = null; $('#ahInv').hidden = true; return; }
     const [u, v] = L[0]; INC = u;
     $('#ahInv').innerHTML = `<p>🏒 <b>${esc(String(v.n || 'Ktoś'))}</b> zaprasza Cię do meczu</p><div class="ahrow"><button type="button" class="go" data-a="yes">Dołącz</button><button type="button" data-a="no">Odrzuć</button></div>`;

@@ -12,7 +12,7 @@ window.KS = (() => {
   function load(u) {
     let s = null; try { s = JSON.parse(localStorage.getItem('w11-bj-' + (u || uid()))); } catch (e) {}
     const n = (v, d) => Number.isFinite(v) && v >= 0 ? v : d; s = s || {};
-    return { bank: n(s.bank, START), best: n(s.best, START), g: n(s.g, 0), w: n(s.w, 0), bj: n(s.bj, 0), bet: n(s.bet, 50), pg: n(s.pg, 0), pw: n(s.pw, 0) };
+    return { bank: n(s.bank, START), best: n(s.best, START), g: n(s.g, 0), w: n(s.w, 0), bj: n(s.bj, 0), bet: n(s.bet, 50) };
   }
   function save(d, u) { d.best = Math.max(d.best, d.bank); try { localStorage.setItem('w11-bj-' + (u || uid()), JSON.stringify(d)); } catch (e) {} }
 
@@ -42,10 +42,10 @@ window.KS = (() => {
   css(CSS);
   function cardEl(c, down) {
     const d = document.createElement('div'); d.className = 'kdd' + (down ? ' dn' : '');
-    const r = RK[c.r], name = (c.r === 0 ? 'As' : FIG[r] || r) + ' ' + SUN[c.s];
+    
     // zakryta karta nie zdradza wartości w kodzie strony – twarz dostaje dopiero przy odkryciu
     d.innerHTML = `<i><span class="kdf"></span><span class="kdb"></span></i>`; d.setAttribute('role', 'img');
-    d.face = () => { const f = d.querySelector('.kdf'); f.className = 'kdf' + (c.s === 1 || c.s === 2 ? ' kdr' : '') + (FIG[r] ? ' fg' : ''); f.innerHTML = `<b>${r}<s>${SU[c.s]}\uFE0E</s></b><u>${FIG[r] ? r : SU[c.s] + '\uFE0E'}</u>`; d.setAttribute('aria-label', name); };
+    d.face = () => { const r = RK[c.r], name = (c.r === 0 ? 'As' : FIG[r] || r) + ' ' + SUN[c.s], f = d.querySelector('.kdf'); f.className = 'kdf' + (c.s === 1 || c.s === 2 ? ' kdr' : '') + (FIG[r] ? ' fg' : ''); f.innerHTML = `<b>${r}<s>${SU[c.s]}\uFE0E</s></b><u>${FIG[r] ? r : SU[c.s] + '\uFE0E'}</u>`; d.setAttribute('aria-label', name); };
     d.open = () => { d.face(); void d.offsetWidth; d.classList.remove('dn'); };
     if (down) d.setAttribute('aria-label', 'Zakryta karta'); else d.face();
     return d;

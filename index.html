@@ -700,6 +700,11 @@ dialog[open]{opacity:1;transform:none}
 .hubi.ahic svg{width:64px;height:54px}
 .hubi.bjic i{width:36px;height:50px;border-radius:5px;background:#fdfbf4;color:#1b1d22;font:800 19px/1 Georgia,serif;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.4);transform:rotate(-9deg)}.hubi.bjic i+i{margin-left:-12px;color:#c4202f;transform:rotate(9deg)}.hubi.pkic i:nth-child(2){transform:none;color:#c4202f;z-index:1}.hubi.pkic i:nth-child(3){color:#1b1d22;transform:rotate(9deg);z-index:2}
 #hubTabs{display:flex;gap:4px;padding:4px;margin:0 0 12px;border-radius:12px;background:color-mix(in srgb,var(--mu) 16%,transparent)}#hubTabs button{flex:1;border:0;border-radius:9px;background:transparent;color:var(--tx);font-weight:700;padding:9px 12px}#hubTabs button[aria-selected=true]{background:var(--card);box-shadow:0 1px 5px rgba(0,0,0,.22)}
+#hubTabs{padding:0;gap:10px;background:none}#hubTabs button{padding:15px 12px;font-size:16px;border-radius:13px;border:2px solid var(--bd);background:var(--card)}#hubTabs button[aria-selected=true]{border-color:var(--ac);box-shadow:none}
+#hubTabs button[data-t=ks]{position:relative;overflow:hidden;flex:1.5;border-color:#d9a63f;background:radial-gradient(ellipse at 50% 0,#1f7a55,#0c4532 75%);color:#ffe08a;font-weight:900;letter-spacing:.09em;box-shadow:0 0 16px rgba(217,166,63,.45)}
+#hubTabs button[data-t=ks] span{color:#fdfbf4;letter-spacing:.04em}#hubTabs button[data-t=ks] i{font-style:normal;color:#ff6b74}
+#hubTabs button[data-t=ks][aria-selected=true]{border-color:#ffe08a;box-shadow:0 0 0 3px rgba(255,224,138,.35),0 0 22px rgba(217,166,63,.6)}
+#hubTabs button[data-t=ks]:after{content:"";position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);animation:ksgl 4s ease-in-out infinite}@keyframes ksgl{0%,55%{left:-40%}85%,100%{left:120%}}@media(prefers-reduced-motion:reduce){#hubTabs button[data-t=ks]:after{animation:none}}
 #hubCash{text-align:center;font-size:14px;color:var(--mu);margin:0 0 12px}#hubCash b{color:var(--tx);font-size:17px}
 .hubg:not(.ks) .hubt.k,.hubg.ks .hubt:not(.k){display:none}
 .hubi.bjic s{text-decoration:none;font:400 17px/1 system-ui,sans-serif}
@@ -1396,10 +1401,10 @@ body.xmas .card:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--xgold) 45%,tr
 </dialog>
 <div id="printArea" aria-hidden="true"></div>
 <div id="blg" hidden><div class="blgh"><b>📡 BaseLinker ↔ magazyn</b><button type="button" id="blgC" title="Wyczyść">Wyczyść</button><button type="button" id="blgX" title="Zamknij">✕</button></div><div id="blgS"></div><div id="blgL"></div></div>
-<div id="ahPop" popover="manual" hidden><p>🏒 <b></b> zaprasza Cię do meczu w Air Hockey</p><div><button type="button" id="ahPopY">Dołącz</button><button type="button" id="ahPopN">Odrzuć</button></div></div>
+<div id="ahPop" popover="manual" hidden><p><i style="font-style:normal"></i> <b></b> zaprasza Cię do <span></span></p><div><button type="button" id="ahPopY">Dołącz</button><button type="button" id="ahPopN">Odrzuć</button></div></div>
 <dialog id="hub">
   <div class="hubh"><b>DZIK</b> GAME HUB</div>
-  <div id="hubTabs" role="tablist"><button type="button" role="tab" data-t="g" aria-selected="true">Gry</button><button type="button" role="tab" data-t="ks" aria-selected="false">Kasyno</button></div>
+  <div id="hubTabs" role="tablist"><button type="button" role="tab" data-t="g" aria-selected="true">Gry</button><button type="button" role="tab" data-t="ks" aria-selected="false"><span aria-hidden="true">♠<i>♥</i></span> KASYNO <span aria-hidden="true"><i>♦</i>♣</span></button></div>
   <div id="hubCash" hidden></div>
   <div class="hubg" id="hubG">
     <button type="button" class="hubt hubvc" data-g="vc" id="hubVc"><span class="hubi"><img src="gry/vc-logo.png" alt="" style="height:70px"></span><b>GTA: Vice City</b><small>Działa w przeglądarce</small><small class="hublk">🔒 Brak dostępu</small></button>
@@ -1412,7 +1417,7 @@ body.xmas .card:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--xgold) 45%,tr
     <button type="button" class="hubt" data-g="sl"><span class="hubi"><span class="slic"></span></span><b>Slender: Magazyn</b><small>Horror 3D</small></button>
     <button type="button" class="hubt" data-g="fn" id="hubFn"><span class="hubi fnic">5</span><b>5 nocek w kanciapie</b><small>Nocna zmiana w kanciapie</small></button>
     <button type="button" class="hubt k" data-g="bj"><span class="hubi bjic"><i>A<s>♠</s></i><i>J<s>♥</s></i></span><b>Blackjack</b><small>Sam na sam z krupierem</small></button>
-    <button type="button" class="hubt k" data-g="pk"><span class="hubi bjic pkic"><i>10<s>♣</s></i><i>K<s>♦</s></i><i>A<s>♠</s></i></span><b>Poker</b><small>Texas Hold’em z botami</small></button>
+    <button type="button" class="hubt k" data-g="pk"><span class="hubi bjic pkic"><i>10<s>♣</s></i><i>K<s>♦</s></i><i>A<s>♠</s></i></span><b>Poker</b><small>Texas Hold’em z botami albo online</small></button>
   </div>
   <div class="gbt"><span></span><button type="button" id="hubX">Zamknij</button></div>
 </dialog>
@@ -1596,7 +1601,7 @@ const cardEls = new Map();
 // licznik zmienił wartość → krótkie „podbicie”
 function nBump(el, v) { if (v !== undefined) { if (el.textContent === String(v)) return; const first = el.textContent === ''; el.textContent = v; if (first) return; } el.classList.remove('nbump'); void el.offsetWidth; el.classList.add('nbump'); }
 // wersja strony: liczba zmian (commitów) w repozytorium razem z tą publikacją → 3.11 = 311 zmian; wpisywana przy każdej publikacji
-const PAGE_V = '3.48';
+const PAGE_V = '3.49';
 $('#ver').textContent = 'v' + PAGE_V; window.PAGE_VER = PAGE_V;
 const reduceMotion = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function tween(el, from, to) {
@@ -4803,7 +4808,7 @@ setInterval(presTick, 2500); document.addEventListener('visibilitychange', presT
 
 // --- Air Hockey: lista „online” do zaproszeń = kto ma stronę na wierzchu (albo otwartą grę). ROOT-ah/on/<uid> = { n, at, st }
 // st: page – strona na wierzchu; menu/bot/lobby/play – stan z gry (window.AH_ST). Karta w tle – wpis znika.
-let ahRef = null, ahLast = '', ahT = 0, ahInvRef = null, ahInvU = '', ahPopU = '', ahPopT = 0;
+let ahRef = null, ahLast = '', ahT = 0, ahInvRef = null, ahInvU = '', ahPopU = '', ahPopT = 0, ahPopG = '';
 function ahPresTick() {
   const uid = auth && auth.currentUser && auth.currentUser.uid;
   if (!db || !uid || !unlocked || !user) return ahPresStop();
@@ -4824,25 +4829,27 @@ function ahPresStop() {
   if (ahInvRef) ahInvRef.off(); ahInvRef = null; ahInvU = ''; ahLast = ''; ahPopHide();
 }
 function ahPop(all) {
-  const L = Object.entries(all).filter(([u, v]) => v && Date.now() - (v.at || 0) < 45000);
-  const g = document.getElementById('ah');
-  if (!L.length || (g && g.open)) return ahPopHide();
-  const [u, v] = L[0]; ahPopU = u;
-  const el = $('#ahPop'); el.querySelector('b').textContent = String(v.n || 'Ktoś').slice(0, 30);
+  const g = document.getElementById('ah'), busy = window.AH_ST === 'play' || window.AH_ST === 'lobby';
+  const L = Object.entries(all).filter(([u, v]) => v && Date.now() - (v.at || 0) < 45000 && (v.g || !(g && g.open)));
+  if (!L.length || busy) return ahPopHide();
+  const [u, v] = L[0]; ahPopU = u; ahPopG = v.g === 'pk' ? 'pk' : 'ah';
+  const el = $('#ahPop'), dl = [...document.querySelectorAll('dialog[open]')].pop() || document.body;
+  if (el.parentNode !== dl) { try { el.matches(':popover-open') && el.hidePopover(); } catch (e) {} dl.appendChild(el); } // w otwartym oknie, inaczej nie dałoby się kliknąć
+  el.querySelector('i').textContent = ahPopG === 'pk' ? '🃏' : '🏒'; el.querySelector('span').textContent = ahPopG === 'pk' ? 'stołu pokera' : 'meczu w Air Hockey'; el.querySelector('b').textContent = String(v.n || 'Ktoś').slice(0, 30);
   el.hidden = false; try { el.showPopover && !el.matches(':popover-open') && el.showPopover(); } catch (e) {}
   SFX.play('tick');
   clearTimeout(ahPopT); ahPopT = setTimeout(ahPopHide, Math.max(1000, 45000 - (Date.now() - (v.at || 0))));
 }
-function ahPopHide() { const el = $('#ahPop'); if (!el) return; clearTimeout(ahPopT); try { el.matches(':popover-open') && el.hidePopover(); } catch (e) {} el.hidden = true; }
+function ahPopHide() { const el = $('#ahPop'); if (!el) return; clearTimeout(ahPopT); try { el.matches(':popover-open') && el.hidePopover(); } catch (e) {} el.hidden = true; if (el.parentNode !== document.body) document.body.appendChild(el); }
 $('#ahPopY').onclick = async () => {
-  const u = ahPopU; ahPopHide(); if (!u) return;
+  const u = ahPopU, g = ahPopG; ahPopHide(); if (!u) return;
   try { await loadGames(); } catch (e) { return say('Nie udało się wczytać gry. Sprawdź internet.'); }
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
-  ahOpen(u);
+  if (g === 'pk') pkOpen(u); else ahOpen(u);
 };
 $('#ahPopN').onclick = async () => {
-  const u = ahPopU, me = auth && auth.currentUser && auth.currentUser.uid; ahPopHide(); if (!u || !me) return;
-  db.ref(ROOT + '-ah/inv/' + me + '/' + u).remove().catch(() => {});
+  const u = ahPopU, pk = ahPopG === 'pk', me = auth && auth.currentUser && auth.currentUser.uid; ahPopHide(); if (!u || !me) return;
+  db.ref(ROOT + '-ah/inv/' + me + '/' + u).remove().catch(() => {}); if (pk) return;
   try { const r = db.ref(ROOT + '-ah/r/' + u), v = (await r.once('value')).val(); if (v && v.g === me && v.st === 'inv') r.update({ st: 'no' }).catch(() => {}); } catch (e) {}
 };
 setInterval(ahPresTick, 2500); document.addEventListener('visibilitychange', ahPresTick);
@@ -4947,7 +4954,7 @@ $('#lf').onsubmit = async e => {
   const draw = () => { x.clearRect(0, 0, 108, 60); im.legs.forEach(l => x.drawImage(l.im, l.x / 5, l.y / 5, l.w / 5, l.h / 5)); x.drawImage(im.body, 0, 0, 108, 60); document.documentElement.style.setProperty('--boarm', 'url(' + c.toDataURL() + ')'); };
   im.body.complete ? draw() : im.body.addEventListener('load', draw);
 })();
-const GAMES_V = '7a968dbf2c'; // zmienia się przy każdej zmianie games.js (omija cache przeglądarki)
+const GAMES_V = 'f25ff963c5'; // zmienia się przy każdej zmianie games.js (omija cache przeglądarki)
 let gamesP = null;
 function loadGames() {
   return gamesP || (gamesP = new Promise((ok, no) => {
