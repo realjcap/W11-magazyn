@@ -168,6 +168,7 @@ dialog[open]::backdrop{background:rgba(0,0,0,.5)}
 dialog::backdrop{inset:-50vh 0} /* iPhone: tło zasłania cały ekran także przy przesuniętym widoku */
 @starting-style{dialog[open]::backdrop{background:rgba(0,0,0,0)}}
 dialog h2{font-size:17px;margin:0 0 12px}
+#nwD h2{font-size:21px;margin:2px 0 10px}#nwB p{margin:0 0 8px;font-size:15px;line-height:1.5;white-space:pre-line}#nwB ul{margin:0;padding-left:20px;font-size:15px;line-height:1.5}#nwB li{margin:0 0 6px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
 .row input{width:90px;text-align:right}
 .f{display:block;margin-bottom:10px}
@@ -1354,6 +1355,12 @@ body.xmas .card:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--xgold) 45%,tr
   </div>
   <div class="bar" style="justify-content:flex-end;margin:12px 0 0"><button type="button" id="nmDC">Zamknij</button></div>
 </dialog>
+<dialog id="nwD" aria-labelledby="nwT">
+  <small class="mu" id="nwV"></small>
+  <h2 id="nwT"></h2>
+  <div id="nwB"></div>
+  <div class="bar" style="justify-content:flex-end;margin:16px 0 0"><button type="button" class="p" id="nwOk">Rozumiem</button></div>
+</dialog>
 <dialog id="mapHelp">
   <h2>Legenda mapy</h2>
   <div class="lgd">
@@ -1601,8 +1608,21 @@ const cardEls = new Map();
 // licznik zmienił wartość → krótkie „podbicie”
 function nBump(el, v) { if (v !== undefined) { if (el.textContent === String(v)) return; const first = el.textContent === ''; el.textContent = v; if (first) return; } el.classList.remove('nbump'); void el.offsetWidth; el.classList.add('nbump'); }
 // wersja strony: liczba zmian (commitów) w repozytorium razem z tą publikacją → 3.11 = 311 zmian; wpisywana przy każdej publikacji
-const PAGE_V = '3.51';
+const PAGE_V = '3.52';
 $('#ver').textContent = 'v' + PAGE_V; window.PAGE_VER = PAGE_V;
+// okienko „co nowego”: każde konto widzi je raz na danym urządzeniu, po zalogowaniu
+// v – numer wersji z nowością (nowy numer = okienko pokaże się znowu), t – tytuł, p – tekst, l – lista punktów; null = nic nie pokazujemy
+const NEWS = null;
+function newsShow(n = NEWS) {
+  if (!n || !unlocked || !user) return; const k = 'w11-news-' + user;
+  try { if (localStorage.getItem(k) === n.v) return; } catch (e) { return; }
+  if (document.querySelector('dialog[open]') || document.hidden || !$('#lock').hidden) return void setTimeout(() => newsShow(n), 1500); // czeka, aż nic innego nie będzie otwarte
+  $('#nwV').textContent = 'Nowość w wersji ' + n.v; $('#nwT').textContent = n.t;
+  $('#nwB').innerHTML = (n.p ? '<p>' + esc(n.p) + '</p>' : '') + (n.l && n.l.length ? '<ul>' + n.l.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '');
+  $('#nwD').onclose = () => { try { localStorage.setItem(k, n.v); } catch (e) {} };
+  $('#nwD').showModal(); $('#nwOk').focus();
+}
+$('#nwOk').onclick = () => $('#nwD').close();
 const reduceMotion = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function tween(el, from, to) {
   cancelAnimationFrame(el.__raf);
@@ -4969,6 +4989,7 @@ if (auth) {
       user = u.uid === DELMA_UID ? 'delma' : pre;
       unlocked = true; showWho(); startDb(); rr(); showView(viewFromHash());
       if (ramNext) { ramNext = false; ramLogin().then(() => { if (user) lockUI(false); }); } else lockUI(false);
+      setTimeout(() => newsShow(), 1500);
     } else {
       presStop(); ahPresStop(); user = null; unlocked = false; showWho(); stopDb(); cardEls.clear(); resetStats(); view = 'wh'; $('#vWh').hidden = false; $('#vSt').hidden = true; $('#vMap').hidden = true; $('#vNm').hidden = true; $('#vBr').hidden = true; $('#vLi').hidden = true; LI = {}; nmAs = null; nmSel = null; $('#nmQ').value = ''; $('#nmMap').innerHTML = ''; BR = null; $('#brBadge').hidden = true;
       mapMode = 'view'; mapSel = null; mapPend = null; mapZ = null; mapDrag = null; mapPick = null; mapVbReset(); $('#mapQ').value = ''; $('#mapZone').innerHTML = ''; $('#mapZone').hidden = true; $('#mapRes').innerHTML = ''; $('#mapSvg').innerHTML = ''; $('#mapSvg').__h = '';
