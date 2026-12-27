@@ -1608,11 +1608,17 @@ const cardEls = new Map();
 // licznik zmienił wartość → krótkie „podbicie”
 function nBump(el, v) { if (v !== undefined) { if (el.textContent === String(v)) return; const first = el.textContent === ''; el.textContent = v; if (first) return; } el.classList.remove('nbump'); void el.offsetWidth; el.classList.add('nbump'); }
 // wersja strony: liczba zmian (commitów) w repozytorium razem z tą publikacją → 3.11 = 311 zmian; wpisywana przy każdej publikacji
-const PAGE_V = '3.52';
+const PAGE_V = '3.53';
 $('#ver').textContent = 'v' + PAGE_V; window.PAGE_VER = PAGE_V;
 // okienko „co nowego”: każde konto widzi je raz na danym urządzeniu, po zalogowaniu
 // v – numer wersji z nowością (nowy numer = okienko pokaże się znowu), t – tytuł, p – tekst, l – lista punktów; null = nic nie pokazujemy
-const NEWS = null;
+const NEWS = {
+  v: '3.53', t: 'Nowa Mapa magazynu', p: 'Zakładka „Mapa” pokazuje teraz regały w Nadarzynie.',
+  l: ['Wpisz nazwę lub SKU, a zobaczysz, gdzie stoi model.',
+    'Na stronie głównej przycisk mapy w kafelku modelu w końcu wskazuje poprawne miejsce.',
+    'Kliknij miejsce na mapie, żeby sprawdzić stany w rozmiarach.',
+    'Mapę przesuwasz myszką lub palcem, a przybliżasz kółkiem albo dwoma palcami.'],
+};
 function newsShow(n = NEWS) {
   if (!n || !unlocked || !user) return; const k = 'w11-news-' + user;
   try { if (localStorage.getItem(k) === n.v) return; } catch (e) { return; }
