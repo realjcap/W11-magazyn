@@ -1006,6 +1006,7 @@ details[open]>summary .chev{transform:rotate(90deg)}
 #mapZone h3 button{padding:4px 10px;font-size:13px}
 .mres{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;margin-bottom:6px}
 .mres.on{border-color:var(--ac);box-shadow:0 0 0 2px rgba(15,95,215,.2)}
+.nmq{position:relative;flex:1 1 200px;display:flex}.nmq input{flex:1;min-width:0;width:100%;padding-right:46px}.nmq input::-webkit-search-cancel-button{display:none}.nmq #nmQx{position:absolute;right:0;top:0;bottom:0;width:44px;padding:0;border:0;background:none;box-shadow:none;color:var(--mu);font-size:17px;transform:none}.nmq #nmQx:hover{color:var(--tx)}.nmq input:placeholder-shown+#nmQx{display:none}
 .nmleg{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;margin:0 0 8px}.nmleg span{display:inline-flex;align-items:center;gap:5px}.nmleg i{width:14px;height:12px;border-radius:3px;border:1px solid rgba(0,0,0,.25)}
 .nmsc{overflow:auto;-webkit-overflow-scrolling:touch;max-height:76vh;border-radius:6px;scrollbar-width:none;cursor:grab;user-select:none;touch-action:pan-x pan-y}.nmsc::-webkit-scrollbar{display:none}.nmsc.drag{cursor:grabbing}.nmsc.drag .nmc{cursor:grabbing}
 .nmmap{display:flex;align-items:flex-end;gap:0;min-width:max-content;padding:4px 2px 2px}
@@ -1166,7 +1167,7 @@ body.xmas .card:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--xgold) 45%,tr
 </section>
 
 <section id="vNm" hidden>
-  <div class="bar"><input type="search" id="nmQ" placeholder="Nazwa lub SKU, np. hoodie navy" autocomplete="off"><button type="button" id="nmPdf">🖨️ Pobierz PDF (A4)</button></div>
+  <div class="bar"><div class="nmq"><input type="search" id="nmQ" placeholder="Nazwa lub SKU, np. hoodie navy" autocomplete="off"><button type="button" id="nmQx" aria-label="Wyczyść wyszukiwanie" title="Wyczyść">✕</button></div><button type="button" id="nmPdf">🖨️ Pobierz PDF (A4)</button></div>
   <div id="nmRes"></div>
   <div id="nmAs" class="nmas" hidden><span id="nmAsT"></span><button type="button" id="nmAsX">Anuluj</button></div>
   <p id="nmInfo" class="mapinfo"></p>
@@ -1608,7 +1609,7 @@ const cardEls = new Map();
 // licznik zmienił wartość → krótkie „podbicie”
 function nBump(el, v) { if (v !== undefined) { if (el.textContent === String(v)) return; const first = el.textContent === ''; el.textContent = v; if (first) return; } el.classList.remove('nbump'); void el.offsetWidth; el.classList.add('nbump'); }
 // wersja strony: liczba zmian (commitów) w repozytorium razem z tą publikacją → 3.11 = 311 zmian; wpisywana przy każdej publikacji
-const PAGE_V = '3.54';
+const PAGE_V = '3.55';
 $('#ver').textContent = 'v' + PAGE_V; window.PAGE_VER = PAGE_V;
 // okienko „co nowego”: każde konto widzi je raz na danym urządzeniu, po zalogowaniu
 // v – numer wersji z nowością (nowy numer = okienko pokaże się znowu), t – tytuł, p – tekst, l – lista punktów; null = nic nie pokazujemy
@@ -4771,6 +4772,7 @@ function nmGo(id) {
   if (w[0]) setTimeout(() => { const el = document.querySelector('#nmMap [data-s="' + w[0] + '"]'); if (el) el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' }); }, 30);
 }
 $('#nmQ').oninput = () => { nmSel = null; try { history.replaceState(null, '', location.pathname + location.search + '#mapa'); } catch (e) {} renderNm(); };
+$('#nmQx').onclick = () => { const q = $('#nmQ'); q.value = ''; q.oninput(); q.focus(); };
 $('#nmRes').onclick = e => { const b = e.target.closest('.mres'); if (!b) return; $('#nmQ').blur(); try { history.replaceState(null, '', location.pathname + location.search + '#mapa/' + b.dataset.id); } catch (x) {} nmGo(b.dataset.id); };
 // --- mapa do druku: PDF A4 – strona 1 cała hala (poziomo), dalej każda alejka osobno większym drukiem (pionowo)
 // strony rysowane na canvasie w milimetrach, każda trafia do pliku jako obraz
