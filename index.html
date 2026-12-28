@@ -1166,7 +1166,7 @@ body.xmas .card:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--xgold) 45%,tr
 </section>
 
 <section id="vNm" hidden>
-  <div class="bar"><input type="search" id="nmQ" placeholder="Nazwa lub SKU, np. hoodie navy" autocomplete="off"></div>
+  <div class="bar"><input type="search" id="nmQ" placeholder="Nazwa lub SKU, np. hoodie navy" autocomplete="off"><button type="button" id="nmPdf">🖨️ Pobierz PDF (A4)</button></div>
   <div id="nmRes"></div>
   <div id="nmAs" class="nmas" hidden><span id="nmAsT"></span><button type="button" id="nmAsX">Anuluj</button></div>
   <p id="nmInfo" class="mapinfo"></p>
@@ -1608,7 +1608,7 @@ const cardEls = new Map();
 // licznik zmienił wartość → krótkie „podbicie”
 function nBump(el, v) { if (v !== undefined) { if (el.textContent === String(v)) return; const first = el.textContent === ''; el.textContent = v; if (first) return; } el.classList.remove('nbump'); void el.offsetWidth; el.classList.add('nbump'); }
 // wersja strony: liczba zmian (commitów) w repozytorium razem z tą publikacją → 3.11 = 311 zmian; wpisywana przy każdej publikacji
-const PAGE_V = '3.53';
+const PAGE_V = '3.54';
 $('#ver').textContent = 'v' + PAGE_V; window.PAGE_VER = PAGE_V;
 // okienko „co nowego”: każde konto widzi je raz na danym urządzeniu, po zalogowaniu
 // v – numer wersji z nowością (nowy numer = okienko pokaże się znowu), t – tytuł, p – tekst, l – lista punktów; null = nic nie pokazujemy
@@ -4772,6 +4772,82 @@ function nmGo(id) {
 }
 $('#nmQ').oninput = () => { nmSel = null; try { history.replaceState(null, '', location.pathname + location.search + '#mapa'); } catch (e) {} renderNm(); };
 $('#nmRes').onclick = e => { const b = e.target.closest('.mres'); if (!b) return; $('#nmQ').blur(); try { history.replaceState(null, '', location.pathname + location.search + '#mapa/' + b.dataset.id); } catch (x) {} nmGo(b.dataset.id); };
+// --- mapa do druku: PDF A4 – strona 1 cała hala (poziomo), dalej każda alejka osobno większym drukiem (pionowo)
+// strony rysowane na canvasie w milimetrach, każda trafia do pliku jako obraz
+function nmPage(W, H, draw) {
+  const k = Math.min(300 / 25.4, Math.sqrt(16e6 / (W * H))), c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k); // iPhone nie zrobi większego niż 16 mln pikseli
+  const x = c.getContext('2d'); x.scale(k, k); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); draw(x);
+  return new Promise(ok => c.toBlob(async b => { const r = { W, H, w: c.width, h: c.height, d: new Uint8Array(await b.arrayBuffer()) }; c.width = c.height = 0; ok(r); }, 'image/jpeg', .93));
+}
+function nmPdfFile(pages) { // PDF: jedna strona = jeden JPEG
+  const te = new TextEncoder(), out = [], off = []; let n = 0; const add = d => { d = typeof d === 'string' ? te.encode(d) : d; out.push(d); n += d.length; };
+  const obj = (i, h, bin) => { off[i] = n; add(i + ' 0 obj\n' + h); if (bin) { add('\nstream\n'); add(bin); add('\nendstream'); } add('\nendobj\n'); }, mm = v => (v * 72 / 25.4).toFixed(2);
+  add('%PDF-1.4\n'); obj(1, '<< /Type /Catalog /Pages 2 0 R >>'); obj(2, '<< /Type /Pages /Count ' + pages.length + ' /Kids [' + pages.map((_, i) => 3 + i * 3 + ' 0 R').join(' ') + '] >>');
+  pages.forEach((p, i) => {
+    const a = 3 + i * 3, t = te.encode('q ' + mm(p.W) + ' 0 0 ' + mm(p.H) + ' 0 0 cm /I Do Q');
+    obj(a, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + mm(p.W) + ' ' + mm(p.H) + '] /Resources << /XObject << /I ' + (a + 2) + ' 0 R >> >> /Contents ' + (a + 1) + ' 0 R >>');
+    obj(a + 1, '<< /Length ' + t.length + ' >>', t); obj(a + 2, '<< /Type /XObject /Subtype /Image /Width ' + p.w + ' /Height ' + p.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + p.d.length + ' >>', p.d);
+  });
+  const x = n; add('xref\n0 ' + off.length + '\n0000000000 65535 f \n' + off.slice(1).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('') + 'trailer\n<< /Size ' + off.length + ' /Root 1 0 R >>\nstartxref\n' + x + '\n%%EOF');
+  return new Blob(out, { type: 'application/pdf' });
+}
+const nmFont = (x, mm, b) => { x.font = (b ? '700 ' : '400 ') + mm + 'px Arial, Helvetica, sans-serif'; };
+// największy druk, przy którym cała nazwa i SKU mieszczą się w polu – nic nie jest ucinane
+// side: gdy obok końcówki nazwy jest miejsce, SKU stoi w tej samej linii po prawej, a druk może być większy
+function nmFit(x, name, sku, w, h, max, side) {
+  for (let f = max; ; f *= .96) {
+    nmFont(x, f, true); const L = []; let l = '', wide = false;
+    name.split(/\s+/).forEach(t => { const n = l ? l + ' ' + t : t; if (l && x.measureText(n).width > w) { L.push(l); l = t; } else l = n; if (x.measureText(l).width > w) wide = true; }); L.push(l);
+    const g = Math.min(f * .9, max * .8); nmFont(x, g, false);
+    const sw = x.measureText(sku).width; nmFont(x, f, true); const s1 = side && x.measureText(L[L.length - 1]).width + sw + 1.2 <= w;
+    if (f < .5 || (!wide && sw <= w && L.length * f * 1.12 + (s1 ? 0 : g * 1.12) <= h)) return { f, g, L, s1 };
+  }
+}
+function nmRow(x, r, X, W, top, bay, max, sl, byId, gut, addr) { // jeden rząd regału, przęsło 01 na dole
+  const n = 10; x.textBaseline = 'middle';
+  NMR[r].forEach((m, i) => {
+    const y = top + (n - 1 - i) * bay, nr = String(i + 1).padStart(2, '0'), h = bay - .9;
+    x.fillStyle = '#2a54a0'; x.fillRect(X, y, gut - .6, h); x.fillStyle = '#fff'; x.textAlign = 'center'; nmFont(x, Math.min(gut * .62, 4.4), true); x.fillText(nr, X + (gut - .6) / 2, y + h / 2);
+    if (!m) {
+      x.fillStyle = '#eee'; x.fillRect(X + gut, y, W - gut, h); x.save(); x.beginPath(); x.rect(X + gut, y, W - gut, h); x.clip(); x.strokeStyle = '#d9a0a0'; x.lineWidth = .3; for (let q = -h; q < W; q += 3) { x.beginPath(); x.moveTo(X + gut + q, y + h); x.lineTo(X + gut + q + h, y); x.stroke(); } x.restore();
+      nmFont(x, max * .95, true); const t = 'nie do użytku', tw = x.measureText(t).width + 2; x.fillStyle = '#fff'; x.fillRect(X + gut + (W - gut - tw) / 2, y + h / 2 - max * .75, tw, max * 1.5); x.fillStyle = '#a02020'; x.fillText(t, X + gut + (W - gut) / 2, y + h / 2); return;
+    }
+    const ch = h / m;
+    for (let k = 1; k <= m; k++) {
+      const cy = y + h - k * ch, v = sl[r + '-' + nr + '-' + k], p = v && v[0] !== '#' ? byId.get(v) : null, g = p ? nmGrp(p.name) : v && v[0] === '#' ? Number(v.slice(1)) || 0 : 0;
+      x.fillStyle = p ? NMC[g] : '#fff'; x.fillRect(X + gut, cy, W - gut, ch - .25); x.strokeStyle = p ? '#777' : '#aaa'; x.lineWidth = .15; x.setLineDash(p ? [] : [.8, .6]); x.strokeRect(X + gut, cy, W - gut, ch - .25); x.setLineDash([]);
+      x.fillStyle = '#333'; x.textAlign = 'center'; nmFont(x, addr ? 3 : 1.9, true); x.fillText(addr ? r + '-' + nr + '-' + k : String(k), X + gut + (addr ? 9 : 1.4), cy + ch / 2);
+      const tx = X + gut + (addr ? 18 : 2.9), tw = W - gut - (addr ? 19 : 3.5); x.textAlign = 'left';
+      if (!p) { x.fillStyle = '#666'; nmFont(x, max * .85, false); x.fillText('wolne', tx, cy + ch / 2); continue; }
+      const F = nmFit(x, p.name, p.sku, tw, ch - .7, max, !addr), H = F.L.length * F.f * 1.12 + (F.s1 ? 0 : F.g * 1.12); let ty = cy + (ch - .25 - H) / 2;
+      x.fillStyle = '#000'; nmFont(x, F.f, true); F.L.forEach(l => { x.fillText(l, tx, ty + F.f * .58); ty += F.f * 1.12; }); nmFont(x, F.g, false);
+      if (F.s1) { x.textAlign = 'right'; x.fillText(p.sku, tx + tw, ty - F.f * .54); x.textAlign = 'left'; } else x.fillText(p.sku, tx, ty + F.g * .58);
+    }
+  });
+  x.fillStyle = '#000'; x.textAlign = 'center'; nmFont(x, addr ? 7 : 5, true); x.fillText(r, X + W / 2, top + n * bay + (addr ? 4.5 : 3.2));
+}
+function nmLegend(x, X, y, used) { x.textAlign = 'left'; x.textBaseline = 'middle'; [...used].sort((a, b) => a - b).forEach(g => { x.fillStyle = NMC[g]; x.fillRect(X, y - 1.5, 4, 3); x.strokeStyle = '#777'; x.lineWidth = .15; x.strokeRect(X, y - 1.5, 4, 3); x.fillStyle = '#000'; nmFont(x, 2.9, false); x.fillText(NMG[g], X + 5, y); X += 8.5 + x.measureText(NMG[g]).width; }); }
+$('#nmPdf').onclick = async () => {
+  const b = $('#nmPdf'), sl = nmSlots(), byId = new Map(S.products.map(p => [p.id, p])); if (b.disabled) return;
+  if (!Object.values(sl).some(v => byId.has(v))) return say('Mapa jest pusta, nie ma czego wydrukować.');
+  b.disabled = true; const was = b.textContent; b.textContent = 'Robię PDF…'; await new Promise(r => setTimeout(r, 50));
+  try {
+    const day = new Date().toLocaleDateString('pl-PL'), grp = rs => new Set(Object.entries(sl).filter(([k, v]) => rs.includes(k.slice(0, 3)) && byId.has(v)).map(([, v]) => nmGrp(byId.get(v).name)));
+    const head = (x, t, W, rs) => { x.fillStyle = '#000'; x.textAlign = 'left'; x.textBaseline = 'middle'; nmFont(x, 5.4, true); x.fillText(t, 8, 9); x.textAlign = 'right'; nmFont(x, 3, false); x.fillText('stan mapy: ' + day, W - 8, 9); nmLegend(x, 8, 15.5, grp(rs)); };
+    const pages = [await nmPage(297, 210, x => {
+      head(x, 'Mapa magazynu – Nadarzyn', 297, Object.keys(NMR)); const al = 6, w = (297 - 14 - 3 * al - 3 * .8) / 7; let X = 7;
+      NMCOLS.forEach((c, i) => {
+        if (!NMR[c]) { x.save(); x.translate(X + al / 2 - .4, 105); x.rotate(-Math.PI / 2); x.fillStyle = '#c05a00'; x.textAlign = 'center'; nmFont(x, 3.4, true); x.fillText('alejka ' + c, 0, 0); x.restore(); X += al; return; }
+        nmRow(x, c, X, w - .4, 19, 18, 2.5, sl, byId, 4.4, false); X += w + (NMR[NMCOLS[i + 1]] ? .8 : 0);
+      });
+    })];
+    for (const [t, rs] of [['Alejka A: R02 i R01', ['R02', 'R01']], ['Alejka B: R04 i R03', ['R04', 'R03']], ['Alejka C: R06 i R05', ['R06', 'R05']], ['Rząd R07', ['R07']]]) pages.push(await nmPage(210, 297, x => {
+      head(x, t, 210, rs); const w = 95; if (rs.length < 2) nmRow(x, rs[0], (210 - 120) / 2, 120, 20, 26.4, 3.9, sl, byId, 8, true); else rs.forEach((r, i) => nmRow(x, r, i ? 210 - 7 - w : 7, w, 20, 26.4, 3.6, sl, byId, 8, true));
+    }));
+    saveBlob(nmPdfFile(pages), 'mapa-nadarzyn-' + stamp() + '.pdf');
+  } catch (e) { console.error(e); say('Nie udało się zrobić PDF. Spróbuj ponownie.'); }
+  b.disabled = false; b.textContent = was;
+};
 $('#nmAsX').onclick = () => { nmAs = null; renderNm(); };
 $('#nmUnB').onclick = () => { $('#nmUn').hidden = !$('#nmUn').hidden; renderNm(); };
 $('#nmUn').onclick = e => { const b = e.target.closest('[data-as]'); if (!b) return; nmAs = b.dataset.as; renderNm(); $('#nmSc').scrollIntoView({ block: 'start', behavior: 'smooth' }); };
