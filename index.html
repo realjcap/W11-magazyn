@@ -1609,7 +1609,7 @@ const cardEls = new Map();
 // licznik zmienił wartość → krótkie „podbicie”
 function nBump(el, v) { if (v !== undefined) { if (el.textContent === String(v)) return; const first = el.textContent === ''; el.textContent = v; if (first) return; } el.classList.remove('nbump'); void el.offsetWidth; el.classList.add('nbump'); }
 // wersja strony: liczba zmian (commitów) w repozytorium razem z tą publikacją → 3.11 = 311 zmian; wpisywana przy każdej publikacji
-const PAGE_V = '3.57';
+const PAGE_V = '3.58';
 $('#ver').textContent = 'v' + PAGE_V; window.PAGE_VER = PAGE_V;
 // okienko „co nowego”: każde konto widzi je raz na danym urządzeniu, po zalogowaniu
 // v – numer wersji z nowością (nowy numer = okienko pokaże się znowu), t – tytuł, p – tekst, l – lista punktów; null = nic nie pokazujemy
@@ -2704,9 +2704,15 @@ function psParse(txt) {
   txt = txt.replace(/([A-Z0-9]{9,13}-)[ \t]*\n\s*([A-Z0-9]{2}X\b)/gi, '$1$2');
   const LS = txt.split('\n'), hasSku = l => new RegExp(reSku.source, 'i').test(l), vocab = new Set(S.products.flatMap(p => fWords(p.name)));
   const sizeQty = new RegExp('^\\s*' + PS_SZ + '\\s*[-–:=]?\\s*\\d+\\s*(?:szt\\.?|sztuk[ia]?)?\\s*$', 'i');
+  // linijka od SKU: jeden rozmiar i jedna ilość w dowolnym miejscu („SKU M NAZWA 19szt”, „SKU NAZWA 19szt M”)
+  const anyOrder = r => {
+    const z = [...r.matchAll(/(?:^|[\s,;(])(XXL|XL|XS|S|M|L)(?=$|[\s,;):.–-])/g)], q = [...r.matchAll(/(?:^|[\s,;(–-])(?:(\d+)\s*(?:sztuk[ia]?|szt\.?|x)(?=$|[\s,;)])|x\s*(\d+)(?=$|[\s,;)])|(\d+)\s*$)/gi)];
+    return z.length === 1 && q.length === 1 ? z[0][1] + ' ' + (q[0][1] || q[0][2] || q[0][3]) : '';
+  };
   LS.forEach((l, i) => {
     const m = [...l.matchAll(reSku)].pop(), p = m && psProd(m[0]); if (!p) return;
-    const rest = t => t.slice(m.index + m[0].length), full = t => [...rest(t).matchAll(tail)].length > 0, qty = /\d+\s*(?:x|szt)/i.test(l.slice(0, m.index)); if (full(l)) return;
+    const rest = t => t.slice(m.index + m[0].length), full = t => [...rest(t).matchAll(tail)].length > 0, qty = /\d+\s*(?:x|szt)/i.test(l.slice(0, m.index)), solo = t => qty ? '' : anyOrder(rest(t)), put = t => l.slice(0, m.index) + m[0] + ' ' + solo(t);
+    if (full(l)) return; if (solo(l)) { LS[i] = put(l); return; }
     let t = l; const join = k => { LS[i] = t; for (let c = i + 1; c <= k; c++) LS[c] = ''; };
     for (let k = i + 1, n = 0; k < LS.length && n < 2; k++) {
       const x = LS[k].trim(); if (!x) continue; n++;
@@ -2715,6 +2721,7 @@ function psParse(txt) {
       const nw = fWords(p.name); if (fAlias(fNorm(x)).split(/[^a-z0-9]+/).some(w => w.length > 3 && vocab.has(w) && !nw.some(v => fWordOk(w, v)))) return; // to już inny model
       t += ' ' + x;
       if (full(t) || (qty && new RegExp('(?:^|\\s)' + PS_SZ + '\\s*$', 'i').test(rest(t)))) return join(k);
+      if (solo(t)) { t = put(t); return join(k); }
     }
   });
   // linijki z samą nazwą: dopisuję SKU zaraz po nazwie, dalej działa jak zwykłe SKU
@@ -2737,9 +2744,9 @@ function psParse(txt) {
     for (; k < after.length; k++) { const t = after[k].trim(); if (!t) { used += after[k].length + 1; continue; } const z = t.match(szLine); if (!z) break; post.push([z[1].toUpperCase(), +z[2]]); used += after[k].length + 1; }
     if (!post.length) { const tl = [...same.matchAll(tail)]; if (tl.length && (tl.length > 1 || tl[0].index > 0)) tl.forEach(t => post.push([t[1].toUpperCase(), +t[2]])); }
     const pre = txt.slice(from, m.index); from = post.length ? Math.min(next, end + used) : end + after[0].length;
-    const qs = [...pre.matchAll(qtyRe)], last = qs[qs.length - 1];
+    const qs = [...pre.matchAll(qtyRe)], lone = q => /^\s*\d+\s*(?:x|sztuk[ia]?|szt\.?)\s*$/i.test(pre.slice(pre.lastIndexOf('\n', q.index) + 1).split('\n')[0]), last = qs.length && !lone(qs[qs.length - 1]) ? qs[qs.length - 1] : null; // sama ilość w osobnej linijce nie wiadomo czyja
     // wcześniejsze ilości w tym kawałku to osobne pozycje bez SKU – do ręcznego sprawdzenia
-    qs.slice(0, post.length ? qs.length : -1).forEach(q => { const ln = pre.slice(q.index).split('\n')[0].trim(); if (ln) bad.push(ln); });
+    qs.slice(0, post.length || !last ? qs.length : -1).forEach(q => { const ln = pre.slice(q.index).split('\n')[0].trim(); if (ln) bad.push(ln); });
     const p = psProd(m[0]), nm = pre.slice(last && !post.length ? last.index : 0).replace(/\s+/g, ' ').trim().slice(0, 90);
     if (!p) { bad.push(m[0] + (nm ? ' – ' + nm : '')); return; }
     if (post.length) { post.forEach(([z, q]) => out.push({ p, z, q, raw: m[0] })); return; }
