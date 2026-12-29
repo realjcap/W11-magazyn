@@ -1609,7 +1609,7 @@ const cardEls = new Map();
 // licznik zmienił wartość → krótkie „podbicie”
 function nBump(el, v) { if (v !== undefined) { if (el.textContent === String(v)) return; const first = el.textContent === ''; el.textContent = v; if (first) return; } el.classList.remove('nbump'); void el.offsetWidth; el.classList.add('nbump'); }
 // wersja strony: liczba zmian (commitów) w repozytorium razem z tą publikacją → 3.11 = 311 zmian; wpisywana przy każdej publikacji
-const PAGE_V = '3.56';
+const PAGE_V = '3.57';
 $('#ver').textContent = 'v' + PAGE_V; window.PAGE_VER = PAGE_V;
 // okienko „co nowego”: każde konto widzi je raz na danym urządzeniu, po zalogowaniu
 // v – numer wersji z nowością (nowy numer = okienko pokaże się znowu), t – tytuł, p – tekst, l – lista punktów; null = nic nie pokazujemy
@@ -2698,8 +2698,26 @@ function psByName(l) {
 function psParse(txt) {
   txt = String(txt || '').replace(/\r/g, '');
   const reSku = /\b[A-Z]{2}[A-Z0-9]{7,11}-[A-Z0-9]{2}X\b/gi, out = [], bad = [];
+  // rozmiar i ilość na końcu linijki za SKU i nazwą, także kilka: „SKU NAZWA S 15szt, M 11szt”
+  const tail = new RegExp('(?:^|[\\s,;(])(?:rozmiar\\s*)?' + PS_SZ + '\\s*[-–:=x×]?\\s*(\\d+)\\s*(?:sztuk[ia]?|szt\\.?)?(?=\\s*(?:$|[,;)]|(?:XXL|XL|XS|S|M|L)\\b))', 'gi');
+  // pozycja złamana na dwie albo trzy linijki („SKU NAZWA S” / „15szt”): sklejam, gdy dalszy ciąg pasuje do tego samego modelu
+  txt = txt.replace(/([A-Z0-9]{9,13}-)[ \t]*\n\s*([A-Z0-9]{2}X\b)/gi, '$1$2');
+  const LS = txt.split('\n'), hasSku = l => new RegExp(reSku.source, 'i').test(l), vocab = new Set(S.products.flatMap(p => fWords(p.name)));
+  const sizeQty = new RegExp('^\\s*' + PS_SZ + '\\s*[-–:=]?\\s*\\d+\\s*(?:szt\\.?|sztuk[ia]?)?\\s*$', 'i');
+  LS.forEach((l, i) => {
+    const m = [...l.matchAll(reSku)].pop(), p = m && psProd(m[0]); if (!p) return;
+    const rest = t => t.slice(m.index + m[0].length), full = t => [...rest(t).matchAll(tail)].length > 0, qty = /\d+\s*(?:x|szt)/i.test(l.slice(0, m.index)); if (full(l)) return;
+    let t = l; const join = k => { LS[i] = t; for (let c = i + 1; c <= k; c++) LS[c] = ''; };
+    for (let k = i + 1, n = 0; k < LS.length && n < 2; k++) {
+      const x = LS[k].trim(); if (!x) continue; n++;
+      if (sizeQty.test(x) && !qty && t !== l) return join(k - 1);
+      if (hasSku(x) || (sizeQty.test(x) && !qty)) return; // następna pozycja albo lista rozmiarów pod modelem
+      const nw = fWords(p.name); if (fAlias(fNorm(x)).split(/[^a-z0-9]+/).some(w => w.length > 3 && vocab.has(w) && !nw.some(v => fWordOk(w, v)))) return; // to już inny model
+      t += ' ' + x;
+      if (full(t) || (qty && new RegExp('(?:^|\\s)' + PS_SZ + '\\s*$', 'i').test(rest(t)))) return join(k);
+    }
+  });
   // linijki z samą nazwą: dopisuję SKU zaraz po nazwie, dalej działa jak zwykłe SKU
-  const LS = txt.split('\n');
   LS.forEach((l, i) => {
     if (!l.trim() || new RegExp(reSku.source, 'i').test(l)) return;
     const nx = LS.slice(i + 1).find(x => x.trim());
@@ -2711,8 +2729,6 @@ function psParse(txt) {
   txt = LS.join('\n');
   const ms = [...txt.matchAll(reSku)];
   const qtyRe = /(\d+)\s*(?:x\b|x(?=[A-Za-z])|szt(?:uk[ia]?|\.)?\b)/gi, szLine = new RegExp('^\\s*' + PS_SZ + '\\s*[-–:=]?\\s*(\\d+)\\s*(?:szt\\.?)?\\s*$', 'i');
-  // rozmiar i ilość na końcu linijki za SKU i nazwą, także kilka: „SKU NAZWA S 15szt, M 11szt”
-  const tail = new RegExp('(?:^|[\\s,;(])(?:rozmiar\\s*)?' + PS_SZ + '\\s*[-–:=x×]?\\s*(\\d+)\\s*(?:sztuk[ia]?|szt\\.?)?(?=\\s*(?:$|[,;)]|(?:XXL|XL|XS|S|M|L)\\b))', 'gi');
   let from = 0;
   ms.forEach((m, i) => {
     const end = m.index + m[0].length, next = ms[i + 1] ? ms[i + 1].index : txt.length;
