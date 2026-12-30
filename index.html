@@ -50,7 +50,7 @@ header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-cont
 #printArea{display:none}
 .labp{padding:0;display:block;text-transform:none}.labp svg{display:block;width:100%;height:100%}
 .prseg{display:flex;gap:4px;padding:4px;margin:0 0 12px;border-radius:12px;background:var(--bg);border:1px solid var(--bd)}.prseg button{flex:1;border:0;border-radius:9px;background:transparent;font-weight:700;padding:10px 8px;color:var(--mu)}.prseg button[aria-selected=true],.prseg button[aria-pressed=true]{background:var(--ac);color:#fff}
-.prfl{margin-top:4px}.prfl button{font-size:18px}
+.prfl{margin-top:4px}.prfl button{font-size:18px}#prO button{font-size:14px;overflow-wrap:anywhere}
 .prloc{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:15px}.prloc b{font-size:22px;letter-spacing:.02em}.prloc select{width:auto}
 .stOn{font-size:12px;background:#2ea05a;color:#fff;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:1px}
 @media print{
@@ -1421,6 +1421,7 @@ html.mdlg #nyBg{display:none!important}html.mdlg .ny-gar i,html.mdlg .ny-chip,ht
     <div class="prloc"><span id="prA"></span><select id="prW" aria-label="Miejsce na mapie" hidden></select></div>
     <small class="mu">Piętro</small>
     <div class="prseg prfl" id="prF"></div>
+    <div id="prOw"><small class="mu">SKU na etykiecie</small><div class="prseg prfl" id="prO"></div></div>
   </div>
   <label class="f"><small id="prSl">Rozmiar</small><select id="prS"></select></label>
   <label class="f"><small>Liczba etykiet</small><input type="number" id="prQ" min="1" max="50" value="1" inputmode="numeric"></label>
@@ -1640,7 +1641,7 @@ const cardEls = new Map();
 // licznik zmienił wartość → krótkie „podbicie”
 function nBump(el, v) { if (v !== undefined) { if (el.textContent === String(v)) return; const first = el.textContent === ''; el.textContent = v; if (first) return; } el.classList.remove('nbump'); void el.offsetWidth; el.classList.add('nbump'); }
 // wersja strony: liczba zmian (commitów) w repozytorium razem z tą publikacją → 3.11 = 311 zmian; wpisywana przy każdej publikacji
-const PAGE_V = '3.61';
+const PAGE_V = '3.62';
 $('#ver').textContent = 'v' + PAGE_V; window.PAGE_VER = PAGE_V;
 // okienko „co nowego”: każde konto widzi je raz na danym urządzeniu, po zalogowaniu
 // v – numer wersji z nowością (nowy numer = okienko pokaże się znowu), t – tytuł, p – tekst, l – lista punktów; null = nic nie pokazujemy
@@ -4613,29 +4614,38 @@ function palletHtml(name, sku, size, loc, fl, w, h) {
   o += tx(ax, sz ? 91.2 : 92, Math.min(7, 7 * (146 - ax) / tw(adr, 7)).toFixed(2), adr);
   return `<div class="lab labp" style="width:${w}mm;height:${h}mm"><svg viewBox="0 0 150 100" font-family="Arial,Helvetica,sans-serif" font-weight="700" fill="#000">${o}</svg></div>`;
 }
-let prMode = 'sku', prFl = 2; // rodzaj etykiety i wybrane piętro
+let prMode = 'sku', prFl = 2, prOld = false; // rodzaj etykiety, wybrane piętro, stare SKU na etykiecie palety
 const prLoc = () => prP ? nmWhere(nmSlots(), prP.id) : [];
 function prModeSet(m) {
-  if (m === 'sku' && prMode === 'loc') $('#prS').selectedIndex = 0;
+  if (m === 'loc') { prOld = $('#prS').value.startsWith('o:'); prSizes(false); }
+  else if (prMode === 'loc') prSizes(true);
   prMode = m; $('#prM').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.m === m)));
   const W = prLoc(), lo = m === 'loc'; $('#prL').hidden = !lo; $('#prSl').textContent = lo ? 'Rozmiar na palecie' : 'Rozmiar';
   if (lo) {
     $('#prW').innerHTML = W.map(k => `<option>${k}</option>`).join(''); $('#prW').hidden = W.length < 2; $('#prS').value = '-';
     $('#prF').innerHTML = [2, 3, 4, 5, 6].map(i => `<button type="button" data-f="${i}">${i}</button>`).join('');
+    $('#prOw').hidden = !prP.oldSku;
+    $('#prO').innerHTML = prP.oldSku ? `<button type="button" data-o="0">${esc(prP.sku)}</button><button type="button" data-o="1">${esc(prP.oldSku)}</button>` : '';
   }
   $('#prInfo').textContent = ''; prRender();
 }
 $('#prM').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.m !== prMode) prModeSet(b.dataset.m); };
 $('#prF').onclick = e => { const b = e.target.closest('button'); if (b) { prFl = +b.dataset.f; prRender(); } };
+$('#prO').onclick = e => { const b = e.target.closest('button'); if (b) { prOld = b.dataset.o === '1'; prRender(); } };
 $('#prW').onchange = () => prRender();
 let prP = null;
 const prSz = v => { const z = v.replace(/^o:/, ''); return z === '-' ? '' : z; }; // „-” = formatka bez rozmiaru
-function prSkuFor(p, v) { return v.startsWith('o:') ? p.oldSku : p.sku; }
+function prSkuFor(p, v) { return (prMode === 'loc' ? prOld && p.oldSku : v.startsWith('o:')) ? p.oldSku : p.sku; }
+// lista rozmiarów; przy miejscu palety stare SKU wybiera się osobnym przełącznikiem
+function prSizes(old) {
+  const p = prP;
+  $('#prS').innerHTML = sizesOf(p).map(z => `<option value="${esc(z)}">${esc(z)}</option>`).join('') + '<option value="-">Bez rozmiaru</option>' + (old && p.oldSku ? sizesOf(p).map(z => `<option value="o:${esc(z)}">${esc(z)} (stare SKU ${esc(p.oldSku)})</option>`).join('') + `<option value="o:-">Bez rozmiaru (stare SKU ${esc(p.oldSku)})</option>` : '');
+}
 function prRender() {
   const p = prP; if (!p) return;
   const v = $('#prS').value || '', sz = prSz(v);
   const lo = prMode === 'loc', at = lo ? $('#prW').value : '';
-  if (lo) { $('#prA').innerHTML = at ? 'Stoi w <b>' + esc(at) + '</b>' : 'Ten model nie ma miejsca na mapie. Ustaw je w zakładce Mapa.'; $('#prF').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.f === prFl))); }
+  if (lo) { $('#prA').innerHTML = at ? 'Stoi w <b>' + esc(at) + '</b>' : 'Ten model nie ma miejsca na mapie. Ustaw je w zakładce Mapa.'; $('#prF').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.f === prFl))); $('#prO').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.o === '1') === prOld))); }
   $('#prGo').disabled = lo && !at; $('.lblwrap').hidden = lo && !at; if (lo && !at) return;
   $('#prV').innerHTML = lo ? palletHtml(p.name, prSkuFor(p, v), sz, at, prFl, LBL.w, LBL.h) : labelHtml(p.name, prSkuFor(p, v), sz, LBL.w, LBL.h);
   const box = $('.lblwrap').clientWidth - 22, px = LBL.w * 3.78, k = Math.min(1, box / px);
@@ -4647,7 +4657,7 @@ function openPrint(id) {
   const p = S.products.find(x => x.id === id); if (!p) return;
   prP = p;
   $('#prN').textContent = p.name; $('#prK').textContent = 'SKU ' + p.sku + (p.oldSku ? ' · stare ' + p.oldSku : '');
-  $('#prS').innerHTML = sizesOf(p).map(z => `<option value="${esc(z)}">${esc(z)}</option>`).join('') + '<option value="-">Bez rozmiaru</option>' + (p.oldSku ? sizesOf(p).map(z => `<option value="o:${esc(z)}">${esc(z)} (stare SKU ${esc(p.oldSku)})</option>`).join('') + `<option value="o:-">Bez rozmiaru (stare SKU ${esc(p.oldSku)})</option>` : '');
+  prSizes(true);
   if (lastScanHit && lastScanHit.pid === p.id && lastScanHit.size && lastScanHit.size !== '*') $('#prS').value = (lastScanHit.old ? 'o:' : '') + lastScanHit.size;
   $('#prQ').value = 1; $('#prInfo').textContent = '';
   $('#prd').showModal(); prModeSet(prMode);
