@@ -1021,7 +1021,8 @@ details[open]>summary .chev{transform:rotate(90deg)}
 .nmc.fr{background:transparent!important;border:1px dashed var(--bd);color:var(--mu);font-weight:500}
 .nmc.fr.rs{border-color:currentColor}
 .nmc.hot{outline:3px solid var(--ac);outline-offset:-1px;z-index:2}
-.nmc.dim{opacity:.35}
+.nmc.z0:not(.hot){filter:grayscale(.5);opacity:.82} /* stan 0 */
+.nmc.dim,.nmc.z0.dim{opacity:.35}
 .nmc.pk{animation:nmpk 1.2s ease 2}
 @keyframes nmpk{50%{transform:scale(1.06);box-shadow:0 0 0 4px var(--ac)}}
 .nmnm{text-align:center;font-weight:800;font-size:15px;padding:4px 0 0;background:var(--card)}
@@ -1065,6 +1066,26 @@ body.xmas .card:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--xgold) 45%,tr
 /* śnieg */
 #xgSnow{position:fixed;inset:0;z-index:-1;pointer-events:none} /* śnieg w tle – za nagłówkiem i kartami */
 @media (prefers-reduced-motion:reduce){.xg-bulb,body.xmas .tabs button.on::after{animation:none}#xgSnow{display:none}}
+/* sylwester */
+body.nye header{overflow:visible;isolation:isolate;z-index:1;border:1px solid rgba(244,197,66,.35);background:radial-gradient(90% 150% at 78% 0%,rgba(91,63,168,.5),transparent 60%),radial-gradient(80% 140% at 8% 100%,rgba(196,142,32,.28),transparent 60%),#080b1c}
+.ny-sky{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;border-radius:8px;opacity:.7}
+#nyBg{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+#nyTop{position:fixed;inset:0;width:100%;height:100%;z-index:9999;pointer-events:none}
+body.nye h1{position:relative}
+.ny-gar{position:absolute;left:14px;right:14px;bottom:-11px;height:26px;pointer-events:none;z-index:3}
+.ny-gar svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ny-gar i{position:absolute;top:5px;width:15px;height:15px;transform:translateX(-50%);background:var(--c);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);animation:nyTw 2.6s ease-in-out infinite}
+.ny-gar i:nth-of-type(2n){top:8px;width:10px;height:10px;border-radius:50%;clip-path:none}
+@keyframes nyTw{0%,100%{opacity:1}50%{opacity:.4}}
+.ny-hat{position:absolute;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5));z-index:2;transform-origin:50% 95%;transform:rotate(12deg)}
+.ny-chip{font-size:12.5px;font-weight:800;padding:4px 12px;border-radius:99px;color:#2b1d00;background:linear-gradient(100deg,#d9a529,#ffe9a3 45%,#d9a529 90%);background-size:220% 100%;animation:nySh 5s linear infinite;font-variant-numeric:tabular-nums;white-space:nowrap}
+@keyframes nySh{to{background-position:-220% 0}}
+body.nye .tabs button{position:relative;overflow:hidden}
+body.nye .tabs button.on::after{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,#d9a529,#fff3c4,#d9a529,#fff3c4,#d9a529);background-size:200% 100%;animation:nySh 4s linear infinite}
+body.nye .tabs button:not(.on):hover{box-shadow:inset 0 -3px 0 #d9a529}
+body.nye .card:hover{box-shadow:0 0 0 1px rgba(217,165,41,.6),0 8px 24px rgba(0,0,0,.35)}
+html.mdlg #nyBg{display:none!important}html.mdlg .ny-gar i,html.mdlg .ny-chip,html.mdlg body.nye .tabs button.on::after{animation:none!important}
+@media (prefers-reduced-motion:reduce){.ny-gar i,.ny-chip,body.nye .tabs button.on::after{animation:none}#nyBg,.ny-sky{display:none}}
 .opnone{width:100%;margin:0 0 10px;padding:12px;border-radius:12px;border:1px solid var(--bd);background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer}
 </style>
 <script>try{var t=localStorage.getItem('w11-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -1609,7 +1630,7 @@ const cardEls = new Map();
 // licznik zmienił wartość → krótkie „podbicie”
 function nBump(el, v) { if (v !== undefined) { if (el.textContent === String(v)) return; const first = el.textContent === ''; el.textContent = v; if (first) return; } el.classList.remove('nbump'); void el.offsetWidth; el.classList.add('nbump'); }
 // wersja strony: liczba zmian (commitów) w repozytorium razem z tą publikacją → 3.11 = 311 zmian; wpisywana przy każdej publikacji
-const PAGE_V = '3.58';
+const PAGE_V = '3.59';
 $('#ver').textContent = 'v' + PAGE_V; window.PAGE_VER = PAGE_V;
 // okienko „co nowego”: każde konto widzi je raz na danym urządzeniu, po zalogowaniu
 // v – numer wersji z nowością (nowy numer = okienko pokaże się znowu), t – tytuł, p – tekst, l – lista punktów; null = nic nie pokazujemy
@@ -4744,7 +4765,7 @@ function renderNm() {
   if (sel && !$('#nmQ').value) $('#nmQ').value = sel.name;
   const act = sel ? [sel] : q ? S.products.filter(p => pmatch(p, q)) : [];
   const hot = new Set(act.map(p => p.id));
-  $('#nmLeg').innerHTML = NMG.slice(1).map((n, i) => `<span><i style="background:${NMC[i + 1]}"></i>${n}</span>`).join('') + '<span><i style="background:transparent;border-style:dashed"></i>wolne</span>';
+  $('#nmLeg').innerHTML = NMG.slice(1).map((n, i) => `<span><i style="background:${NMC[i + 1]}"></i>${n}</span>`).join('') + '<span><i style="background:transparent;border-style:dashed"></i>wolne</span><span><i style="background:#c9c9c9;opacity:.82"></i>stan 0</span>';
   let h = '';
   NMCOLS.forEach(c => {
     if (!NMR[c]) { h += `<div class="nmal">alejka ${c}</div>`; return; }
@@ -4757,7 +4778,7 @@ function renderNm() {
         const k = c + '-' + nr + '-' + m, v = sl[k], p = v && v[0] !== '#' ? byId.get(v) : null;
         if (p) {
           const g = nmGrp(p.name);
-          cells += `<button type="button" class="nmc${hot.has(p.id) ? ' hot' : act.length ? ' dim' : ''}${nmPk === k ? ' pk' : ''}" data-s="${k}" style="background:${NMC[g]}" title="${k}: ${esc(p.name)}">${esc(nmShort(p.name))}<small>${sum(p)} szt.</small></button>`;
+          cells += `<button type="button" class="nmc${sum(p) ? '' : ' z0'}${hot.has(p.id) ? ' hot' : act.length ? ' dim' : ''}${nmPk === k ? ' pk' : ''}" data-s="${k}" style="background:${NMC[g]}" title="${k}: ${esc(p.name)}">${esc(nmShort(p.name))}<small>${sum(p)} szt.</small></button>`;
         } else {
           const g = v && v[0] === '#' ? Number(v.slice(1)) || 0 : 0;
           cells += `<button type="button" class="nmc fr${g ? ' rs' : ''}${act.length ? ' dim' : ''}" data-s="${k}"${g ? ` style="color:color-mix(in srgb,${NMC[g]} 45%,var(--tx))"` : ''} title="${k}: wolne">wolne${g ? ' – ' + NMG[g].toLowerCase() : ''}<small>${k}</small></button>`;
@@ -6261,10 +6282,69 @@ window.addEventListener('message', e => {
   db.ref(ROOT + '-braki').update(up).catch(() => {});
 });
 
+// --- wystrój sylwestrowy: od 29 grudnia do 6 stycznia
+(() => {
+  const t = new Date(); if (!(t.getMonth() === 11 && t.getDate() >= 29) && !(t.getMonth() === 0 && t.getDate() <= 6)) return;
+  document.body.classList.add('nye'); const Y = t.getMonth() === 11 ? t.getFullYear() + 1 : t.getFullYear(), NY = new Date(Y, 0, 1).getTime();
+  const h = document.querySelector('header'), h1 = h.querySelector('h1'), rnd = (a, b) => a + Math.random() * (b - a), COL = ['#ffd45e', '#fff1c2', '#ff6b8a', '#7ab8ff', '#b78bff', '#5fe0b0'];
+  // girlanda z gwiazdek
+  const N = Math.max(10, Math.min(28, Math.round(h.clientWidth / 48))), g = document.createElement('div'); g.className = 'ny-gar';
+  let path = 'M0 6'; for (let i = 1; i <= N; i++) path += ` Q ${(i - .5) / N * 100} 15 ${i / N * 100} 6`;
+  g.innerHTML = `<svg viewBox="0 0 100 20" preserveAspectRatio="none"><path d="${path}" fill="none" stroke="#a37a1c" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>` + Array.from({ length: N }, (_, i) => `<i style="left:${(i + .5) / N * 100}%;--c:${['#ffd45e', '#e9edf5', '#f0b429', '#ffffff'][i % 4]};animation-delay:${(i % 5) * .5}s"></i>`).join('');
+  h.appendChild(g);
+  // czapeczka imprezowa na głowie dzika, liczona z wysokości logo
+  h1.insertAdjacentHTML('afterbegin', `<svg class="ny-hat" viewBox="0 0 60 70"><defs><clipPath id="nyHc"><path d="M30 10 L52 62 Q30 70 8 62 Z"/></clipPath></defs><g clip-path="url(#nyHc)"><path d="M0 0H60V70H0Z" fill="#6a3fc4"/><path d="M0 30L60 12V24L0 42ZM0 54L60 36V48L0 66Z" fill="#ffd45e"/></g><path d="M8 61 Q30 70 52 61" stroke="#fff1c2" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="30" cy="9" r="8" fill="#ff6b8a"/><circle cx="27" cy="6" r="2.5" fill="#ffb3c4"/></svg>`);
+  const hat = h1.querySelector('.ny-hat'), logo = h1.querySelector('.logo');
+  const fit = () => { const l = logo.getBoundingClientRect(), r = h1.getBoundingClientRect(), k = l.height / 154, w = 84 * k; Object.assign(hat.style, { width: w + 'px', left: l.left - r.left + 222 * k - w * .5 + 'px', top: l.top - r.top + 32 * k - w * 1.08 + 'px' }); };
+  logo.complete ? fit() : logo.addEventListener('load', fit); addEventListener('resize', fit); if (window.ResizeObserver) new ResizeObserver(fit).observe(logo);
+  // odliczanie i przełącznik
+  const bar = document.createElement('div'); bar.className = 'xg-bar'; bar.innerHTML = '<span class="ny-chip"></span><button type="button" class="xg-tog"></button>'; (h.querySelector('.hr') || h.lastElementChild).appendChild(bar);
+  const chip = bar.firstChild, tog = bar.lastChild, two = n => String(n).padStart(2, '0');
+  let last = Date.now();
+  const count = () => {
+    const now = Date.now(), s = Math.ceil((NY - now) / 1000), d = Math.floor(s / 86400);
+    const x = s > 0 ? '🥂 Do ' + Y + ': ' + (d ? d + ' d ' : '') + two(Math.floor(s / 3600) % 24) + ':' + two(Math.floor(s / 60) % 60) + ':' + two(s % 60) : '🥂 Szczęśliwego Nowego Roku ' + Y + '!';
+    if (chip.textContent !== x) chip.textContent = x;
+    if (last < NY && now >= NY && now - NY < 60000) show(15000); // północ przy otwartej stronie
+    last = now;
+  };
+  // fajerwerki i konfetti – jeden licznik klatek dla wszystkich canvasów, ok. 30 na sekundę
+  let on = true; try { on = localStorage.getItem('w11-snow') !== '0'; } catch (e) {}
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function layer(el, rate, size, full) { return { el, rate, size, full, c: el.getContext('2d'), R: [], P: [], next: 0, w: 0, h: 0 }; }
+  function fit2(L) { const r = Math.min(2, devicePixelRatio || 1), w = L.el.clientWidth, h = L.el.clientHeight; if (w !== L.w || h !== L.h) { L.w = w; L.h = h; L.el.width = w * r; L.el.height = h * r; L.c.setTransform(r, 0, 0, r, 0, 0); } }
+  function burst(L, x, y) { const col = COL[Math.floor(rnd(0, COL.length))], c2 = Math.random() < .4 ? '#ffffff' : col, n = Math.round(rnd(34, 54)), v = L.size * rnd(.8, 1.25); for (let i = 0; i < n; i++) { const a = i / n * 6.283 + rnd(-.06, .06), k = v * (i % 3 ? rnd(.85, 1) : rnd(.4, .6)); L.P.push({ x, y, px: x, py: y, vx: Math.cos(a) * k, vy: Math.sin(a) * k, l: 1, d: rnd(.016, .026), c: i % 3 ? col : c2 }); } }
+  function fire(L, now) {
+    const { c } = L; fit2(L); if (!L.w) return; c.clearRect(0, 0, L.w, L.h);
+    if (now > L.next && L.R.length < 6) { L.next = now + rnd(.5, 1.5) * L.rate; const x = rnd(.08, .92) * L.w; L.R.push({ x, y: L.h + 4, ty: rnd(.12, .5) * L.h, vx: rnd(-.4, .4) }); }
+    c.lineCap = 'round'; c.globalCompositeOperation = 'lighter';
+    L.R = L.R.filter(r => { const v = Math.max(1.6, (r.y - r.ty) * .075); r.y -= v; r.x += r.vx; c.globalAlpha = .9; c.strokeStyle = '#ffe9a3'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(r.x, r.y); c.lineTo(r.x - r.vx * 3, r.y + Math.min(14, v * 3)); c.stroke(); if (r.y - r.ty < 3) { burst(L, r.x, r.y); return false; } return true; });
+    L.P = L.P.filter(p => { p.px += (p.x - p.px) * .16; p.py += (p.y - p.py) * .16; p.x += p.vx; p.y += p.vy; p.vx *= .955; p.vy = p.vy * .955 + .035; p.l -= p.d; if (p.l <= 0) return false; c.globalAlpha = Math.min(1, p.l * 1.4); c.strokeStyle = p.c; c.lineWidth = L.full ? 2.2 : 1.6; c.beginPath(); c.moveTo(p.px, p.py); c.lineTo(p.x, p.y); c.stroke(); return true; });
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  }
+  const mk = (id, cls) => { const e = document.createElement('canvas'); if (id) e.id = id; if (cls) e.className = cls; e.setAttribute('aria-hidden', 'true'); return e; };
+  const skyEl = mk('', 'ny-sky'), bgEl = mk('nyBg'); h.prepend(skyEl); document.body.prepend(bgEl);
+  const sky = layer(skyEl, 1300, 3.1), bg = layer(bgEl), K = Array.from({ length: 46 }, () => ({ x: Math.random(), y: Math.random(), v: rnd(.35, 1), w: rnd(4, 8), h: rnd(6, 11), a: rnd(0, 6), s: rnd(-.05, .05), p: rnd(0, 6), c: ['#e0ac2b', '#f3d27a', '#aeb8c9', '#8f6be0', '#e0607d'][Math.floor(rnd(0, 5))] }));
+  function confettiBg() { const { c } = bg; fit2(bg); c.clearRect(0, 0, bg.w, bg.h); K.forEach(k => { k.y += k.v / bg.h; k.a += k.s; k.p += .03; if (k.y > 1.03) { k.y = -.03; k.x = Math.random(); } c.save(); c.translate(k.x * bg.w + Math.sin(k.p) * 12, k.y * bg.h); c.rotate(k.a); c.scale(1, Math.cos(k.p * 1.7)); c.globalAlpha = .65; c.fillStyle = k.c; c.fillRect(-k.w / 2, -k.h / 2, k.w, k.h); c.restore(); }); }
+  let top = null, topEnd = 0, run = false, prev = 0;
+  function show(ms) { if (calm) return; if (!top) { top = layer(mk('nyTop'), 260, 7, true); document.body.appendChild(top.el); } topEnd = performance.now() + ms; start(); }
+  function frame(now) {
+    if (!run) return; requestAnimationFrame(frame); if (now - prev < 30) return; prev = now;
+    if (on && !document.documentElement.classList.contains('mdlg')) { const r = h.getBoundingClientRect(); if (r.bottom > 0) fire(sky, now); confettiBg(); }
+    if (top) { if (now > topEnd) top.next = Infinity; fire(top, now); if (now > topEnd && !top.R.length && !top.P.length) { top.el.remove(); top = null; } }
+    if (!on && !top) run = false;
+  }
+  function start() { if (run || calm || document.hidden) return; run = true; requestAnimationFrame(frame); }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) run = false; else if (on || top) start(); });
+  const lab = () => { tog.textContent = '🎆 ' + (on ? 'wł.' : 'wył.'); tog.title = on ? 'Wyłącz fajerwerki i konfetti' : 'Włącz fajerwerki i konfetti'; skyEl.style.display = bgEl.style.display = on ? '' : 'none'; };
+  tog.onclick = () => { on = !on; try { localStorage.setItem('w11-snow', on ? '1' : '0'); } catch (e) {} lab(); if (on) start(); };
+  lab(); count(); setInterval(count, 1000); if (on) setTimeout(start, 800);
+  h1.style.cursor = 'pointer'; h1.addEventListener('click', () => show(3500)); // klik w logo – pokaz na cały ekran
+})();
 // --- wystrój świąteczny
 (() => {
-  // wystrój świąteczny: od 1 grudnia do Trzech Króli
-  const t = new Date(), on0 = t.getMonth() === 11 || (t.getMonth() === 0 && t.getDate() <= 6);
+  // wystrój świąteczny: od 1 do 28 grudnia, potem sylwestrowy
+  const t = new Date(), on0 = t.getMonth() === 11 && t.getDate() < 29;
   if (!on0) return;
   document.body.classList.add('xmas');
   document.body.insertAdjacentHTML('afterbegin', '<div id="xgSnow"></div>');
