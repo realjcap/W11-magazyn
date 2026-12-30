@@ -319,6 +319,7 @@ $('#hub').addEventListener('click', e => {
   if (t.dataset.g === 'dz' && DZ_OK()) { $('#hub').close(); DZ.open(); }
   if (t.dataset.g === 'brl' && BRL_OK()) { $('#hub').close(); brlOpen(); }
   if (t.dataset.g === 'ah') { $('#hub').close(); ahOpen(); }
+  if (t.dataset.g === 'ps') { $('#hub').close(); psOpen(); }
   if (t.dataset.g === 'bj') { $('#hub').close(); bjOpen(); }
   if (t.dataset.g === 'pk') { $('#hub').close(); pkOpen(); }
 });
@@ -2492,9 +2493,11 @@ function ahOpen(acc) {
 const KS_V = '9203fec88d';
 const BJ_V = '158de55a3c';
 const PK_V = 'e32809b14d';
+const PS_V = '1cb3c1fd7e';
 const ksP = {};
 function ksLoad(f, v) { return ksP[f] = ksP[f] || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'gry/' + f + '.js?v=' + v; s.onload = ok; s.onerror = () => { delete ksP[f]; no(); }; document.head.appendChild(s); }); }
 function ksOpen(f, v, g, arg) { ksLoad('kasyno', KS_V).then(() => ksLoad(f, v)).then(() => window[g].open(arg)).catch(() => say('Nie udało się wczytać gry. Sprawdź internet.')); }
+const psOpen = () => ksOpen('pasjans', PS_V, 'PS'); // karty z kasyna, ale bez żetonów
 const bjOpen = () => ksOpen('blackjack', BJ_V, 'BJ'), pkOpen = h => { if (h) playRec('pk'); ksOpen('poker', PK_V, 'PK', h); };
 // zakładki huba: Gry / Kasyno
 let hubK = false;
