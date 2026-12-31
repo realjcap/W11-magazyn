@@ -2,6 +2,7 @@
 // Ładowany dopiero po kliknięciu kafelka. Korzysta z globalnych: $, esc, cap, say, db, ROOT, user, lbMe, hubOpen, firebase.
 // Baza ROOT-ah: on/<uid> – kto ma otwartą grę, inv/<do>/<od> – zaproszenia, r/<uid gospodarza> – pokój (lobby, wynik, krążek, paletki).
 // Online: krążek liczy ten gracz, po którego stronie stołu jest (albo który go właśnie uderzył) i wysyła stan drugiemu.
+// Każdy wysyła w swoje miejsce (ps/h, ps/g), żeby nie nadpisywać uderzeń drugiego. O tym, czyj stan jest ważny, decyduje licznik przejęć c.
 window.AH = (() => {
   const W = 1, H = 1.6, PR = .036, MR = .064, GW = .34, MAXV = 4.2, WIN = 7;
   // v – prędkość paletki bota, re – czas reakcji (s), er – rozrzut przy ataku, pe – błąd obrony rosnący z prędkością krążka, tr – jak dokładnie broni toru
@@ -160,7 +161,7 @@ window.AH = (() => {
       if (P.y > H - PR && !mouth) { P.y = H - PR; P.vy = -Math.abs(P.vy) * .9; ev.push('wall'); }
       if (mouth && (P.y < -PR || P.y > H + PR)) {
         if (goals) { ev.push(P.y < 0 ? 'goal:h' : 'goal:g'); return ev; }
-        P.y = clamp(P.y, -PR, H + PR); P.vx = P.vy = 0;
+        P.y = clamp(P.y, -PR - .002, H + PR + .002); P.vx = P.vy = 0;
       }
       for (const m of mal) {
         const dx = P.x - m.x, dy = P.y - m.y, d = Math.hypot(dx, dy);
@@ -202,7 +203,17 @@ window.AH = (() => {
   }
 
   // ---------------- pętla ----------------
-  let sendM = 0, sendP = 0, lastM = '', claimT = 0, pkT = 0, RN = 0, pkAt = 0;
+  let sendM = 0, sendP = 0, lastM = '', RN = 0, pkAt = 0;
+  let C = 0, CK = 0, sn = 0, gotN = -1, lagA = .08; // licznik przejęć, czy przejęcie było uderzeniem, numery wysłanych i odebranych stanów, średnie opóźnienie
+  let E = { x: 0, y: 0 };                 // różnica między krążkiem na ekranie a policzonym – po poprawce z sieci szybko maleje do zera
+  // Krążek przeciwnika pokazujemy z opóźnieniem late (s): przy jego bramce tak jak jego paletkę, przy naszej połowie prawie na bieżąco.
+  // Opóźnienie zmienia się tylko tempem krążka, dlatego uderzenie z daleka nie przeskakuje pół stołu.
+  let late = 0;
+  function pace(dt) {
+    const want = lagA * clamp((G.side === 'h' ? H / 2 - P.y : P.y - H / 2) / (H / 2), 0, 1);
+    const k = clamp(1 + (late - want) / .12, .45, 1.6); late = Math.max(0, late - (k - 1) * dt); return dt * k;
+  }
+  function claim(hit) { owner = G.side; C++; CK = hit ? 1 : 0; late = 0; pkSend(hit ? 'hit' : ''); }
   function frame(t) {
     G.raf = requestAnimationFrame(frame);
     const dt = Math.min(.033, (t - G.last) / 1000 || .016); G.last = t;
@@ -216,26 +227,27 @@ window.AH = (() => {
       bot(dt);
       if (!paused && !G.over) for (const e of step(dt, [M, O], true)) onEv(e);
     } else {
-      O.x += (O.tx - O.x) * Math.min(1, dt * 18); O.y += (O.ty - O.y) * Math.min(1, dt * 18);
+      O.x += (O.tx - O.x) * Math.min(1, dt * 26); O.y += (O.ty - O.y) * Math.min(1, dt * 26);
+      const kE = Math.max(Math.exp(-dt * 13), 1 - 3 * dt / (Math.hypot(E.x, E.y) || 1)); E.x *= kE; E.y *= kE;
       if (!paused && !G.over) {
-        const mine = owner === G.side, evs = step(dt, [M], mine);
+        const mine = owner === G.side, evs = step(mine ? dt : pace(dt), [M], mine);
         for (const e of evs) {
           if (e.startsWith('goal:')) { netGoal(e.slice(5)); break; }
-          if (e.startsWith('hit:')) { snd('hit', Math.min(1, Math.hypot(P.vx, P.vy) / MAXV)); owner = G.side; claimT = performance.now(); pkSend('hit'); }
+          if (e.startsWith('hit:')) { snd('hit', Math.min(1, Math.hypot(P.vx, P.vy) / MAXV)); claim(true); }
           if (e === 'wall') snd('wall', .6);
         }
         const myHalf = G.side === 'h' ? P.y > H / 2 : P.y < H / 2;
-        if (owner !== G.side && myHalf && performance.now() - pkAt > 500) { owner = G.side; pkSend(''); } // nikt nie liczy krążka – bierzemy go
+        if (owner !== G.side && myHalf && performance.now() - pkAt > 500) claim(false); // nikt nie liczy krążka – bierzemy go
         if (owner === G.side) { // puszczamy krążek na drugą połowę – liczy go już przeciwnik
           const cross = G.side === 'h' ? P.y < H / 2 - PR : P.y > H / 2 + PR;
-          if (cross) { owner = other(G.side); pkSend(''); }
+          if (cross) { owner = other(G.side); C++; CK = 0; late = 0; pkSend(''); }
           else if (performance.now() - sendP > 66) pkSend('');
         }
       }
       if (performance.now() - sendM > 50) { const k = M.x.toFixed(3) + M.y.toFixed(3); if (k !== lastM) { lastM = k; sendM = performance.now(); room && room.child('m/' + G.side).set({ x: +M.x.toFixed(4), y: +M.y.toFixed(4) }).catch(() => {}); } }
     }
     if (P && !paused && (G.mode === 'bot' || owner === G.side)) unstick(dt);
-    trail.push([P.x, P.y]); if (trail.length > 10) trail.shift();
+    trail.push([P.x + E.x, P.y + E.y]); if (trail.length > 10) trail.shift();
   }
   // krążek zablokowany w rogu – po chwili „powietrze” wypycha go do środka
   let stuck = 0;
@@ -254,7 +266,7 @@ window.AH = (() => {
       renderHud();
     }
   }
-  function resetPuck(s) { P = { x: W / 2, y: s === 'h' ? H * .72 : H * .28, vx: 0, vy: 0 }; trail = []; }
+  function resetPuck(s) { E = { x: 0, y: 0 }; P = { x: W / 2, y: s === 'h' ? H * .72 : H * .28, vx: 0, vy: 0 }; trail = []; }
 
   // ---------------- rysowanie ----------------
   function draw() {
@@ -266,7 +278,7 @@ window.AH = (() => {
     cx.globalAlpha = 1;
     const disc = (m, k) => cx.drawImage(k, Math.round(X(m.x) - k.width / 2), Math.round(Y(m.y) - k.height / 2));
     if (O) disc(O, SPR.op); if (M) disc(M, SPR.me);
-    const px = X(P.x), py = Y(P.y), pr = PR * sc;
+    const px = X(P.x + E.x), py = Y(P.y + E.y), pr = PR * sc;
     cx.fillStyle = 'rgba(0,0,0,.4)'; cx.beginPath(); cx.arc(px + pr * .15, py + pr * .2, pr, 0, 7); cx.fill();
     cx.fillStyle = '#f4f7ff'; cx.beginPath(); cx.arc(px, py, pr, 0, 7); cx.fill();
     cx.strokeStyle = '#94a3b8'; cx.lineWidth = pr * .18; cx.beginPath(); cx.arc(px, py, pr * .62, 0, 7); cx.stroke();
@@ -402,17 +414,18 @@ window.AH = (() => {
       OUT = null; clearTimeout(invite.t);
       if (G.side === 'h' && v.rdy && v.rdy.h && v.rdy.g) { // obaj gotowi – gospodarz zaczyna mecz
         const o = Math.random() < .5 ? 'h' : 'g';
-        room.update({ st: 'play', s: { h: 0, g: 0 }, w: null, pk: pkReset(o, 3200, 1) }).catch(() => {});
+        room.update({ st: 'play', s: { h: 0, g: 0 }, w: null, ps: null, pk: pkReset(o, 3200, 1) }).catch(() => {});
       }
       lobby(); return;
     }
     if (v.st === 'play') {
-      if (G.mode !== 'play') { G.mode = 'play'; G.over = false; RN = 0; pkT = 0; pkAt = performance.now(); G.cd = true; G.cdn = 0; S = { h: 0, g: 0 }; M = home(G.side); O = Object.assign(home(other(G.side)), { tx: W / 2, ty: other(G.side) === 'h' ? H - .16 : .16 }); P = { x: W / 2, y: H / 2, vx: 0, vy: 0 }; ptr = null; flash = null; setOn('play'); show(''); }
+      if (G.mode !== 'play') { G.mode = 'play'; G.over = false; RN = 0; gotN = -1; E = { x: 0, y: 0 }; pkAt = performance.now(); G.cd = true; G.cdn = 0; S = { h: 0, g: 0 }; M = home(G.side); O = Object.assign(home(other(G.side)), { tx: W / 2, ty: other(G.side) === 'h' ? H - .16 : .16 }); P = { x: W / 2, y: H / 2, vx: 0, vy: 0 }; ptr = null; flash = null; setOn('play'); show(''); }
       const s = v.s || { h: 0, g: 0 };
       if ((s.h | 0) > S.h || (s.g | 0) > S.g) { const who = (s.h | 0) > S.h ? 'h' : 'g'; flash = { t: performance.now(), s: who }; snd(who === G.side ? 'goal' : 'lose'); }
       S = { h: s.h | 0, g: s.g | 0 };
       const om = v.m && v.m[other(G.side)]; if (om) { O.tx = om.x; O.ty = om.y; }
-      if (v.pk && (!prev.pk || v.pk.t !== prev.pk.t || v.pk.by !== prev.pk.by)) pkGot(v.pk);
+      if (v.pk && (!prev.pk || v.pk.t !== prev.pk.t || v.pk.by !== prev.pk.by)) pkStart(v.pk);
+      const p = v.ps && v.ps[other(G.side)]; if (p && p.n !== gotN) { gotN = p.n; pkGot(p); }
       renderHud(); return;
     }
     if (v.st === 'end' && G.mode !== 'end') { S = { h: (v.s && v.s.h) | 0, g: (v.s && v.s.g) | 0 }; G.over = true; renderHud(); endScreen(v.w === me()); }
@@ -423,30 +436,31 @@ window.AH = (() => {
     show(`<div class="ahc"><h1>LOBBY</h1><p>Mecz zacznie się, gdy obaj klikniecie „Gotowy”.</p><div class="ahlb">${card(G.side)}${card(other(G.side))}</div>
       <div class="ahrow"><button type="button" class="${rd[G.side] ? '' : 'rd'}" data-go="ready">${rd[G.side] ? 'Jednak nie' : 'Gotowy'}</button><button type="button" data-go="leave">Wyjdź</button></div></div>`);
   }
-  // rn – numer rozdania (rośnie po każdym golu); stan krążka ze starszego rozdania jest pomijany
-const pkReset = (o, wait, rn) => ({ x: W / 2, y: o === 'h' ? H * .72 : H * .28, vx: 0, vy: 0, o, by: me(), t: firebase.database.ServerValue.TIMESTAMP, ps: now() + wait, r: 1, rn });
+  // rn – numer rozdania (rośnie po każdym golu); stan krążka z innego rozdania jest pomijany
+  const pkReset = (o, wait, rn) => ({ x: W / 2, y: o === 'h' ? H * .72 : H * .28, vx: 0, vy: 0, o, by: me(), t: firebase.database.ServerValue.TIMESTAMP, ps: now() + wait, r: 1, rn });
   function pkSend(k) {
     if (!room) return; sendP = pkAt = performance.now();
-    const t = now(); pkT = t;
-    const d = { x: +P.x.toFixed(4), y: +P.y.toFixed(4), vx: +P.vx.toFixed(4), vy: +P.vy.toFixed(4), o: owner, by: me(), t, rn: RN };
-    if (k) d.k = k;
-    room.child('pk').set(d).catch(() => {});
+    const d = { x: +P.x.toFixed(4), y: +P.y.toFixed(4), vx: +P.vx.toFixed(4), vy: +P.vy.toFixed(4), o: owner, c: C, q: CK, n: ++sn, t: now(), rn: RN };
+    if (k) { d.k = k; d.mx = +M.x.toFixed(4); d.my = +M.y.toFixed(4); }
+    room.child('ps/' + G.side).set(d).catch(() => {});
   }
-  function pkGot(p) {
-    if ((p.rn | 0) < RN) return; // spóźniony stan z poprzedniego rozdania
-    if (p.r) { RN = p.rn | 0; pauseT = p.ps || 0; G.cd = S.h + S.g === 0; }
-    if (p.by === me() && !p.r) return; // własne echo
-    pkAt = performance.now();
-    if (!p.r) {
-      if (performance.now() - claimT < 220 && p.o !== G.side) return; // przed chwilą sami uderzyliśmy
-      if (typeof p.t === 'number' && p.t < pkT && p.o !== G.side) return;
-      // obaj liczymy krążek: zostaje u tego, po czyjej stronie jest (uderzenie zawsze wygrywa)
-      if (owner === G.side && p.o !== G.side && p.k !== 'hit' && (G.side === 'h' ? p.y > H / 2 : p.y < H / 2)) return;
-    }
-    P = { x: p.x, y: p.y, vx: p.vx || 0, vy: p.vy || 0 }; owner = p.o; if (p.r) trail = [];
-    pkT = typeof p.t === 'number' ? p.t : now();
-    const lag = clamp((now() - pkT) / 1000, 0, .25); if (lag > 0 && now() >= pauseT) step(lag, [], false);
-    if (p.k === 'hit' && p.by !== me()) snd('hit', Math.min(1, Math.hypot(P.vx, P.vy) / MAXV));
+  function pkStart(p) { // krążek na środku połowy: początek meczu albo po golu
+    if ((p.rn | 0) < RN) return;
+    RN = p.rn | 0; pauseT = p.ps || 0; G.cd = S.h + S.g === 0; pkAt = performance.now();
+    P = { x: p.x, y: p.y, vx: 0, vy: 0 }; E = { x: 0, y: 0 }; owner = p.o; C = CK = late = 0; trail = [];
+  }
+  function pkGot(p) { // stan krążka od przeciwnika
+    if ((p.rn | 0) !== RN || !P || G.over) return;
+    // ważniejsze jest nowsze przejęcie; przy remisie uderzenie wygrywa z oddaniem krążka, a z dwóch uderzeń – gospodarza
+    if (p.c < C || (p.c === C && owner === G.side && (p.o === G.side || p.q < CK || (p.q === CK && G.side === 'h')))) return;
+    pkAt = performance.now(); C = p.c; CK = p.q; owner = p.o;
+    const sx = P.x + E.x, sy = P.y + E.y, lag = clamp((now() - p.t) / 1000, 0, .35); lagA += (lag - lagA) * .15;
+    P = { x: p.x, y: p.y, vx: p.vx || 0, vy: p.vy || 0 };
+    if (p.k === 'hit' || late > lag) late = lag; // uderzenie pokazujemy od miejsca, w którym padło
+    if (lag > late && now() >= pauseT) step(lag - late, [], false);
+    if (owner === G.side) late = 0; // od teraz liczymy my, od tego co widać na ekranie
+    E = { x: sx - P.x, y: sy - P.y };
+    if (p.k === 'hit') { O.tx = p.mx; O.ty = p.my; snd('hit', Math.min(1, Math.hypot(P.vx, P.vy) / MAXV)); }
   }
   function netGoal(scorer) {
     if (!room || G.over) return;
