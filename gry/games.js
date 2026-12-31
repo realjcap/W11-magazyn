@@ -319,6 +319,7 @@ $('#hub').addEventListener('click', e => {
   if (t.dataset.g === 'dz' && DZ_OK()) { $('#hub').close(); DZ.open(); }
   if (t.dataset.g === 'brl' && BRL_OK()) { $('#hub').close(); brlOpen(); }
   if (t.dataset.g === 'ah') { $('#hub').close(); ahOpen(); }
+  if (t.dataset.g === 'bm') { $('#hub').close(); bmOpen(); }
   if (t.dataset.g === 'ps') { $('#hub').close(); psOpen(); }
   if (t.dataset.g === 'bj') { $('#hub').close(); bjOpen(); }
   if (t.dataset.g === 'pk') { $('#hub').close(); pkOpen(); }
@@ -2482,7 +2483,7 @@ function brlOpen() {
   brlP.then(() => window.BRL.open()).catch(() => say('Nie udało się wczytać gry. Sprawdź internet.'));
 }
 // Air Hockey – osobny plik gry/hockey.js (1 na 1 z botem albo online)
-const AH_V = '317545132c';
+const AH_V = '48baf1f12a';
 let ahP = null;
 function ahOpen(acc) {
   ahP = ahP || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'gry/hockey.js?v=' + AH_V; s.onload = ok; s.onerror = () => { ahP = null; no(); }; document.head.appendChild(s); });
@@ -2499,6 +2500,9 @@ function ksLoad(f, v) { return ksP[f] = ksP[f] || new Promise((ok, no) => { cons
 function ksOpen(f, v, g, arg) { ksLoad('kasyno', KS_V).then(() => ksLoad(f, v)).then(() => window[g].open(arg)).catch(() => say('Nie udało się wczytać gry. Sprawdź internet.')); }
 const psOpen = () => ksOpen('pasjans', PS_V, 'PS'); // karty z kasyna, ale bez żetonów
 const bjOpen = () => ksOpen('blackjack', BJ_V, 'BJ'), pkOpen = h => { if (h) playRec('pk'); ksOpen('poker', PK_V, 'PK', h); };
+// Operacja Dzik – strzelanka 5 na 5 z bombą, osobny plik gry/bomba.js (tylko komputer)
+const BM_V = '61cb2832e0';
+const bmOpen = () => ksLoad('bomba', BM_V).then(() => window.BMB.open()).catch(() => say('Nie udało się wczytać gry. Sprawdź internet.'));
 // zakładki huba: Gry / Kasyno
 let hubK = false;
 function hubTab(k) {
