@@ -1031,6 +1031,9 @@ details[open]>summary .chev{transform:rotate(90deg)}
 @keyframes nmpk{50%{transform:scale(1.06);box-shadow:0 0 0 4px var(--ac)}}
 .nmnm{text-align:center;font-weight:800;font-size:15px;padding:4px 0 0;background:var(--card)}
 .nmas{background:color-mix(in srgb,var(--ac) 14%,var(--card));border:1px solid var(--ac);border-radius:8px;padding:8px 10px;margin:0 0 10px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:14px}
+.nmfl{display:flex;flex-direction:column;gap:5px;margin:6px 0 2px}.nmfl .flr{display:flex;align-items:stretch;gap:8px;padding:5px;border-radius:9px;border:1px solid var(--bd)}.nmfl .flr.fcur{outline:2px solid #35b6ff;outline-offset:1px}.nmfl .flr.fon{border-color:#c9964f;background:color-mix(in srgb,#d79b4a 20%,transparent)}
+.nmfl .fn,#m3d .nmfl .fn{flex:0 0 58px;min-height:44px;margin:0;padding:2px;border:0;border-radius:7px;background:color-mix(in srgb,var(--tx,#fff) 10%,transparent);color:inherit;font:800 17px/1.05 system-ui;text-align:center}.nmfl .fn small{display:block;font:600 10px/1.2 system-ui;opacity:.8}.nmfl .flr.fon .fn,#m3d .nmfl .flr.fon .fn{background:#c9822b;color:#fff}
+.nmfl .zs{flex:1;display:flex;flex-wrap:wrap;gap:5px;align-items:center}.nmfl .zs button,#m3d .nmfl .zs button{flex:1 0 42px;min-width:42px;min-height:40px;margin:0;padding:0 6px;border:1px solid var(--bd);border-radius:7px;background:transparent;color:inherit;font:700 14px system-ui}.nmfl .zs button[aria-pressed=true],#m3d .nmfl .zs button[aria-pressed=true]{background:#c9822b;border-color:#c9822b;color:#fff}.nmfl .zs span{padding:4px 9px;border-radius:7px;background:#c9822b;color:#fff;font:700 13px system-ui}.nmfl .zs em{font:400 13px system-ui;opacity:.75}.nmfl .zs small{flex:1 0 100%;font-size:12px;opacity:.85}
 .nmsz{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.nmsz span{border:1px solid var(--bd);border-radius:6px;padding:3px 8px;font-size:13px}
 #nmDR .mres,#nmUn .mres{margin-bottom:4px}
 .mres small{text-align:right}
@@ -1192,7 +1195,7 @@ html.mdlg #nyBg{display:none!important}html.mdlg .ny-gar i,html.mdlg .ny-chip,ht
 </section>
 
 <section id="vNm" hidden>
-  <div class="bar"><div class="nmq"><input type="search" id="nmQ" placeholder="Nazwa lub SKU, np. hoodie navy" autocomplete="off"><button type="button" id="nmQx" aria-label="Wyczyść wyszukiwanie" title="Wyczyść">✕</button></div><button type="button" id="nmPdf">🖨️ Pobierz PDF (A4)</button></div>
+  <div class="bar"><div class="nmq"><input type="search" id="nmQ" placeholder="Nazwa lub SKU, np. hoodie navy" autocomplete="off"><button type="button" id="nmQx" aria-label="Wyczyść wyszukiwanie" title="Wyczyść">✕</button></div><button type="button" class="p" id="nm3">Widok 3D</button><button type="button" id="nmPdf">🖨️ Pobierz PDF (A4)</button></div>
   <div id="nmRes"></div>
   <div id="nmAs" class="nmas" hidden><span id="nmAsT"></span><button type="button" id="nmAsX">Anuluj</button></div>
   <p id="nmInfo" class="mapinfo"></p>
@@ -1373,6 +1376,8 @@ html.mdlg #nyBg{display:none!important}html.mdlg .ny-gar i,html.mdlg .ny-chip,ht
 <dialog id="nmD">
   <h2 id="nmDT"></h2>
   <div id="nmDB"></div>
+  <h3 style="margin:14px 0 4px;font-size:15px">Piętra</h3>
+  <div id="nmDF"></div>
   <div id="nmDE" hidden>
     <label class="f"><small>Zmień model na tym miejscu</small><input type="search" id="nmDQ" placeholder="Szukaj modelu…" autocomplete="off"></label>
     <div id="nmDR"></div>
@@ -1625,7 +1630,7 @@ const cardEls = new Map();
 // iPhone (Safari): po zamknięciu klawiatury albo przy chowającym się pasku widoczny obszar bywa przesunięty względem strony
 // i okna (dialog) wychodziły górą poza ekran. Okna zwykłe (bez gier) ustawiamy więc w widocznym obszarze, z własnym przewijaniem.
 {
-  const vv = window.visualViewport, SKIP = new Set(['hub', 'fn', 'sl', 'vc', 'brl', 'ah', 'bj', 'pk', 'pjs', 'bmb', 'dz', 'fl', 'w3', 'gm']);
+  const vv = window.visualViewport, SKIP = new Set(['hub', 'fn', 'sl', 'vc', 'brl', 'ah', 'bj', 'pk', 'pjs', 'bmb', 'm3d', 'dz', 'fl', 'w3', 'gm']);
   const fit = d => {
     if (!vv || !d.open || SKIP.has(d.id)) return; try { if (!d.matches(':modal')) return; } catch (x) {}
     const H = vv.height, top = vv.offsetTop;
@@ -1643,7 +1648,7 @@ const cardEls = new Map();
 // licznik zmienił wartość → krótkie „podbicie”
 function nBump(el, v) { if (v !== undefined) { if (el.textContent === String(v)) return; const first = el.textContent === ''; el.textContent = v; if (first) return; } el.classList.remove('nbump'); void el.offsetWidth; el.classList.add('nbump'); }
 // wersja strony: liczba zmian (commitów) w repozytorium razem z tą publikacją → 3.11 = 311 zmian; wpisywana przy każdej publikacji
-const PAGE_V = '3.70';
+const PAGE_V = '3.71';
 $('#ver').textContent = 'v' + PAGE_V; window.PAGE_VER = PAGE_V;
 // okienko „co nowego”: każde konto widzi je raz na danym urządzeniu, po zalogowaniu
 // v – numer wersji z nowością (nowy numer = okienko pokaże się znowu), t – tytuł, p – tekst, l – lista punktów; null = nic nie pokazujemy
@@ -1973,7 +1978,7 @@ function startDb() {
   phStart();
   R.child('badc').on('value', s => { BADC = s.val() || {}; if (unlocked) render(); if (view === 'st' && stRecs) renderStats(); }, () => {});
   R.child('map/zones').on('value', s => { MZ = s.val() || {}; rebuild(); }, () => {});
-  R.child('map/nad').on('value', s => { NM = s.val() || {}; if (view === 'nm') renderNm(); }, () => {});
+  R.child('map/nad').on('value', s => { NM = s.val() || {}; if (view === 'nm') renderNm(); else if (window.M3D) M3D.refresh(); }, () => {});
   // braki: osobna gałąź poza magazynem – czytają ją tylko delma i rudy (reguły bazy)
   if (brView()) db.ref(ROOT + '-brman').on('value', s => { BM = s.val() || {}; renderBraki(); brSweepSoon(); }, () => {});
   if (brView()) db.ref(ROOT + '-braki').on('value', s => { BR = s.val() || null; brLoaded = true; renderBraki(); brMapUpdate(); brSweepSoon(); }, () => {});
@@ -4814,7 +4819,34 @@ function nmSave(upd) {
   if (!online()) return;
   return R.child('map/nad/s').update(upd).catch(() => say('Nie udało się zapisać mapy. Sprawdź połączenie i reguły bazy.'));
 }
+// piętra: map/nad/f/<R01-02-1-4> = „id modelu|M,L” (zajęte, po kresce rozmiary) albo „-” (puste); piętro 1 = półki z kartonami, bez wpisu zajęte, gdy model ma stan
+const nmFloors = () => { const o = {}; Object.entries(toObj(NM.f)).forEach(([k, v]) => { if (!/^R0[1-7]-\d{2}-[1-3]-[1-6]$/.test(k) || typeof v !== 'string' || v.length > 160) return; if (v === '-') { o[k] = { no: true, m: '', z: [] }; return; } const i = v.indexOf('|'); if (i >= 0) o[k] = { m: v.slice(0, i), z: v.slice(i + 1).split(',').filter(Boolean) }; }); return o; };
+const nmFlOf = (k, f) => { const v = nmSlots()[k], p = v && v[0] !== '#' ? S.products.find(x => x.id === v) || null : null, e = nmFloors()[k + '-' + f] || null, ep = e && e.m ? S.products.find(x => x.id === e.m) || null : null; return { p, e, q: ep || p, on: e ? !e.no : f === 1 && !!p && sum(p) > 0, other: !!(e && e.m && (!p || e.m !== p.id)) }; };
+const nmFlTxt = (k, f) => { const x = nmFlOf(k, f); return !x.on ? 'puste' : (x.other && x.q ? x.q.name + ', ' : '') + (x.e && x.e.z.length ? 'rozmiar ' + x.e.z.join(', ') : 'zajęte'); };
+function nmFlHtml(k, cur) {
+  const ed = canEdit();
+  return `<div class="nmfl" data-k="${k}">` + [6, 5, 4, 3, 2, 1].map(f => {
+    const x = nmFlOf(k, f), ks = x.q ? sizeKeys(x.q) : [], zs = x.e ? x.e.z : [], lab = f === 1 ? 'Półki' : f, st = x.on ? 'zajęte' : 'puste';
+    return `<div class="flr${x.on ? ' fon' : ''}${cur === f ? ' fcur' : ''}" data-f="${f}">` + (ed ? `<button type="button" class="fn" data-fl="1" aria-pressed="${x.on}" title="Kliknij: zajęte / puste">${f === 1 ? '<span style="font-size:14px">Półki</span>' : f}<small>${st}</small></button>` : `<div class="fn" style="display:grid;align-content:center">${f === 1 ? '<span style="font-size:14px">Półki</span>' : f}<small>${st}</small></div>`)
+      + '<div class="zs">' + (ed ? ks.map(z => `<button type="button" data-z="${esc(z)}" aria-pressed="${zs.includes(z)}">${esc(z)}</button>`).join('') || (x.on ? '' : '<em>Bez modelu można zaznaczyć tylko „zajęte”.</em>') : zs.map(z => `<span>${esc(z)}</span>`).join('') || (x.on ? '<em>rozmiar nieoznaczony</em>' : '')) + (x.other ? `<small>stoi tu: ${esc(x.q ? x.q.name : 'usunięty model')}</small>` : '') + '</div></div>';
+  }).join('') + '</div>' + (ed ? '<p class="mu" style="margin:6px 0 0;font-size:12.5px">Kliknij rozmiary, które leżą na piętrze. Numer piętra przełącza zajęte / puste.</p>' : '');
+}
+function nmFlClick(ev) {
+  const b = ev.target.closest('.nmfl button'); if (!b) return; if (!canEdit()) return roDeny(); if (!online()) return;
+  const k = b.closest('.nmfl').dataset.k, f = +b.closest('.flr').dataset.f, x = nmFlOf(k, f), off = f === 1 ? '-' : null; let v;
+  if (b.dataset.fl) v = x.on ? off : (x.p ? x.p.id : '') + '|';
+  else { const z = b.dataset.z, was = x.on && x.e ? x.e.z : [], now = was.includes(z) ? was.filter(a => a !== z) : sizeKeys(x.q).filter(a => a === z || was.includes(a)); v = now.length ? (x.on && x.q ? x.q.id : x.p ? x.p.id : '') + '|' + now.join(',') : off; }
+  R.child('map/nad/f').update({ [k + '-' + f]: v }).catch(() => say('Nie udało się zapisać piętra. Sprawdź połączenie.'));
+}
+// widok 3D ładuje się dopiero po kliknięciu
+const M3_V = '843eadff76'; let m3P = null;
+function nm3d(id) {
+  if (!m3P) m3P = new Promise((ok, no) => { const e = document.createElement('script'); e.src = 'mapa3d.js?v=' + M3_V; e.onload = ok; e.onerror = () => { m3P = null; e.remove(); no(); }; document.head.appendChild(e); });
+  return m3P.then(() => window.M3D.open(id)).catch(() => say('Nie udało się wczytać widoku 3D. Sprawdź internet.'));
+}
 function renderNm() {
+  if (window.M3D) M3D.refresh();
+  if ($('#nmD').open && nmCell) $('#nmDF').innerHTML = nmFlHtml(nmCell);
   if (view !== 'nm' || !unlocked) return;
   const sl = nmSlots(), byId = new Map(S.products.map(p => [p.id, p])), ed = canEdit();
   const q = $('#nmQ').value.trim().toLowerCase(), sel = nmSel ? byId.get(nmSel) : null;
@@ -5000,6 +5032,7 @@ function nmOpen(k) {
   $('#nmDT').textContent = 'Miejsce ' + k;
   $('#nmDB').innerHTML = p ? `<p style="margin:0 0 4px;font-weight:700">${esc(p.name)}</p><p class="mu" style="margin:0;font-size:13px">SKU ${esc(p.sku)} · ${NMG[nmGrp(p.name)]} · razem ${sum(p)} szt.</p><div class="nmsz">${sizeKeys(p).map(z => `<span>${esc(z)}: <b>${p.sizes[z] || 0}</b></span>`).join('')}</div><button type="button" id="nmDW">Pokaż w magazynie</button>`
     : `<p class="mu" style="margin:0">Wolne miejsce${g ? ', zostawione na nowości: ' + NMG[g].toLowerCase() : ''}.</p>`;
+  $('#nmDB').innerHTML += ' <button type="button" id="nmD3">Zobacz w 3D</button>'; $('#nmDF').innerHTML = nmFlHtml(k);
   const ed = canEdit();
   $('#nmDE').hidden = !ed;
   if (ed) {
@@ -5012,7 +5045,9 @@ function nmOpen(k) {
 }
 const sizeKeys = p => Object.keys(p.sizes || {}).sort((a, b) => { const ia = ORDER.indexOf(a), ib = ORDER.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b); });
 $('#nmDC').onclick = () => $('#nmD').close();
-$('#nmDB').onclick = e => { if (!e.target.closest('#nmDW')) return; const v = nmSlots()[nmCell]; $('#nmD').close(); if (v) { $('#q').value = (S.products.find(x => x.id === v) || {}).sku || ''; location.hash = '#magazyn'; setTimeout(render, 0); } };
+$('#nm3').onclick = () => nm3d(nmSel || '');
+$('#nmDF').onclick = nmFlClick;
+$('#nmDB').onclick = e => { if (e.target.closest('#nmD3')) { const k = nmCell; $('#nmD').close(); nm3d(k); return; } if (!e.target.closest('#nmDW')) return; const v = nmSlots()[nmCell]; $('#nmD').close(); if (v) { $('#q').value = (S.products.find(x => x.id === v) || {}).sku || ''; location.hash = '#magazyn'; setTimeout(render, 0); } };
 $('#nmDQ').oninput = () => {
   const q = $('#nmDQ').value.trim().toLowerCase(), sl = nmSlots();
   $('#nmDR').innerHTML = q ? S.products.filter(p => pmatch(p, q)).slice(0, 6).map(p => { const w = nmWhere(sl, p.id); return `<button type="button" class="mres" data-id="${esc(p.id)}"><span>${esc(p.name)}</span><small class="mu">${w.length ? 'teraz ' + w.join(', ') : 'bez miejsca'}</small></button>`; }).join('') : '';
@@ -5050,7 +5085,7 @@ async function presLoadUsers() { // lista kont z datą ostatniego logowania – 
 function presWhere() {
   const games = { gm: 'Gra: Dzik na batonach', w3: 'Gra: Owca WK 3D', fl: 'Gra: Flappy Dzik', sl: 'Gra: Slender: Magazyn', fn: 'Gra: 5 nocek w kanciapie', dz: 'Gra: dzik.io', brl: 'Gra: Dzik Royale', ah: 'Gra: Air Hockey', bj: 'Kasyno: Blackjack', pk: 'Kasyno: Poker', vc: 'Gra: GTA Vice City', hub: 'Game Hub' };
   for (const [id, n] of Object.entries(games)) { const d = document.getElementById(id); if (d && d.open) return n; }
-  const dl = { log: 'Historia', op: 'Dostawa / wysyłka / event', pd: 'Dodawanie / edycja modelu', scanD: 'Skaner kodów', exm: 'Eksport', prd: 'Druk etykiet', led: 'Edycja historii' };
+  const dl = { log: 'Historia', op: 'Dostawa / wysyłka / event', pd: 'Dodawanie / edycja modelu', scanD: 'Skaner kodów', exm: 'Eksport', prd: 'Druk etykiet', m3d: 'Widok 3D', led: 'Edycja historii' };
   const base = { wh: 'Magazyn', st: 'Statystyki', br: 'Braki', map: 'Mapa', nm: 'Mapa' }[view] || 'Magazyn';
   for (const [id, n] of Object.entries(dl)) { const d = document.getElementById(id); if (d && d.open) return base + ' → ' + n; }
   return base + ($('#slDr') && $('#slDr').classList.contains('open') ? ' + Slack' : '');
