@@ -2501,7 +2501,7 @@ function ksOpen(f, v, g, arg) { ksLoad('kasyno', KS_V).then(() => ksLoad(f, v)).
 const psOpen = () => ksOpen('pasjans', PS_V, 'PS'); // karty z kasyna, ale bez żetonów
 const bjOpen = () => ksOpen('blackjack', BJ_V, 'BJ'), pkOpen = h => { if (h) playRec('pk'); ksOpen('poker', PK_V, 'PK', h); };
 // Operacja Dzik – strzelanka 5 na 5 z bombą, osobny plik gry/bomba.js (tylko komputer)
-const BM_V = 'd1bb28f145';
+const BM_V = '7674f96f5e';
 const bmOpen = () => ksLoad('bomba', BM_V).then(() => window.BMB.open()).catch(() => say('Nie udało się wczytać gry. Sprawdź internet.'));
 // zakładki huba: Gry / Kasyno
 let hubK = false;

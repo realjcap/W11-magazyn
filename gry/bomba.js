@@ -817,16 +817,20 @@ diffuseColor.rgb *= mix(.8 + .4 * g1, .62 + .75 * gn(vGp * vec3(160., 160., 9.))
   }
   const bench = () => { warm(); draw(0); sync(); const t = performance.now(); for (let i = 0; i < 5; i++) { draw(0); sync(); } return (performance.now() - t) / 5; };
   const rest = () => new Promise(r => setTimeout(r, 0));
+  // rozdzielczość: 1 piksel gry = 1 piksel ekranu, na dużych monitorach z limitem
+  const nat = q2 => { const w = q('#bmbW').clientWidth || 1280, h = q('#bmbW').clientHeight || 720, d = devicePixelRatio || 1; return Math.min(d, Math.max(Math.min(1, d), Math.sqrt([0, 2.3e6, 3.8e6, 6e6][q2] / (w * h)))); };
+  const prMin = () => G.pr0 * (SET.q ? 1 : Q > 1 ? .85 : .6); // grafika wybrana ręcznie nie traci ostrości
   async function tune() { // dobór grafiki do komputera: krótki pomiar, wynik zapamiętany
-    const g = gname(), pr0 = Math.min(1.25, devicePixelRatio || 1), set = (q, p) => { G.pr = p; setQ(q); }; let t; if (SET.q) { set(SET.q, pr0); t = bench(); }
-    else if (SET.aq && SET.aq.g === g) { set(SET.aq.q, SET.aq.q > 1 ? pr0 : Math.min(1, pr0)); t = bench(); if (t > 26 && Q > 1) { set(1, Math.min(1, pr0)); t = bench(); } }
-    else { set(1, Math.min(1, pr0)); t = bench(); if (t < 5) { await rest(); set(2, pr0); const t2 = bench(); if (t2 < 5.5) { await rest(); set(3, pr0); const t3 = bench(); if (t3 < 12) t = t3; else { set(2, pr0); t = bench(); } } else if (t2 < 12) t = t2; else { set(1, Math.min(1, pr0)); t = bench(); } } }
-    SET.aq = { g, q: Q }; saveSet(); if (t > 12) { G.pr = clamp(G.pr * Math.sqrt(11 / t), .5, G.pr); fit(); draw(0); } slow = 0; fpN = fpT = 0; G.qdn = 0;
+    const g = gname(), go = async n => { await rest(); G.pr = G.pr0 = nat(n); setQ(n); return bench(); }; let t; if (SET.q) t = await go(SET.q);
+    else if (SET.aq && SET.aq.g === g) { t = await go(SET.aq.q); if (t > 20 && Q > 1) t = await go(1); }
+    else { t = await go(1); if (t < 5) { const t2 = await go(2); if (t2 < 5.5) { t = await go(3); if (t > 12) t = await go(2); } else t = t2 < 12 ? t2 : await go(1); } }
+    if (!SET.q) SET.aq = { g, q: Q }; saveSet(); if (t > 12) { G.pr = Math.max(prMin(), G.pr * Math.sqrt(11 / t)); fit(); draw(0); } slow = 0; fpN = fpT = 0; G.qdn = 0; calm();
   }
+  function calm() { G.last = 0; G.shake = 0; G.sn0 = G.me && G.me.sn; G.yw = G.pw = undefined; SPN.forEach(k => { V[k][0] = V[k][1] = 0; }); } // po dłuższym liczeniu czas i kamera ruszają od zera
   function initR() {
-    if (R) return; vecs(); R = new T.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' }); R.autoClear = false; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; G.pr = Math.min(1.25, devicePixelRatio || 1);
+    if (R) return; vecs(); R = new T.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' }); R.autoClear = false; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; G.pr = G.pr0 = Math.min(1, devicePixelRatio || 1);
     cam = new T.PerspectiveCamera(72, 1.6, .06, 260); cam.rotation.order = 'YXZ'; vs = new T.Scene(); vcam = new T.PerspectiveCamera(52, 1.6, .01, 6); G.vsun = new T.DirectionalLight(0xffffff, 0); vs.add(G.vsun, G.vsun.target); G.vfl = new T.PointLight(0xffb060, 0, 3, 1.6); G.vg = new T.Group(); vs.add(G.vg); G.vg.add(G.vfl);
-    const fl = new T.Mesh(new T.PlaneGeometry(.34, .34), new T.MeshBasicMaterial({ map: ctex('mzf', 128, 128, (g, w, h) => { g.translate(w / 2, h / 2); const r = g.createRadialGradient(0, 0, 0, 0, 0, 34); r.addColorStop(0, 'rgba(255,250,225,1)'); r.addColorStop(.4, 'rgba(255,200,110,.75)'); r.addColorStop(1, 'rgba(255,120,30,0)'); g.fillStyle = r; g.fillRect(-64, -64, 128, 128); for (let i = 0; i < 9; i++) { g.rotate(6.283 / 9 + .1); const L = 34 + (i * 37 % 26); const q2 = g.createLinearGradient(0, 0, L, 0); q2.addColorStop(0, 'rgba(255,235,180,.95)'); q2.addColorStop(1, 'rgba(255,130,40,0)'); g.fillStyle = q2; g.beginPath(); g.moveTo(0, -6); g.quadraticCurveTo(L * .5, -5, L, 0); g.quadraticCurveTo(L * .5, 5, 0, 6); g.fill(); } }), color: new T.Color(6, 5, 4), transparent: true, blending: T.AdditiveBlending, depthWrite: false })); fl.visible = false; G.vg.add(fl); G.vf = fl; new ResizeObserver(fit).observe(q('#bmbW'));
+    const fl = new T.Mesh(new T.PlaneGeometry(.34, .34), new T.MeshBasicMaterial({ map: ctex('mzf', 128, 128, (g, w, h) => { g.translate(w / 2, h / 2); const r = g.createRadialGradient(0, 0, 0, 0, 0, 34); r.addColorStop(0, 'rgba(255,250,225,1)'); r.addColorStop(.4, 'rgba(255,200,110,.75)'); r.addColorStop(1, 'rgba(255,120,30,0)'); g.fillStyle = r; g.fillRect(-64, -64, 128, 128); for (let i = 0; i < 9; i++) { g.rotate(6.283 / 9 + .1); const L = 34 + (i * 37 % 26); const q2 = g.createLinearGradient(0, 0, L, 0); q2.addColorStop(0, 'rgba(255,235,180,.95)'); q2.addColorStop(1, 'rgba(255,130,40,0)'); g.fillStyle = q2; g.beginPath(); g.moveTo(0, -6); g.quadraticCurveTo(L * .5, -5, L, 0); g.quadraticCurveTo(L * .5, 5, 0, 6); g.fill(); } }), color: new T.Color(6, 5, 4), transparent: true, blending: T.AdditiveBlending, depthWrite: false })); fl.visible = false; G.vg.add(fl); G.vf = fl; new ResizeObserver(() => { fit(); if (G.on && scene && G.E.length) draw(0); }).observe(q('#bmbW'));
   }
   function fit() { if (!R) return; const w = q('#bmbW').clientWidth, h = q('#bmbW').clientHeight; if (!w || !h) return; R.setPixelRatio(G.pr); R.setSize(w, h, false); if (comp) comp.setSize(w, h, false); cam.aspect = vcam.aspect = w / h; cam.updateProjectionMatrix(); vcam.updateProjectionMatrix(); }
   // światło mapy: su – słońce [kolor, siła], bk – jasność otoczenia, ex – ekspozycja, bg – jasność nieba
@@ -841,7 +845,7 @@ diffuseColor.rgb *= mix(.8 + .4 * g1, .62 + .75 * gn(vGp * vec3(160., 160., 9.))
   }
   // sprężyny: odrzut broni, bezwładność przy obracaniu, lekkie szarpnięcie kamery
   const SPN = ['z', 'p', 'r', 'y', 'u', 'sx', 'sy', 'tl', 'cp', 'cr', 'fv'], V = {}; SPN.forEach(k => { V[k] = [0, 0]; });
-  const spr = (k, w, c, dt, to = 0) => { const s = V[k], n = Math.max(1, Math.ceil(dt / .005)), h = dt / n; for (let i = 0; i < n; i++) { s[1] += (-(s[0] - to) * w * w - s[1] * 2 * c * w) * h; s[0] += s[1] * h; } return s[0]; }, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+  const spr = (k, w, c, dt, to = 0) => { dt = clamp(dt, 0, .1); const s = V[k], n = Math.max(1, Math.ceil(dt / .005)), h = dt / n; for (let i = 0; i < n; i++) { s[1] += (-(s[0] - to) * w * w - s[1] * 2 * c * w) * h; s[0] += s[1] * h; } return s[0]; }, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
   function kickV(W2, e) { const K2 = W2.kc || 1, j = Math.min(K2, 3.2); V.z[1] += .95 * K2; V.p[1] += 1.25 * K2; V.u[1] += .1 * K2; V.y[1] += rnd(-.45, .45) * j; V.r[1] += rnd(-1, 1) * j; V.cp[1] += .1 * j; V.cr[1] += rnd(-.28, .28) * j; V.fv[1] += (e.zoom ? 8 : 26) * j; }
   const VMC = {}, vmOf = k => { if (VMC[k]) return VMC[k]; const m = gunModel(k); if (!m) return null; m.traverse(o => { if (o.isMesh) o.material = o.material.clone(); }); return VMC[k] = m; };
   function camera(dt) {
@@ -874,11 +878,14 @@ diffuseColor.rgb *= mix(.8 + .4 * g1, .62 + .75 * gn(vGp * vec3(160., 160., 9.))
   }
   let slow = 0, fpN = 0, fpT = 0;
   function frame(t) {
-    G.raf = requestAnimationFrame(frame); const raw = (t - G.last) / 1000 || .016, dt = Math.min(.1, raw); G.last = t; if (!G.on || !scene) return;
+    G.raf = requestAnimationFrame(frame); const raw = G.last && t > G.last ? (t - G.last) / 1000 : .016, dt = Math.min(.1, raw); G.last = t; if (!G.on || !scene) return; // czas klatki nigdy nie jest ujemny
+    pace(raw);
     if (G.run) { const n = G.fast; for (let k = 0; k < n; k++) { const s = Math.max(1, Math.ceil(dt / .0168)); for (let i = 0; i < s; i++) tick(dt / s); } } draw(dt); hudTick(dt);
-    // za mało klatek: szybko schodzimy z rozdzielczością, a gdy to nie starcza, na początku rundy z jakością
-    if (raw < 1) { fpT += raw; fpN++; } if (fpT > .6) { const a = fpT / fpN, mn = Q > 1 ? .7 : .5; G.fps = Math.round(1 / a); $t('#bmbNg', `fps ${G.fps} · ${Math.round(a * 1000)} ms · ${['', 'niska', 'średnia', 'wysoka'][Q]} ${Math.round(G.pr * 100)}%`); fpT = fpN = 0; if (a > .021 && G.run) { slow++; if (G.pr > mn) { G.pr = Math.max(mn, G.pr * (a > .034 ? .75 : .87)); fit(); } else if (Q > 1 && !SET.q && slow > 3) G.qdn = 1; } else slow = 0; }
-    if (G.qdn && G.ph === 'buy' && G.run) { G.qdn = 0; slow = 0; setQ(Q - 1); warm(); SET.aq = { g: gname(), q: Q }; saveSet(); G.last = performance.now(); }
+  }
+  // za mało klatek: najpierw trochę mniejsza rozdzielczość, potem na początku rundy niższa jakość; zmiana zawsze przed rysowaniem, żeby ekran nie mrugał
+  function pace(raw) {
+    if (raw < 1) { fpT += raw; fpN++; } if (fpT > .8) { const a = fpT / fpN; $t('#bmbNg', `fps ${Math.round(1 / a)} · ${Math.round(a * 1000)} ms · ${['', 'niska', 'średnia', 'wysoka'][Q]} ${Math.round(G.pr / G.pr0 * 100)}%`); fpT = fpN = 0; if (a > .022 && G.run) { slow++; if (slow > 1 && G.pr > prMin() + .01) { G.pr = Math.max(prMin(), G.pr * .88); fit(); } else if (Q > 1 && slow > 4) { if (!SET.q) G.qdn = 1; else if (a > .03 && !G.hint) { G.hint = 1; note('Mało klatek na tej grafice. W menu ustaw Grafika: Auto'); } } } else slow = 0; }
+    if (G.qdn && G.ph === 'buy' && G.run) { G.qdn = 0; slow = 0; G.pr = G.pr0 = nat(Q - 1); setQ(Q - 1); warm(); SET.aq = { g: gname(), q: Q }; saveSet(); calm(); }
   }
 
   // ---------------- napisy i liczniki na ekranie ----------------
@@ -941,7 +948,7 @@ diffuseColor.rgb *= mix(.8 + .4 * g1, .62 + .75 * gn(vGp * vec3(160., 160., 9.))
   function showEnd() { const o = q('#bmbO'), w = G.over, a = G.me.tm; G.run = false; $h('#bmbHud', true); o.hidden = false; snd(w ? 'win' : 'lose'); o.innerHTML = `<div class="mn sm"><h2>${w ? 'Wygrana' : 'Przegrana'} ${G.sc[a]} : ${G.sc[1 - a]}</h2>${table()}<div class="bt"><button type="button" class="go" data-a="start">Jeszcze raz</button><button type="button" data-a="menu">Menu</button></div></div>`; }
   async function start() {
     if (G.busy) return; G.busy = true; acInit(); sndLoad(); const b = q('#bmbO [data-a="start"]'); if (b) { b.disabled = true; b.textContent = 'Wczytuję…'; } lock();
-    try { T = T || await import(CDN + 'build/three.module.min.js'); initR(); await Promise.all([loadChars(), loadPost()]); if (!el.open) return; await loadMap(SET.map); if (!el.open) return; G.on = true; G.vk0 = null; startMatch(); fit(); if (b) b.textContent = 'Dopasowuję grafikę…'; await rest(); await tune(); if (!el.open) return; G.last = performance.now(); q('#bmbO').hidden = true; $h('#bmbHud', false); G.locked = lockOk(); if (G.locked) G.run = true; else pause(); }
+    try { T = T || await import(CDN + 'build/three.module.min.js'); initR(); await Promise.all([loadChars(), loadPost()]); if (!el.open) return; await loadMap(SET.map); if (!el.open) return; G.on = true; G.vk0 = null; startMatch(); fit(); if (b) b.textContent = 'Dopasowuję grafikę…'; await rest(); await tune(); if (!el.open) return; q('#bmbO').hidden = true; $h('#bmbHud', false); G.locked = lockOk(); if (G.locked) G.run = true; else pause(); }
     catch (e) { console.warn('BMB', e); menu(); $t('#bmbEr', 'Nie udało się wczytać gry. Sprawdź internet i spróbuj jeszcze raz.'); } finally { G.busy = false; }
   }
   function act(a) { if (a === 'start') start(); else if (a === 'resume') lock(); else if (a === 'menu') menu(); else if (a === 'close') el.close(); else if (a === 'hub') { el.close(); hubOpen(); } else if (a === 'fs') { document.fullscreenElement ? document.exitFullscreen() : q('#bmbW').requestFullscreen && q('#bmbW').requestFullscreen().then(pause).catch(() => {}); } }
