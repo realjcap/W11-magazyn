@@ -66,7 +66,7 @@ window.PS = (() => {
 
   // ---------------- wygląd ----------------
   const CSS = `
-#pjs{width:min(900px,calc(100vw - 16px));max-width:none;padding:12px}
+#pjs{width:min(900px,calc(100vw - 16px));max-width:none;max-height:none;padding:12px}
 #pjs .gh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}#pjs .gh h2{margin:0}
 #pjs .gbt{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px}
 #pjsW{position:relative;display:flex;flex-direction:column;height:min(calc(100dvh - 150px),760px);min-height:230px;border-radius:18px;overflow:hidden;color:#f3eede;font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;

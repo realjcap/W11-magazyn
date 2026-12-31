@@ -2494,7 +2494,7 @@ function ahOpen(acc) {
 const KS_V = '9203fec88d';
 const BJ_V = '158de55a3c';
 const PK_V = 'e32809b14d';
-const PS_V = '1cb3c1fd7e';
+const PS_V = '29966f5475';
 const ksP = {};
 function ksLoad(f, v) { return ksP[f] = ksP[f] || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'gry/' + f + '.js?v=' + v; s.onload = ok; s.onerror = () => { delete ksP[f]; no(); }; document.head.appendChild(s); }); }
 function ksOpen(f, v, g, arg) { ksLoad('kasyno', KS_V).then(() => ksLoad(f, v)).then(() => window[g].open(arg)).catch(() => say('Nie udało się wczytać gry. Sprawdź internet.')); }
