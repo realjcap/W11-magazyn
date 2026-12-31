@@ -326,7 +326,7 @@ $('#hub').addEventListener('click', e => {
 $('#hubX').onclick = () => $('#hub').close();
 // Vice City: silnik w ramce (ładowany dopiero po otwarciu, czyszczony po zamknięciu), na wierzchu własny ekran startowy
 const VC_URL = 'gry/vc/'; // silnik w repo (bez plików gry) – gracz importuje własną instalację, dane w pamięci przeglądarki
-const VC_OK = () => [DELMA_UID, '8atW48jZXFcEeW9lY5jPNJKpfk72', 'U3WcVET7VaOrk9ZgRYqE0PyyJT82', 'K1MHpkZBWbYTzJklCzCoXCsugUV2', 'KE9lF4D2O3a1ZfGNPa5dRIVgsB42', '4PrtbsICg0cw1ujNv087rOVsDs02'].includes(lbMe()); // delma, rudy, logistyka, zabieg, szwaja, dlugi
+const VC_OK = () => [DELMA_UID, '8atW48jZXFcEeW9lY5jPNJKpfk72', 'U3WcVET7VaOrk9ZgRYqE0PyyJT82', 'K1MHpkZBWbYTzJklCzCoXCsugUV2', 'KE9lF4D2O3a1ZfGNPa5dRIVgsB42', '4PrtbsICg0cw1ujNv087rOVsDs02', 'yKgBCcTBRXVMvjQcdT9n2dm0m6Y2'].includes(lbMe()); // delma, rudy, logistyka, zabieg, szwaja, dlugi, filip
 const VC_WORKER = 'https://w11-slack.kuba05cz.workers.dev'; // adres workera dla kont bez Slacka (gdy nie ma zapisanego adresu Slacka)
 const vcApi = () => SL.url || VC_WORKER;
 function vcOpen() {
@@ -2482,7 +2482,7 @@ function brlOpen() {
   brlP.then(() => window.BRL.open()).catch(() => say('Nie udało się wczytać gry. Sprawdź internet.'));
 }
 // Air Hockey – osobny plik gry/hockey.js (1 na 1 z botem albo online)
-const AH_V = '48baf1f12a';
+const AH_V = '317545132c';
 let ahP = null;
 function ahOpen(acc) {
   ahP = ahP || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'gry/hockey.js?v=' + AH_V; s.onload = ok; s.onerror = () => { ahP = null; no(); }; document.head.appendChild(s); });
